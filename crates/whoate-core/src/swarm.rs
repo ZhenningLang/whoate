@@ -153,6 +153,10 @@ fn build(signature: &str, members: &[&Proc], shape: Shape, owners: &BTreeMap<i32
         .filter(|p| p.cpu_pct_sampled.is_none())
         .count();
     let readable_cpu: f64 = members.iter().filter_map(|p| p.cpu_pct_sampled).sum();
+    let child_cpu: f64 = members
+        .iter()
+        .filter_map(|p| p.cpu_children_pct_sampled)
+        .sum();
     Swarm {
         signature: signature.into(),
         label: service.unwrap_or(&members[0].comm).into(),
@@ -163,6 +167,7 @@ fn build(signature: &str, members: &[&Proc], shape: Shape, owners: &BTreeMap<i32
             .filter(|p| p.footprint_bytes.is_none())
             .count(),
         cpu_pct: (unknown_cpu == 0).then_some(readable_cpu),
+        cpu_children_pct: (child_cpu > 0.0).then_some(child_cpu),
         // R12: the readable part when some members are unreadable (Owner has the same pair).
         cpu_pct_readable: (unknown_cpu > 0 && unknown_cpu < members.len()).then_some(readable_cpu),
         unknown_cpu_count: (unknown_cpu > 0).then_some(unknown_cpu),

@@ -362,7 +362,7 @@ public final class AppModel {
     }
 
     static func cpuValues(_ report: Report) -> [(id: String, pct: Double?)] {
-        report.owners.map { ($0.id, $0.cpuPct) } + report.swarms.map { ($0.id, $0.cpuPct) }
+        report.owners.map { ($0.id, $0.cpuPct ?? $0.cpuPctReadable) } + report.swarms.map { ($0.id, $0.cpuPct ?? $0.cpuPctReadable) }
     }
 
     /// `at` is the tick's time on the `now` clock (the CPU average window).

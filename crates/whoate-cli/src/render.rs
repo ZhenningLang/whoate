@@ -66,6 +66,24 @@ pub fn report(report: &Report, catalog: &[Insight], lang: Language) -> String {
             h.pressure
         )
         .unwrap();
+        if let Some(cpu) = &h.cpu
+            && cpu.status == whoate_core::snapshot::Freshness::Fresh
+            && let Some((usage, cores)) = cpu.usage_pct.zip(cpu.logical_cores)
+            && let Some((attributed, unattributed)) = cpu.attributed_pct.zip(cpu.unattributed_pct)
+        {
+            let whole = usage * f64::from(cores) / 100.0;
+            let attributed = attributed / 100.0;
+            let unattributed = unattributed / 100.0;
+            let line = match lang {
+                Language::Zh => format!(
+                    "CPU：整机 {whole:.1} 核，已归属 {attributed:.1} 核，未归属 {unattributed:.1} 核"
+                ),
+                Language::En => format!(
+                    "CPU: whole machine {whole:.1} cores, attributed {attributed:.1} cores, unattributed {unattributed:.1} cores"
+                ),
+            };
+            writeln!(out, "{line}").unwrap();
+        }
         if let Some(zones) = &h.kernel_zones {
             writeln!(
                 out,
@@ -118,7 +136,10 @@ pub fn report(report: &Report, catalog: &[Insight], lang: Language) -> String {
             safe(&owner.id),
             safe(&owner.label),
             owner.mem_bytes,
-            cpu(owner.cpu_pct, lang),
+            match (owner.cpu_pct, owner.cpu_pct_readable) {
+                (None, Some(readable)) => format!("≥ {readable:.1}%"),
+                _ => cpu(owner.cpu_pct, lang),
+            },
             owner.pids
         )
         .unwrap();
@@ -291,6 +312,56 @@ pub fn report(report: &Report, catalog: &[Insight], lang: Language) -> String {
         .unwrap();
     }
     out
+}
+
+#[cfg(test)]
+mod child_cpu_tests {
+    use super::*;
+    #[test]
+    fn qa7_readable_owner_cpu_is_lower_bound_in_both_languages() {
+        let mut sample: Report = serde_json::from_str(include_str!(
+            "../../../tests/fixtures/attribution/sample-v1.json"
+        ))
+        .unwrap();
+        sample.owners.truncate(1);
+        for lang in [Language::Zh, Language::En] {
+            for (total, readable, expected) in [
+                (None, Some(310.0), "≥ 310.0%"),
+                (Some(40.0), Some(310.0), "40.0%"),
+                (None, None, lang.choose("未知", "unknown")),
+            ] {
+                sample.owners[0].cpu_pct = total;
+                sample.owners[0].cpu_pct_readable = readable;
+                let before = serde_json::to_value(&sample).unwrap();
+                assert!(report(&sample, &[], lang).contains(&format!("CPU {expected}  pids=")));
+                assert_eq!(serde_json::to_value(&sample).unwrap(), before);
+            }
+        }
+    }
+    #[test]
+    fn qa9_host_cpu_text_uses_core_units_in_both_languages() {
+        let mut value: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../tests/fixtures/attribution/sample-v1.json"
+        ))
+        .unwrap();
+        value["host"]["cpu"] = serde_json::json!({"status":"fresh", "usage_pct":50, "load_1m":1,
+            "logical_cores":10, "reason":null, "attributed_pct":300, "unattributed_pct":200});
+        let sample: Report = serde_json::from_value(value).unwrap();
+        assert!(
+            report(&sample, &[], Language::Zh)
+                .contains("CPU：整机 5.0 核，已归属 3.0 核，未归属 2.0 核")
+        );
+        assert!(report(&sample, &[], Language::En).contains(
+            "CPU: whole machine 5.0 cores, attributed 3.0 cores, unattributed 2.0 cores"
+        ));
+        let mut absent = sample.clone();
+        absent.host.as_mut().unwrap().cpu = None;
+        assert!(!report(&absent, &[], Language::En).contains("CPU: whole machine"));
+        let cpu = absent.host.as_mut().unwrap();
+        cpu.cpu = sample.host.unwrap().cpu;
+        cpu.cpu.as_mut().unwrap().status = whoate_core::snapshot::Freshness::Missing;
+        assert!(!report(&absent, &[], Language::Zh).contains("CPU：整机"));
+    }
 }
 
 #[cfg(test)]

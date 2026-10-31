@@ -38,6 +38,11 @@ whoate insights --list               # every knowledge-base entry, with source a
 
 - Every JSON document has `schema: "whoate/v1"`. Memory is in **bytes**; CPU is
   percent of one core. `null` means unknown, never zero.
+- CPU includes reaped children, without recounting their previously observed CPU.
+  Optional `cpu_children_pct` is the included reaped-child portion (omitted at zero).
+  CPU sorting uses `cpu_pct_readable` when the total is unknown; the app still shows `≥`.
+- A full report's `host.cpu.attributed_pct` and `unattributed_pct` use one-core units
+  (100 = one core). The host CPU line and hover split the total into these two parts.
 - Each owner's optional `origin.launched_from` says where it was started (a
   terminal app, a tmux pane, or the app that launched it).
 - Exit codes: `0` normal, `1` an "act" diagnosis or a fatal error (JSON then
@@ -198,6 +203,8 @@ brew install --cask zhenninglang/tap/whoate     # 菜单栏应用
 ### 给 agent 用
 
 - 让 agent 运行 `whoate top --json`（谁占内存）、`whoate why <pid>`（某个进程归谁、为什么）、`whoate agent-guide`（给 agent 的完整说明）；内存单位是字节，`null` 表示未知、不是 0。
+- CPU 含已回收子进程，并扣除先前观测过的 CPU。可选 `cpu_children_pct` 标出其中的已回收子进程部分，零值省略。按 CPU 排序时，读不全的行按读到的部分排序，界面仍显示「≥」。
+- 完整报告的 `host.cpu.attributed_pct` / `unattributed_pct` 分别表示已归属 / 未归属 CPU，100 表示一核；命令行主机块与界面整机 CPU 悬停显示这两部分。
 - 退出码：0 正常；1 有需要处理的诊断或致命错误；2 参数错误；3 目标不存在；4 因安全原因拒绝。
 - `whoate agent-guide` 打印 SKILL.md，按上文放进 `.claude/skills/whoate/` 等目录即可。
 - 结束进程先 `whoate kill <目标> --dry-run` 预览，人同意后才加 `--yes`。

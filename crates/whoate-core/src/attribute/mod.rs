@@ -762,6 +762,9 @@ pub fn attribute(
         if let Some(cpu) = proc.cpu_pct_sampled {
             owner.cpu_pct = Some(owner.cpu_pct.unwrap_or(0.0) + cpu);
         }
+        if let Some(cpu) = proc.cpu_children_pct_sampled.filter(|cpu| *cpu > 0.0) {
+            owner.cpu_children_pct = Some(owner.cpu_children_pct.unwrap_or(0.0) + cpu);
+        }
         let target = owner.origin.as_mut().unwrap();
         if target.tmux_pane.is_none() {
             target.tmux_pane = origin.tmux_pane;

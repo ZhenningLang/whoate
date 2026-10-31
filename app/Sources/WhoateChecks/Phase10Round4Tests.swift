@@ -248,7 +248,7 @@ enum Phase10Round4Tests {
             ownerJSON("app:brave", mem: 9, cpu: nil, overrides: partial), ownerJSON("app:known", mem: 8, cpu: 1)],
             swarms: [swarm]))
         let rows = Panel.rows(report, sort: .cpu, language: .zh, limit: .max)
-        expect(rows.map(\.id) == ["app:known", "app:brave", "swarm:python"], "CPU order is unchanged: nil sorts last")
+        expect(rows.map(\.id) == ["app:brave", "swarm:python", "app:known"], "0.1.1: CPU order uses the readable lower bound")
         for id in ["app:brave", "swarm:python"] {
             try expect(try require(rows.first { $0.id == id }).cpu(.zh).text == "≥ 12%", id)
         }

@@ -48,6 +48,15 @@ An owner's CPU is null if any member lacks a valid CPU difference.
 Then optional `cpu_pct_readable` is the sum over the members that were read (a lower
 bound, absent when none was) and `unknown_cpu_count` how many were not; both keys are
 absent when every member was read. Swarms and history points carry the same pair.
+CPU includes reaped children (CPU 含已回收子进程), deducting already observed CPU.
+Optional owner/swarm `cpu_children_pct` is the included reaped-child portion, not extra CPU
+to add; zero is omitted. Identity is PID + UID + start time, not PID alone.
+Owner and swarm totals are independently capped at logical cores × 100 when available;
+each clamp reports a `child_cpu_clamped` issue and never changes the cumulative ledger.
+Full reports optionally split `host.cpu.attributed_pct` / `unattributed_pct`, both in
+one-core units (100 = one core), unlike `usage_pct` (0–100 of the entire machine).
+The lightweight host-only API omits this split. Orphans reparented to launchd are not
+tracked across their old family; conservative debt can undercount later reaped CPU.
 `system_procs.status` is fresh, stale or missing; `as_of` is the source timestamp.
 `taken_at` is RFC3339 with a timezone. Single queries have empty history;
 watch samples once per second and emits at the requested interval (minimum 1s).
@@ -86,7 +95,8 @@ e.g. ChatGPT for its Codex sessions; the owner's own bundle and runtimes that me
 an app bundle, such as framework Python, never count). It is absent
 when whoate cannot tell, and for app, system and git fsmonitor owners.
 
-The default top sort is memory, descending; unknown CPU sorts after known values.
+The default top sort is memory, descending. CPU sort uses `cpu_pct ?? cpu_pct_readable`;
+only rows with neither value sort last. Lower-bound displays keep their `≥` marker.
 `--by` and `-n` apply only to top. JSON is available on the single-query commands;
 watch uses `--json-lines`. Kill also accepts `--json` for its separate result envelope;
 other query flags remain unsupported by kill, insights and agent-guide.

@@ -40,6 +40,7 @@ struct PanelView: View {
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 Text(header.headline).font(.title3.weight(.semibold))
+                    .help(header.help ?? "")
                 Spacer(minLength: 8)
                 // Owner 2026-10-28: the version, top right.
                 Text(AboutInfo.make(info: AboutInfo.bundleInfo(), language: language).short)

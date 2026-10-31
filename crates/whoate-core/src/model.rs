@@ -177,6 +177,9 @@ pub struct Owner {
     pub unknown_mem_count: usize,
     /// Null when any process's CPU could not be read: "not known", never a sum of the rest.
     pub cpu_pct: Option<f64>,
+    /// Included reaped-child CPU; absent when zero.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cpu_children_pct: Option<f64>,
     /// R12: with unreadable processes, the sum over the readable ones (a lower
     /// bound) and how many were unreadable. Both absent when every process was
     /// read, so `cpu_pct` keeps its meaning and older output is byte-identical.
@@ -206,6 +209,7 @@ impl Owner {
             reclaimable_physical: None,
             unknown_mem_count: 0,
             cpu_pct: None,
+            cpu_children_pct: None,
             cpu_pct_readable: None,
             unknown_cpu_count: None,
             pids: vec![],
@@ -350,6 +354,8 @@ pub struct Swarm {
     pub mem_bytes: u64,
     pub unknown_mem_count: usize,
     pub cpu_pct: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cpu_children_pct: Option<f64>,
     /// Same meaning as on `Owner` (R12).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cpu_pct_readable: Option<f64>,

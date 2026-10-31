@@ -7,7 +7,7 @@ use crate::{
     model::{OwnerKind, Report},
     recognizers::{self, ConfigReader, Recognizer},
     sample::{MacSampler, SampleError, SampleResult, Sampler},
-    snapshot::{SampleIssue, Snapshot},
+    snapshot::{Freshness, Proc, SampleIssue, Snapshot},
     sources::Sessions,
     swarm,
     verdict::{self, Language},
@@ -41,6 +41,204 @@ pub struct Context {
     pub language: Language,
     pub platform_probe: fn(i32) -> Result<bool, &'static str>,
 }
+type CpuId = (i32, u32, u64);
+
+fn cpu_id(p: &Proc) -> Option<CpuId> {
+    p.start_time.map(|start| (p.pid, p.uid, start))
+}
+
+#[derive(Clone, Copy)]
+struct CpuBase {
+    own: u64,
+    child: u64,
+    /// Missing legacy child counters are not interchangeable with a measured zero.
+    child_present: bool,
+    fresh: bool,
+}
+
+#[derive(Default)]
+struct CpuLedger {
+    base: BTreeMap<CpuId, CpuBase>,
+    seen: BTreeMap<CpuId, Option<CpuId>>,
+    pending: BTreeMap<CpuId, u64>,
+}
+impl CpuLedger {
+    fn parents(snapshot: &Snapshot, uid: u32) -> BTreeMap<CpuId, Option<CpuId>> {
+        let live: BTreeMap<_, _> = snapshot
+            .procs
+            .iter()
+            .filter(|p| p.uid == uid && !p.exited && p.start_time.is_some())
+            .map(|p| (p.pid, p))
+            .collect();
+        live.values()
+            .map(|p| {
+                let id = cpu_id(p).expect("live identity");
+                let parent = live
+                    .get(&p.ppid)
+                    .filter(|q| q.start_time <= p.start_time && q.pid != p.pid)
+                    .and_then(|q| cpu_id(q));
+                (id, parent)
+            })
+            .collect()
+    }
+    fn reset(&mut self, snapshot: &Snapshot, uid: u32) {
+        *self = Self::default();
+        self.seen = Self::parents(snapshot, uid);
+        for p in &snapshot.procs {
+            if let Some(id) = cpu_id(p).filter(|id| self.seen.contains_key(id))
+                && let Some(own) = p.cpu_time_ns
+            {
+                self.base.insert(
+                    id,
+                    CpuBase {
+                        own,
+                        child: p.child_cpu_time_ns.unwrap_or(0),
+                        child_present: p.child_cpu_time_ns.is_some(),
+                        fresh: true,
+                    },
+                );
+            }
+        }
+    }
+    fn sample(
+        &mut self,
+        previous: &Snapshot,
+        current: &mut Snapshot,
+        uid: u32,
+        elapsed: Option<u128>,
+    ) -> SampleResult<()> {
+        let parents = Self::parents(current, uid);
+        let by_pid: BTreeMap<_, _> = current.procs.iter().map(|p| (p.pid, p)).collect();
+        let mut gone: Vec<_> = self
+            .seen
+            .keys()
+            .copied()
+            .filter(|id| {
+                !by_pid
+                    .get(&id.0)
+                    .is_some_and(|p| !p.exited && cpu_id(p) == Some(*id))
+            })
+            .map(|id| {
+                // Freeze depth before deleting anything. Guard malformed/cyclic replay graphs.
+                // ceiling: one ancestry walk per exiting process; memoize if desktop tick profiling requires it.
+                let mut visited = BTreeSet::from([id]);
+                let mut next = self.seen.get(&id).copied().flatten();
+                while let Some(parent) = next {
+                    if !visited.insert(parent) {
+                        break;
+                    }
+                    next = self.seen.get(&parent).copied().flatten();
+                }
+                (id, visited.len())
+            })
+            .collect();
+        gone.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+        for (id, _) in gone {
+            let base = self.base.remove(&id);
+            let hand = u128::from(base.map_or(0, |b| b.own))
+                + u128::from(base.map_or(0, |b| b.child))
+                + u128::from(self.pending.remove(&id).unwrap_or(0));
+            if let Some(parent) = self.seen.remove(&id).flatten()
+                && self.seen.contains_key(&parent)
+            {
+                let debt = self.pending.entry(parent).or_default();
+                *debt = u64::try_from(u128::from(*debt) + hand)
+                    .map_err(|_| SampleError::new("child_cpu", "resource_overflow"))?;
+            }
+        }
+        let previous_us = swarm::timestamp_us(previous);
+        for p in current.procs.iter_mut().filter(|p| p.uid == uid) {
+            p.cpu_children_pct_sampled = None;
+            if p.exited {
+                p.cpu_pct_sampled = Some(0.0);
+                continue;
+            }
+            let Some(id) = cpu_id(p) else {
+                // same_identity rejects missing start_time: no usable baseline or debt.
+                p.cpu_pct_sampled = None;
+                continue;
+            };
+            let newborn = !self.seen.contains_key(&id) && previous_us.is_some_and(|at| id.2 >= at);
+            let Some(own) = p.cpu_time_ns else {
+                p.cpu_pct_sampled = None;
+                if let Some(base) = self.base.get_mut(&id) {
+                    base.fresh = false;
+                } else if newborn {
+                    self.base.insert(
+                        id,
+                        CpuBase {
+                            own: 0,
+                            child: 0,
+                            child_present: p.child_cpu_time_ns.is_some(),
+                            fresh: false,
+                        },
+                    );
+                }
+                continue;
+            };
+            let child = p.child_cpu_time_ns.unwrap_or(0);
+            let base = self.base.get(&id).copied();
+            let continuous = base.is_some_and(|b| {
+                b.fresh
+                    && own >= b.own
+                    && child >= b.child
+                    && b.child_present == p.child_cpu_time_ns.is_some()
+            });
+            let debt = self.pending.entry(id).or_default();
+            p.cpu_pct_sampled = None;
+            if let Some(wall) = elapsed.filter(|_| continuous || newborn) {
+                let own_delta = own - base.map_or(0, |b| b.own);
+                let child_delta = child - base.map_or(0, |b| b.child);
+                let consumed = child_delta.min(*debt);
+                *debt -= consumed;
+                let credit = child_delta - consumed;
+                p.cpu_pct_sampled = Some((own_delta as f64 + credit as f64) / wall as f64 * 100.0);
+                p.cpu_children_pct_sampled =
+                    (credit > 0).then_some(credit as f64 / wall as f64 * 100.0);
+            } else if let Some(base) = base
+                && let Some(delta) = child.checked_sub(base.child)
+            {
+                *debt -= delta.min(*debt);
+            }
+            // A lifetime with no readable own counter has no base to hand on exit;
+            // its parent will count the reaped CPU once (the accepted unread-lifetime limit).
+            self.base.insert(
+                id,
+                CpuBase {
+                    own,
+                    child,
+                    child_present: p.child_cpu_time_ns.is_some(),
+                    fresh: true,
+                },
+            );
+        }
+        self.pending.retain(|_, debt| *debt > 0);
+        self.seen = parents;
+        Ok(())
+    }
+}
+
+fn clamp_cpu(
+    cpu: &mut Option<f64>,
+    readable: &mut Option<f64>,
+    children: &mut Option<f64>,
+    cap: Option<f64>,
+    id: &str,
+    issues: &mut Vec<SampleIssue>,
+) {
+    let value = if cpu.is_some() { cpu } else { readable };
+    if let Some(cap) = cap
+        && value.is_some_and(|value| value > cap)
+    {
+        *value = Some(cap);
+        *children = children.map(|value| value.min(cap));
+        issues.push(SampleIssue {
+            stage: format!("child_cpu:{id}"),
+            pid: None,
+            code: "child_cpu_clamped".into(),
+        });
+    }
+}
 pub struct Engine<S = MacSampler, C = SystemClock> {
     sampler: S,
     clock: C,
@@ -51,6 +249,7 @@ pub struct Engine<S = MacSampler, C = SystemClock> {
     pub catalog: Catalog,
     previous: Option<(Snapshot, u128)>,
     latest: Option<Snapshot>,
+    cpu: CpuLedger,
 }
 impl Engine<MacSampler, SystemClock> {
     pub fn new() -> SampleResult<Self> {
@@ -98,6 +297,7 @@ impl<S: Sampler, C: Clock> Engine<S, C> {
             catalog: Catalog::new(entries),
             previous: None,
             latest: None,
+            cpu: CpuLedger::default(),
         })
     }
     pub fn latest_snapshot(&self) -> Option<&Snapshot> {
@@ -116,6 +316,7 @@ impl<S: Sampler, C: Clock> Engine<S, C> {
         if !continuous || self.previous.is_none() {
             let first = self.sampler.sample()?;
             let at = self.clock.now_ns();
+            self.cpu.reset(&first, self.context.uid);
             self.previous = Some((first, at));
             self.clock.wait(Duration::from_millis(200));
         }
@@ -133,17 +334,14 @@ impl<S: Sampler, C: Clock> Engine<S, C> {
         }
         let (previous, at) = self.previous.as_ref().expect("initial sample");
         let elapsed = now.checked_sub(*at).filter(|n| *n > 0);
-        let old: BTreeMap<_, _> = previous.procs.iter().map(|p| (p.pid, p)).collect();
-        for p in &mut current.procs {
-            if p.uid == self.context.uid {
-                p.cpu_pct_sampled = old
-                    .get(&p.pid)
-                    .filter(|old| p.same_identity(old))
-                    .and_then(|old| p.cpu_time_ns.zip(old.cpu_time_ns))
-                    .and_then(|(new, old)| new.checked_sub(old))
-                    .zip(elapsed)
-                    .map(|(cpu, elapsed)| cpu as f64 / elapsed as f64 * 100.0);
-            }
+        if let Err(error) = self
+            .cpu
+            .sample(previous, &mut current, self.context.uid, elapsed)
+        {
+            // A failed handoff may already have moved debt. Never reuse that partial ledger.
+            self.cpu = CpuLedger::default();
+            self.previous = None;
+            return Err(error);
         }
         if let Some(host) = &mut current.host
             && let Some(zones) = &host.kernel_zones
@@ -169,6 +367,13 @@ impl<S: Sampler, C: Clock> Engine<S, C> {
         let mut report = Report::from_snapshot(&current);
         report.owners =
             attribute::attribute(&current, self.context.uid, &self.context.cfg, &agents);
+        let cap = report
+            .host
+            .as_ref()
+            .and_then(|h| h.cpu.as_ref())
+            .filter(|cpu| cpu.status == Freshness::Fresh)
+            .and_then(|cpu| cpu.logical_cores)
+            .map(|cores| f64::from(cores) * 100.0);
         let user_rules = match recognizers::user_rules::Rules::load(&self.context.cfg) {
             Ok(rules) => rules,
             Err(code) => {
@@ -235,6 +440,14 @@ impl<S: Sampler, C: Clock> Engine<S, C> {
                 owner.cpu_pct_readable = owner.cpu_pct.take();
                 owner.unknown_cpu_count = Some(unknown_cpu);
             }
+            clamp_cpu(
+                &mut owner.cpu_pct,
+                &mut owner.cpu_pct_readable,
+                &mut owner.cpu_children_pct,
+                cap,
+                &owner.id,
+                &mut report.issues,
+            );
             if continuous {
                 if let Some(at) = swarm::timestamp_us(&current) {
                     self.history
@@ -291,7 +504,30 @@ impl<S: Sampler, C: Clock> Engine<S, C> {
             .retain(&report.owners.iter().map(|o| o.id.clone()).collect());
         report.swarms = swarm::detect(&current, &report.owners);
         for group in &mut report.swarms {
+            clamp_cpu(
+                &mut group.cpu_pct,
+                &mut group.cpu_pct_readable,
+                &mut group.cpu_children_pct,
+                cap,
+                &group.signature,
+                &mut report.issues,
+            );
             group.verdict = verdict::rules::swarm(group, self.context.language);
+        }
+        if let Some(cpu) = report.host.as_mut().and_then(|host| host.cpu.as_mut()) {
+            cpu.attributed_pct = None;
+            cpu.unattributed_pct = None;
+            if cpu.status == Freshness::Fresh
+                && let Some((usage, cores)) = cpu.usage_pct.zip(cpu.logical_cores)
+            {
+                let attributed: f64 = report
+                    .owners
+                    .iter()
+                    .filter_map(|o| o.cpu_pct.or(o.cpu_pct_readable))
+                    .sum();
+                cpu.attributed_pct = Some(attributed);
+                cpu.unattributed_pct = Some((usage * f64::from(cores) - attributed).max(0.0));
+            }
         }
         self.latest = Some(current);
         Ok(report)

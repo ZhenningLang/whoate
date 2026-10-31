@@ -103,8 +103,11 @@ public struct HostCPU: Decodable, Sendable, Equatable {
     public var load1m: Double?
     public var logicalCores: Int?
     public var reason: String?
+    public var attributedPct: Double? = nil
+    public var unattributedPct: Double? = nil
     enum CodingKeys: String, CodingKey, CaseIterable {
         case status, usagePct = "usage_pct", load1m = "load_1m", logicalCores = "logical_cores", reason
+        case attributedPct = "attributed_pct", unattributedPct = "unattributed_pct"
     }
 }
 
@@ -140,6 +143,7 @@ public struct Owner: Decodable, Sendable, Equatable, Identifiable {
     public var reclaimablePhysical: PhysicalEstimate?
     public var unknownMemCount: Int
     public var cpuPct: Double?
+    public var cpuChildrenPct: Double?
     /// R12: with `cpuPct` nil, the readable processes' sum (a lower bound) and
     /// how many could not be read. Both nil when every process was read.
     public var cpuPctReadable: Double?
@@ -157,6 +161,7 @@ public struct Owner: Decodable, Sendable, Equatable, Identifiable {
         case id, kind, label, memBytes = "mem_bytes", reclaimablePhysical = "reclaimable_physical"
         case unknownMemCount = "unknown_mem_count", cpuPct = "cpu_pct", pids, origin, agent
         case cpuPctReadable = "cpu_pct_readable", unknownCPUCount = "unknown_cpu_count"
+        case cpuChildrenPct = "cpu_children_pct"
         case evidence, parts, facts, insights, history, verdict
     }
     public init(from decoder: Decoder) throws {
@@ -168,6 +173,7 @@ public struct Owner: Decodable, Sendable, Equatable, Identifiable {
         reclaimablePhysical = try c.decodeIfPresent(PhysicalEstimate.self, forKey: .reclaimablePhysical)
         unknownMemCount = try c.decode(Int.self, forKey: .unknownMemCount)
         cpuPct = try c.decodeIfPresent(Double.self, forKey: .cpuPct)
+        cpuChildrenPct = try c.decodeIfPresent(Double.self, forKey: .cpuChildrenPct)
         cpuPctReadable = try c.decodeIfPresent(Double.self, forKey: .cpuPctReadable)
         unknownCPUCount = try c.decodeIfPresent(Int.self, forKey: .unknownCPUCount)
         pids = try c.decode([Int32].self, forKey: .pids)
@@ -340,6 +346,7 @@ public struct Swarm: Decodable, Sendable, Equatable, Identifiable {
     public var memBytes: UInt64
     public var unknownMemCount: Int
     public var cpuPct: Double?
+    public var cpuChildrenPct: Double? = nil
     /// Same as on Owner (R12).
     public var cpuPctReadable: Double?
     public var unknownCPUCount: Int?
@@ -354,6 +361,7 @@ public struct Swarm: Decodable, Sendable, Equatable, Identifiable {
     enum CodingKeys: String, CodingKey, CaseIterable {
         case signature, label, count, memBytes = "mem_bytes", unknownMemCount = "unknown_mem_count"
         case cpuPct = "cpu_pct", cpuPctReadable = "cpu_pct_readable", unknownCPUCount = "unknown_cpu_count"
+        case cpuChildrenPct = "cpu_children_pct"
         case shape, owners, parents, startedSpanS = "started_span_s", pids
         case evidence, verdict
     }

@@ -109,6 +109,7 @@ struct HostToolbar: View {
         HStack(spacing: 12) {
             Pill(text: header.headline, level: Self.level(model.report?.host?.pressure, sort: model.sort),
                  symbol: Self.symbol(model.report?.host?.pressure, sort: model.sort))
+                .help(header.help ?? "")
             if model.sort == .cpu, let detail = header.detail {
                 Text(detail).font(.callout).monospacedDigit().foregroundStyle(.secondary)
             } else if let host = model.report?.host {

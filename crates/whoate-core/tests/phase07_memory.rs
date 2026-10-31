@@ -157,12 +157,12 @@ fn resident_sampler_enrichment_uses_the_same_identity_window_as_footprint() {
         fn footprint(&mut self, _: i32) -> SampleResult<(u64, u64)> {
             panic!("must use single resource read")
         }
-        fn resources(&mut self, _: i32) -> SampleResult<(u64, u64, Option<u64>)> {
+        fn resources(&mut self, _: i32) -> SampleResult<(u64, u64, Option<u64>, u64)> {
             self.reads += 1;
             if self.denied {
                 Err(SampleError::new("rusage", "denied"))
             } else {
-                Ok((1, 2, Some(4096)))
+                Ok((1, 2, Some(4096), 0))
             }
         }
         fn exe_path(&mut self, _: i32) -> SampleResult<String> {
@@ -218,7 +218,7 @@ fn resident_sampler_enrichment_uses_the_same_identity_window_as_footprint() {
             "{mode}"
         );
     }
-    let (_, _, resident) = libproc::resources(std::process::id() as i32).unwrap();
+    let (_, _, resident, _) = libproc::resources(std::process::id() as i32).unwrap();
     assert!(resident.unwrap() > 0);
 }
 #[test]

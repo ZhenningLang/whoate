@@ -44,7 +44,7 @@ extension PanelRow {
         Format.memory(memBytes, unknown: unknownMemCount, language)
     }
     /// The row's CPU: "≥ 12%" over the readable processes when some are not (R12).
-    /// CPU order still uses `cpuPct` only (spec R12: sorting unchanged).
+    /// CPU order uses the readable lower bound too; display still carries "≥".
     public func cpu(_ language: Language) -> Format.Memory {
         Format.cpu(cpuPct, readable: cpuReadable, unknown: unknownCPUCount, language)
     }
@@ -55,6 +55,8 @@ public struct Header: Equatable, Sendable {
     public var headline: String
     /// CPU mode only: load per core and how busy the machine is.
     public var detail: String?
+    /// Optional CPU attribution shown only on hover, never in the toolbar body.
+    public var help: String? = nil
 }
 
 public enum CPULevel: Equatable, Sendable { case idle, moderate, busy }
@@ -92,7 +94,7 @@ public enum Panel {
             case .memory where a.memBytes != b.memBytes:
                 return a.memBytes > b.memBytes
             case .cpu:
-                switch (a.cpuPct, b.cpuPct) {
+                switch (a.cpuPct ?? a.cpuReadable, b.cpuPct ?? b.cpuReadable) {
                 case let (x?, y?) where x != y: return x > y
                 case (.some, nil): return true
                 case (nil, .some): return false
@@ -244,7 +246,14 @@ public enum Panel {
         if let level = cpuLevel(cpu) {
             detail.append(L10n.text(level == .busy ? .cpuBusy : level == .moderate ? .cpuModerate : .cpuIdle, language))
         }
-        return Header(headline: headline, detail: detail.isEmpty ? nil : detail.joined(separator: " · "))
+        let text = detail.joined(separator: " · ")
+        var help: String?
+        if cpu?.status == .fresh, let attributed = cpu?.attributedPct, let unattributed = cpu?.unattributedPct {
+            let split = [L10n.format(.cpuAttributed, language, String(format: "%.1f", attributed / 100)),
+                         L10n.format(.cpuUnattributed, language, String(format: "%.1f", unattributed / 100))]
+            help = split.joined(separator: "\n")
+        }
+        return Header(headline: headline, detail: text.isEmpty ? nil : text, help: help)
     }
 
     /// Busy: usage ≥ 85% or load ≥ 1.0 per core; fairly busy: ≥ 50% or ≥ 0.7.

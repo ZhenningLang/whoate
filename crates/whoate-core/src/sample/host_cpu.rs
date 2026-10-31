@@ -12,6 +12,11 @@ pub struct HostCpu {
     pub load_1m: Option<f64>,
     pub logical_cores: Option<u32>,
     pub reason: Option<String>,
+    /// One core = 100, populated only by the full attribution engine.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attributed_pct: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unattributed_pct: Option<f64>,
 }
 
 /// Cumulative ticks since boot (CPU_STATE_USER, SYSTEM, IDLE, NICE).
@@ -80,6 +85,8 @@ impl<S: CpuSource> CpuMeter<S> {
             load_1m,
             logical_cores,
             reason,
+            attributed_pct: None,
+            unattributed_pct: None,
         }
     }
 }

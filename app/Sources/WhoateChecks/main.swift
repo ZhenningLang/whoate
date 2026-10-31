@@ -44,6 +44,9 @@ func require<T>(_ value: T?, file: StaticString = #fileID, line: UInt = #line) t
 }
 
 var checks: [(String, () throws -> Void)] = [
+    ("ShortLivedCPUTests.qa10_bothViewsAttachCPUHover", ShortLivedCPUTests.qa10_bothViewsAttachCPUHover),
+    ("ShortLivedCPUTests.qa4c_lightweightHostOmitsAttribution", ShortLivedCPUTests.qa4c_lightweightHostOmitsAttribution),
+    ("ShortLivedCPUTests.qa10_cpuHoverOnlyShowsAttributionForFullReportData", ShortLivedCPUTests.qa10_cpuHoverOnlyShowsAttributionForFullReportData),
     ("DecodeTests.sampleFixtureDecodes", DecodeTests.sampleFixtureDecodes),
     ("DecodeTests.liveTickDecodes", DecodeTests.liveTickDecodes),
     ("DecodeTests.dumpTickFileDecodes", DecodeTests.dumpTickFileDecodes),
@@ -147,6 +150,7 @@ for (name, check) in checks where filter.map({ name.contains($0) }) ?? true {
     }
 }
 let asyncChecks: [(String, @MainActor () async throws -> Void)] = [
+    ("ShortLivedCPUTests.qa8_readableCPUDrivesPlainAndSmoothedOrder", { try ShortLivedCPUTests.qa8_readableCPUDrivesPlainAndSmoothedOrder() }),
     ("RefreshTests.hiddenStaysPausedAndVisibleUsesOneEngine", RefreshTests.hiddenStaysPausedAndVisibleUsesOneEngine),
     ("RefreshTests.failuresPreserveBothGoodValuesAndIndependentErrors", RefreshTests.failuresPreserveBothGoodValuesAndIndependentErrors),
     ("RefreshTests.stopDropsLateTickAndRestartKeepsOneEngine", RefreshTests.stopDropsLateTickAndRestartKeepsOneEngine),

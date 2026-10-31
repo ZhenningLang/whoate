@@ -199,7 +199,10 @@ pub fn view(
         output.owners.sort_by(|a, b| {
             let order = match args.by {
                 Sort::Mem => b.mem_bytes.cmp(&a.mem_bytes),
-                Sort::Cpu => match (a.cpu_pct, b.cpu_pct) {
+                Sort::Cpu => match (
+                    a.cpu_pct.or(a.cpu_pct_readable),
+                    b.cpu_pct.or(b.cpu_pct_readable),
+                ) {
                     (Some(a), Some(b)) => b.total_cmp(&a),
                     (Some(_), None) => std::cmp::Ordering::Less,
                     (None, Some(_)) => std::cmp::Ordering::Greater,
@@ -222,6 +225,32 @@ pub fn view(
 mod tests {
     use super::*;
     use whoate_core::model::Owner;
+    #[test]
+    fn qa7_cpu_order_uses_readable_lower_bound_and_keeps_unknown_last() {
+        let mut report: Report = serde_json::from_str(include_str!(
+            "../../../tests/fixtures/attribution/sample-v1.json"
+        ))
+        .unwrap();
+        let mut partial = Owner::new("partial".into(), OwnerKind::App, "partial".into());
+        partial.cpu_pct_readable = Some(310.0);
+        partial.unknown_cpu_count = Some(1);
+        let mut known = Owner::new("known".into(), OwnerKind::App, "known".into());
+        known.cpu_pct = Some(40.0);
+        let unknown = Owner::new("unknown".into(), OwnerKind::App, "unknown".into());
+        report.owners = vec![unknown, known, partial];
+        let args = Cli::parse_from(["whoate", "top", "--by", "cpu"]);
+        let snapshot = Snapshot::historical(report.taken_at.clone(), vec![]);
+        let (ordered, _) = view(&report, &snapshot, &args).unwrap();
+        assert_eq!(
+            ordered
+                .owners
+                .iter()
+                .map(|o| o.id.as_str())
+                .collect::<Vec<_>>(),
+            ["partial", "known", "unknown"]
+        );
+        assert_eq!(ordered.owners[0].cpu_pct, None);
+    }
     #[test]
     fn phase04_views_filters_keep_exact_targets_and_complete_swarm_distribution() {
         use whoate_core::{

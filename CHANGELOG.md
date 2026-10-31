@@ -4,6 +4,22 @@ All notable changes to whoate are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - Unreleased
+
+### Fixed
+
+- Attribute short-lived, reaped child CPU to the initiating owner without
+  recounting CPU already observed in children or grandchildren.
+- Count interval-born processes from zero; sampling-time exits no longer make
+  an otherwise readable owner unknown. CPU order includes readable lower bounds.
+
+### Added
+
+- Optional owner/swarm `cpu_children_pct` and full-report host
+  `attributed_pct` / `unattributed_pct`; CLI and CPU hover show the host split.
+- Independent owner/swarm CPU caps at logical cores × 100, with explicit
+  `child_cpu_clamped` issues. Existing JSON required fields remain unchanged.
+
 ## [0.1.0] - 2026-10-30
 
 The first release. Apple Silicon, macOS 14 (Sonoma) or later.

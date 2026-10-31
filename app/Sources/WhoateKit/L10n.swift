@@ -53,6 +53,7 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case reasonIdentityChanged, reasonPlatformBinary, reasonPlatformProbeFailed, reasonNoConfirmedPlan
     case mainWindowTitle, mainWindowPending, showMain
     case cpuHeadline, cpuMissing, cpuLoad, cpuIdle, cpuModerate, cpuBusy
+    case cpuAttributed, cpuUnattributed
     case cpuReasonFirst, cpuReasonReset, cpuReasonRead, cpuReasonNoTicks, cpuReasonAbsent
     case notEnoughSamples, adviceCause, adviceAdvice, adviceSource
     case kindApp, kindOrphan, kindService, kindSystem, ownedBy, sessionsOf
@@ -218,6 +219,8 @@ public enum L10n {
         .cpuHeadline: ("整机 CPU %@", "CPU %@"),
         .cpuMissing: ("整机 CPU 暂缺：%@", "CPU unavailable: %@"),
         .cpuLoad: ("1 分钟负载 %@ / %@ 核", "1-min load %@ / %@ cores"),
+        .cpuAttributed: ("已归属 %@ 核", "Attributed %@ cores"),
+        .cpuUnattributed: ("未归属 %@ 核", "Unattributed %@ cores"),
         .cpuIdle: ("空闲", "Idle"),
         .cpuModerate: ("偏忙", "Fairly busy"),
         .cpuBusy: ("繁忙", "Busy"),
