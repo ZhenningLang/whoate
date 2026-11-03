@@ -66,7 +66,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <span class="badge">plan</span>
 <h1>whoate 0.1.2 · 审批投影</h1>
 <div class="meta">Source: /Users/zhenninglang/Projects/whoate-v012-why-slow/docs/specs/v0.1.2-why-slow/approval.md</div>
-<div class="meta">Generated: 2026-11-03T15:13:49+00:00</div>
+<div class="meta">Generated: 2026-11-03T15:21:46+00:00</div>
 </header>
 <section>
 <p>Audience:   P1 审批 owner Scope:      whoate 0.1.2 的审批投影：电脑卡时直接告诉你为什么卡、先做什么；已拍定的决定、会变的东西与验收 / Non-scope: 实现细节（见 overview.md） State:      approved Genre:      G-APPROVAL Code-Root:  /Users/zhenninglang/Projects/whoate-v012-why-slow Prefixes:   U-DEC, U-BEH, U-GATE, U-SPK, U-ACC, U-NG, U-CTR, U-DIAG</p>
@@ -175,12 +175,13 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <p>本轮没有要你拍的事：原有两条已于 2026-11-03 拍完，结论见第 7 节。</p>
 <h2 id="3.-撤不回来的与会变的">3. 撤不回来的与会变的</h2>
 <p>只有一件撤不回来：批量关闭会结束真实进程，没保存的工作找不回。防护有三层：只列明确空闲的会话（列表默认全选，可以逐个取消），必须再点一次确认，确认时重新检查一遍（<sup class="regid" title="登记单元 U-GATE-1 · 指纹 5958">U-GATE-1</sup>）。</p>
-<p>会变的有十处，都按你看过的原型做。</p>
-<p>核心多三个可选数字：每秒换入、每秒换出、内核占比，命令行文本不变（<sup class="regid" title="登记单元 U-BEH-1 · 指纹 6aa1">U-BEH-1</sup>）。</p>
+<p>会变的有十一处，前十处都按你看过的原型做。</p>
+<p>核心多三个可选数字：每秒换入、每秒换出、内核占比，其余命令行文本不变（<sup class="regid" title="登记单元 U-BEH-1 · 指纹 fa40">U-BEH-1</sup>）。</p>
 <p>左栏最上面多一项「为什么卡」，有问题时带橙点，打开主窗口默认落在这里（<sup class="regid" title="登记单元 U-BEH-2 · 指纹 3a20">U-BEH-2</sup>）。判断规则见上面的状态图（<sup class="regid" title="登记单元 U-BEH-3 · 指纹 fadc">U-BEH-3</sup>）。</p>
 <p>内存不够时按能减少的占用排，最多三件，并写做完还差多少（<sup class="regid" title="登记单元 U-BEH-4 · 指纹 4005">U-BEH-4</sup>）。处理器占满时只点名真正占用高的程序，whoate 不判断它该不该跑（<sup class="regid" title="登记单元 U-BEH-5 · 指纹 5293">U-BEH-5</sup>）。</p>
 <p>只有状态明确是空闲、超过 2 小时、处理器不超过 5% 的会话才算候选。kilo 和 opencode 的会话这次都看不出是否空闲，不算进来，页面明写「看不出」，所以它们不会进一键关闭（<sup class="regid" title="登记单元 U-BEH-6 · 指纹 9775">U-BEH-6</sup>、<sup class="regid" title="登记单元 U-SPK-5 · 指纹 21e9">U-SPK-5</sup>）。批量确认框确认时再查一遍，全部一次结束，结果逐个汇报（<sup class="regid" title="登记单元 U-BEH-7 · 指纹 c7dd">U-BEH-7</sup>）。</p>
 <p>面板有问题时多一块诊断，没问题时和现在一样（<sup class="regid" title="登记单元 U-BEH-8 · 指纹 7daf">U-BEH-8</sup>）。详情改成四段，原文收进「依据」（<sup class="regid" title="登记单元 U-BEH-9 · 指纹 3050">U-BEH-9</sup>）。设计文档跟着改三处，新增三条规矩（<sup class="regid" title="登记单元 U-BEH-10 · 指纹 520b">U-BEH-10</sup>）。</p>
+<p>第十一处是你实测后提的修正：fseventsd 的重启命令改成 <code>sudo killall fseventsd</code>，原命令会报错。Spotlight 的命令你验收时试一次，报错就同样改（<sup class="regid" title="登记单元 U-BEH-11 · 指纹 3a3b">U-BEH-11</sup>）。</p>
 <h3 id="页面示意">页面示意</h3>
 <figure class="image-figure"><img src="mockups/main-memory.png" alt="" loading="lazy"></figure>
 <p>页面会怎样做：上面是结论和说明句，中间两根条画出占用和处理器，下面是三件事，末尾写做完还差多少。点一行展开，看到命令或可勾选的列表。处理器占满、现在不卡、面板、详情和确认框的样子都在 walkthrough 里。</p>
@@ -188,17 +189,17 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <p>没有新增依赖，也不多读系统：新数字来自已有的两次系统调用（<sup class="regid" title="登记单元 U-CTR-4 · 指纹 e4ec">U-CTR-4</sup>）。比不做贵在哪：这一期界面改动最大，要写 14 组中英文说明，还要一段 24 小时的后台采样来校准门槛。比只加横幅贵约一倍 [推断：依据是改动文件数，没有实际计时]，但横幅放不下代价和总账。</p>
 <h2 id="5.-分几期、多久、每期拿到什么、怎么算做完">5. 分几期、多久、每期拿到什么、怎么算做完</h2>
 <p>一期做完。开发约几小时，加 24 小时后台采样，它不占开发时间。算做完要满足这几条：</p>
-<ul><li>用 11-02 的数字构造数据，判为内存不够，三件事依次是 fseventsd、浏览器标签、5 个会话，合计 12.5G，「仍比机器多 15.2G」（<sup class="regid" title="登记单元 U-ACC-1 · 指纹 dd74">U-ACC-1</sup>）。</li><li>三个新数字首次为空，第二次算对，旧数据格式不变（<sup class="regid" title="登记单元 U-ACC-2 · 指纹 c9d6">U-ACC-2</sup>）。</li><li>忙碌、活动时间未知、处理器超过 5% 的会话都不进候选；确认时变忙的会话被剔除；全部进程一次结束（<sup class="regid" title="登记单元 U-ACC-3 · 指纹 884e">U-ACC-3</sup>）。</li><li>14 组详情文字中英齐全，命令行和 JSON 的判语一字不变（<sup class="regid" title="登记单元 U-ACC-4 · 指纹 8acf">U-ACC-4</sup>）。</li><li>用这台机器的真实数据走一遍，不开界面，结论和当时情况一致（<sup class="regid" title="登记单元 U-ACC-5 · 指纹 02d0">U-ACC-5</sup>）。</li><li>全部自动检查通过，冻结文件没有改动（<sup class="regid" title="登记单元 U-ACC-6 · 指纹 3715">U-ACC-6</sup>）。</li><li>最后要你同意后看一次界面：三种页面、面板、详情、确认框（不会真的结束进程），关主窗口后 whoate 自己不到 1% 处理器（<sup class="regid" title="登记单元 U-ACC-7 · 指纹 fa40">U-ACC-7</sup>）。</li><li>设计文档、README、技能说明和更新记录都写好（<sup class="regid" title="登记单元 U-ACC-8 · 指纹 ab99">U-ACC-8</sup>）。</li></ul>
+<ul><li>用 11-02 的数字构造数据，判为内存不够，三件事依次是 fseventsd、浏览器标签、5 个会话，合计 12.5G，「仍比机器多 15.2G」（<sup class="regid" title="登记单元 U-ACC-1 · 指纹 dd74">U-ACC-1</sup>）。</li><li>三个新数字首次为空，第二次算对，旧数据格式不变（<sup class="regid" title="登记单元 U-ACC-2 · 指纹 1245">U-ACC-2</sup>）。</li><li>忙碌、活动时间未知、处理器超过 5% 的会话都不进候选；确认时变忙的会话被剔除；全部进程一次结束（<sup class="regid" title="登记单元 U-ACC-3 · 指纹 884e">U-ACC-3</sup>）。</li><li>14 组详情文字中英齐全，命令行和 JSON 的判语一字不变（<sup class="regid" title="登记单元 U-ACC-4 · 指纹 8acf">U-ACC-4</sup>）。</li><li>用这台机器的真实数据走一遍，不开界面，结论和当时情况一致（<sup class="regid" title="登记单元 U-ACC-5 · 指纹 02d0">U-ACC-5</sup>）。</li><li>全部自动检查通过，冻结文件没有改动（<sup class="regid" title="登记单元 U-ACC-6 · 指纹 3715">U-ACC-6</sup>）。</li><li>最后要你同意后看一次界面：三种页面、面板、详情、确认框（不会真的结束进程），关主窗口后 whoate 自己不到 1% 处理器（<sup class="regid" title="登记单元 U-ACC-7 · 指纹 8b8c">U-ACC-7</sup>）。</li><li>设计文档、README、技能说明和更新记录都写好（<sup class="regid" title="登记单元 U-ACC-8 · 指纹 ab99">U-ACC-8</sup>）。</li></ul>
 <h2 id="6.-最可能翻车的假设">6. 最可能翻车的假设</h2>
 <p>最大的风险是门槛定不准：平时也常来回换页的话，橙点会一直亮。需要先做：只读采样 24 小时，平时被判成内存不够的比例要 ≤ 10%，不然调门槛再采一轮。没有结论不发版（<sup class="regid" title="登记单元 U-SPK-3 · 指纹 8cb4">U-SPK-3</sup>）。</p>
 <p>两栏和三栏来回切换可能丢状态。需要你同意后开界面试 30 分钟；不行就改成三栏、把中栏收起（<sup class="regid" title="登记单元 U-SPK-7 · 指纹 9f30">U-SPK-7</sup>）。</p>
 <p>占用只能当上限，已验证：40 次大进程退出，回落中位数是占用的 58%，四分位 41%–69%（<sup class="regid" title="登记单元 U-SPK-1 · 指纹 7556">U-SPK-1</sup>）。</p>
-<p>重启 fseventsd 能要回内存，已验证：本机三次，23G 到 4M、5.8G 到 5M、5.7G 到 0.6G。它还会再涨：11-03 这一天从 5.3G 涨到 21.0G（<sup class="regid" title="登记单元 U-SPK-2 · 指纹 c977">U-SPK-2</sup>）。对话记录能恢复，已核实 claude、kilo、opencode 都有按会话继续的参数，没有逐个关了再试（<sup class="regid" title="登记单元 U-SPK-6 · 指纹 2e10">U-SPK-6</sup>）。</p>
+<p>重启 fseventsd 能要回内存，已验证：本机四次，23G 到 4M、5.8G 到 5M、5.7G 到 0.6G、21.0G 到 4.8M。它还会再涨：11-03 这一天从 5.3G 涨到 21.0G（<sup class="regid" title="登记单元 U-SPK-2 · 指纹 56d1">U-SPK-2</sup>）。对话记录能恢复，已核实 claude、kilo、opencode 都有按会话继续的参数，没有逐个关了再试（<sup class="regid" title="登记单元 U-SPK-6 · 指纹 2e10">U-SPK-6</sup>）。</p>
 <p>接受两个风险。kernel_task 替内存压力干活没抓调用栈，文案只写「多半」（<sup class="regid" title="登记单元 U-SPK-4 · 指纹 3a37">U-SPK-4</sup>）。各程序占用相加可能重复算共享内存，「还差多少」会偏悲观（<sup class="regid" title="登记单元 U-SPK-8 · 指纹 6f6e">U-SPK-8</sup>）。</p>
 <h2 id="7.-已定死不用你看的">7. 已定死不用你看的</h2>
 <p>你已拍定三件：加新页面，不用横幅（<sup class="regid" title="登记单元 U-DEC-1 · 指纹 36e3">U-DEC-1</sup>）；批量关闭进 0.1.2（<sup class="regid" title="登记单元 U-DEC-2 · 指纹 a9df">U-DEC-2</sup>）；详情改写进 0.1.2（<sup class="regid" title="登记单元 U-DEC-3 · 指纹 1476">U-DEC-3</sup>）。</p>
 <p>这一轮又拍定两件：「能减少多少」页面写占用标上限，确认框写两个数（<sup class="regid" title="登记单元 U-DEC-4 · 指纹 db50">U-DEC-4</sup>）；0.1.1 不单独发，和本期一起验收，一起发成 0.1.2（<sup class="regid" title="登记单元 U-DEC-5 · 指纹 9225">U-DEC-5</sup>）。</p>
-<p>沿用的规矩一条不动：JSON 只加可选字段（<sup class="regid" title="登记单元 U-CTR-1 · 指纹 14fb">U-CTR-1</sup>）；冻结文件逐字节不变（<sup class="regid" title="登记单元 U-CTR-2 · 指纹 2ef3">U-CTR-2</sup>）；判语规则和文字不改（<sup class="regid" title="登记单元 U-CTR-3 · 指纹 1a50">U-CTR-3</sup>）；「≥」与「—」的显示规矩不变（<sup class="regid" title="登记单元 U-CTR-5 · 指纹 85cd">U-CTR-5</sup>）；「预计腾出」仍只来自物理估算（<sup class="regid" title="登记单元 U-CTR-6 · 指纹 ea5e">U-CTR-6</sup>）；不能凭未知的活动时间关会话（<sup class="regid" title="登记单元 U-CTR-7 · 指纹 1218">U-CTR-7</sup>）；重启命令只显示，whoate 不执行（<sup class="regid" title="登记单元 U-CTR-8 · 指纹 760f">U-CTR-8</sup>）；批量关闭必须一次发出全部进程（<sup class="regid" title="登记单元 U-CTR-9 · 指纹 0c61">U-CTR-9</sup>）；界面只用系统样式和颜色（<sup class="regid" title="登记单元 U-CTR-10 · 指纹 e405">U-CTR-10</sup>）。</p>
+<p>沿用的规矩一条不动：JSON 只加可选字段（<sup class="regid" title="登记单元 U-CTR-1 · 指纹 14fb">U-CTR-1</sup>）；冻结文件逐字节不变（<sup class="regid" title="登记单元 U-CTR-2 · 指纹 2ef3">U-CTR-2</sup>）；判语规则和文字不改（<sup class="regid" title="登记单元 U-CTR-3 · 指纹 1a50">U-CTR-3</sup>）；「≥」与「—」的显示规矩不变（<sup class="regid" title="登记单元 U-CTR-5 · 指纹 85cd">U-CTR-5</sup>）；「预计腾出」仍只来自物理估算（<sup class="regid" title="登记单元 U-CTR-6 · 指纹 ea5e">U-CTR-6</sup>）；不能凭未知的活动时间关会话（<sup class="regid" title="登记单元 U-CTR-7 · 指纹 1218">U-CTR-7</sup>）；重启命令只显示，whoate 不执行（<sup class="regid" title="登记单元 U-CTR-8 · 指纹 ae9c">U-CTR-8</sup>）；批量关闭必须一次发出全部进程（<sup class="regid" title="登记单元 U-CTR-9 · 指纹 0c61">U-CTR-9</sup>）；界面只用系统样式和颜色（<sup class="regid" title="登记单元 U-CTR-10 · 指纹 e405">U-CTR-10</sup>）。</p>
 <h2 id="8.-没写进这一页的">8. 没写进这一页的</h2>
 <p><sup class="regid" title="登记单元 U-NG-*（整类）">U-NG-*</sup> 九条边界——去向：overview.md「边界」节。其中两条值得你留意：截图里的「显示值与排序值不一致」「曲线不跟内存和 CPU 切换」这次不做，留到下一期；命令行这次也不加诊断。除此之外全部登记单元均已在本页出现。</p>
 </section>

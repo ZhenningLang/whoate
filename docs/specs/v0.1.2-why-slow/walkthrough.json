@@ -55,7 +55,7 @@
       "id": "S4",
       "page": "mockups/main-expanded.html",
       "story": "作为要重启系统服务的人，我想要看到准确的命令，以便自己粘到终端运行",
-      "source": "[U-CTR-8|760f]",
+      "source": "[U-CTR-8|ae9c]",
       "focus": [
         "#restart-cmd"
       ],

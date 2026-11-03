@@ -43,7 +43,7 @@ Prototype:  mockups @ 2026-11-03 第二版
 
 ### 第 4 步 · 展开第 1 件，选中命令
 
-作为要重启系统服务的人，我想要看到准确的命令，以便自己粘到终端运行（来源 [U-CTR-8|760f]）
+作为要重启系统服务的人，我想要看到准确的命令，以便自己粘到终端运行（来源 [U-CTR-8|ae9c]）
 
 ![](walkthrough/S4.png)
 
@@ -108,7 +108,7 @@ Prototype:  mockups @ 2026-11-03 第二版
 | 第 1 步（S1） | `mockups/panel.html` | `walkthrough/S1.png` | [U-BEH-8|7daf] |
 | 第 2 步（S2） | `mockups/main-memory.html` | `walkthrough/S2.png` | [U-BEH-2|3a20]、[U-BEH-3|fadc] |
 | 第 3 步（S3） | `mockups/main-memory.html` | `walkthrough/S3.png` | [U-BEH-4|4005]、[U-DEC-4|db50] |
-| 第 4 步（S4） | `mockups/main-expanded.html` | `walkthrough/S4.png` | [U-CTR-8|760f] |
+| 第 4 步（S4） | `mockups/main-expanded.html` | `walkthrough/S4.png` | [U-CTR-8|ae9c] |
 | 第 5 步（S5） | `mockups/main-expanded.html` | `walkthrough/S5.png` | [U-BEH-6|9775] |
 | 第 6 步（S6） | `mockups/main-close.html` | `walkthrough/S6.png` | [U-BEH-7|c7dd]、[U-GATE-1|5958] |
 | 第 7 步（S7） | `mockups/main-cpu.html` | `walkthrough/S7.png` | [U-BEH-5|5293] |

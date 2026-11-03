@@ -69,7 +69,7 @@ Planned at: ac69578 · 2026-11-03（分支 `fix/short-lived-cpu` 的 0.1.1 提�
 
 [U-CTR-7|1218] 未知、未来、stale 或受限的活动时间不能作为关闭依据（`skills/whoate/SKILL.md:163`）。核心保护不变：拒绝 uid 0 与 Apple 平台二进制（`crates/whoate-core/src/kill.rs:296`、`crates/whoate-core/src/kill.rs:306`）。
 
-[U-CTR-8|760f] 重启命令只是可选中文字，whoate 不执行、不带复制按钮（`app/DESIGN.md:103`）。命令文本唯一来源是 `crates/whoate-core/src/insights/system_policy.rs:30`，Swift 副本在 `app/Sources/WhoateKit/Models.swift:430`。
+[U-CTR-8|ae9c] 重启命令只是可选中文字，whoate 不执行、不带复制按钮（`app/DESIGN.md:103`）。命令文本唯一来源是 `crates/whoate-core/src/insights/system_policy.rs:30`，Swift 副本在 `app/Sources/WhoateKit/Models.swift:430`；文本本身按 U-BEH-11 修正。
 
 [U-CTR-9|0c61] 一次关闭只能有一次 `whoate_kill(force=0)`：`pending` 只保留最后一次计划（`crates/whoate-ffi/src/lib.rs:425`），分多次调用会让前面几批无法强制结束（`crates/whoate-ffi/src/lib.rs:391`）；一次调用只等一次 5 秒（`crates/whoate-core/src/kill.rs:375`）。批量关闭必须把全部 pid 放进同一次调用。
 
@@ -77,7 +77,7 @@ Planned at: ac69578 · 2026-11-03（分支 `fix/short-lived-cpu` 的 0.1.1 提�
 
 ## 有意行为变化
 
-[U-BEH-1|6aa1] JSON 新增三个可选数字，命令行文本输出不变。`host.swap_in_bytes_per_s`、`host.swap_out_bytes_per_s`：两次采样间 swapins、swapouts 差值乘页大小除以间隔；首次采样、计数回退时省略。`host.cpu.system_pct`：两次读数之间 system tick 占全部 tick 的百分比，分母与 `usage_pct` 相同，只在 `usage_pct` 有值时写。它是所有进程的内核态时间，不只是 kernel_task，界面文案写「花在系统内核」。
+[U-BEH-1|fa40] JSON 新增三个可选数字，除 U-BEH-11 修正的重启命令外，命令行文本输出不变。`host.swap_in_bytes_per_s`、`host.swap_out_bytes_per_s`：两次采样间 swapins、swapouts 差值乘页大小除以间隔；首次采样、计数回退时省略。`host.cpu.system_pct`：两次读数之间 system tick 占全部 tick 的百分比，分母与 `usage_pct` 相同，只在 `usage_pct` 有值时写。它是所有进程的内核态时间，不只是 kernel_task，界面文案写「花在系统内核」。
 
 [U-BEH-2|3a20] 主窗口左栏最上面新增「为什么卡」，不属于「归属 · 占用」分组，不显示内存合计。判断不是「现在不卡」时带橙点，主窗口从菜单或面板打开（`open(nil)`）时默认落在这页；判断是「现在不卡」时不带橙点，默认仍是「全部」。点某一行打开主窗口（`open(id)`）时落在那一行，不受影响。这页不分三栏，右边整页显示；工具栏照旧。
 
@@ -96,6 +96,8 @@ Planned at: ac69578 · 2026-11-03（分支 `fix/short-lived-cpu` 的 0.1.1 提�
 [U-BEH-9|3050] 详情在有文案的归属上改为固定结构，按顺序显示：它是什么、现在的影响、怎么做、代价；原判语收进默认折叠的「依据」。覆盖范围是 7 个系统服务（`crates/whoate-core/src/insights/system_policy.rs:52`）和 7 条非 ok 判语规则（`crates/whoate-core/src/verdict/rules.rs:41`）。用户自定义规则和未知规则保持现状，直接显示原文，不做折叠。修订 `app/DESIGN.md:150`：建议原文和出处在「依据」里，不再默认展开。
 
 [U-BEH-10|520b] 新文案定义的新词要写进 `app/DESIGN.md`：页面标题用 `.title`（22 pt），「最多减少占用」的口径进第 255 行那张表，新页面定 R26、面板诊断块定 R27、详情固定结构定 R28。
+
+[U-BEH-11|3a3b] fseventsd 的重启命令从 `sudo launchctl kickstart -k system/com.apple.fseventsd` 改成 `sudo killall fseventsd`。owner 2026-11-03 实测：前者报错，后者生效；launchd 随后自动拉起（`runs = 2`，新进程 RSS 4.8 MiB）。[推断：依据是本机 SIP 开启，owner 未贴错误原文] 报错来自系统完整性保护。这是 0.1.0 已发布命令的缺陷修复，改 `crates/whoate-core/src/insights/system_policy.rs:33` 与 `app/Sources/WhoateKit/Models.swift:432` 两处副本，`crates/whoate-cli/src/main.rs:345`、`crates/whoate-core/tests/phase07_system.rs:55`、`app/Sources/WhoateChecks/Phase10Tests.swift:86` 同步。JSON 字段不变，只有 `verdict.action` 的值变。Spotlight 的命令未实测，本期不改，列入 U-ACC-7 由 owner 试一次。
 
 ## 单向门
 
@@ -223,7 +225,7 @@ ceiling：防抖只记上一个判断和连续次数，不存历史。
 
 [U-SPK-1|7556] 假设「占用是上限，结束进程后减少的量不会超过它」。处置：已验证——mem-snapshot 30 天里，占用 ≥ 5G 的进程退出 40 次，10 分钟内 swap 与压缩合计回落的中位数是占用的 58%（四分位 41%–69%）；≥ 2G 的 273 次中位数是 71%，噪声更大。这个比例量的是压缩后字节，所以数字只能当上限用，页面写「数字是上限，实际常常少一些」。If 不成立（实际远低于上限），用户做完第一件发现效果不及预期，下一次就不信这个数字。
 
-[U-SPK-2|c977] 假设「重启 fseventsd 真能把内存要回来」。处置：已验证——本机三次：09-29 从 23G 到 4M，swap 从 26.7G 到 11G；10-16 从 5.8G 到 5M；11-01 从 5.7G 到 0.6G。代价也属实：10-16 那次有 18 个旧命令行会话的文件监听没有重连。它还会再涨：11-03 这一天从 5.3G 涨到 21.0G。If 系统策略拒绝重启，命令报错，页面文案已写「系统也可能拒绝」。
+[U-SPK-2|56d1] 假设「重启 fseventsd 真能把内存要回来」。处置：已验证——本机四次：09-29 从 23G 到 4M，swap 从 26.7G 到 11G；10-16 从 5.8G 到 5M；11-01 从 5.7G 到 0.6G；11-03 从 21.0G 到 4.8M，swap 从 28.8G 到 12.4G。代价也属实：10-16 那次有 18 个旧命令行会话的文件监听没有重连。它还会再涨：11-03 这一天从 5.3G 涨到 21.0G。If 系统策略拒绝重启，命令报错，页面文案已写「系统也可能拒绝」。
 
 [U-SPK-3|8cb4] 假设「压力 warn 且每秒换页 ≥ 20 MB 能区分卡与不卡」。处置：需 spike，时间盒 24 小时墙钟，不占开发时间，发版前必须有结论：写一个只读采样脚本，每分钟记压力、换入换出、system_pct、usage_pct，跑满 24 小时。判据：真卡样本（11-03 实测 139–266 MB/s）和平时样本能分开；按新门槛回放，平时样本判为内存不够的比例 ≤ 10%。分不开就把门槛提到中间值并再采一轮，结论写进 `app/DESIGN.md` R26。If 不成立，页面会常亮橙点，用户很快不再看它。
 
@@ -245,7 +247,7 @@ Premise collapse：If 平时也频繁来回换页（U-SPK-3 分不开），「�
 
 [U-ACC-1|dd74] 诊断纯函数（WhoateChecks，内联 JSON）：用 11-02 的形状构造报告，得到内存不够、前三件依次是 fseventsd、浏览器标签、5 个会话，合计 12.5G，「仍比机器多 15.2G」；压力 warn 但 `swap_io = 0` 得到现在不卡并带「内存偏紧」；CPU 占满、没有单一元凶、主要花在系统内核三种句子各一条；字段缺失走退路；防抖进 3 次、出 5 次，首份不防抖；任何成员读不全时合计带「≥」。
 
-[U-ACC-2|c9d6] 新数字（Rust 单测，`crates/whoate-core/tests/phase12_host_swap.rs`）：首次为空，第二次按差值算对，计数回退时省略；`system_pct` 分母与 `usage_pct` 相同；schema 里是可选属性，`required` 不变；`app/Sources/WhoateChecks/Phase08Tests.swift:274` 与解码测试通过。
+[U-ACC-2|1245] 新数字（Rust 单测，`crates/whoate-core/tests/phase12_host_swap.rs`）：首次为空，第二次按差值算对，计数回退时省略；`system_pct` 分母与 `usage_pct` 相同；schema 里是可选属性，`required` 不变；`app/Sources/WhoateChecks/Phase08Tests.swift:274` 与解码测试通过；fseventsd 的 `verdict.action` 是 `sudo killall fseventsd`（U-BEH-11）。
 
 [U-ACC-3|884e] 批量关闭（WhoateChecks，替身注入，不发真实信号）：busy、shell、waiting、stale、`idle_seconds` 为空、CPU > 5、占用 < 100 MiB 各一条不进候选；kilo 进「看不出」计数；确认时一个会话变忙被剔除并提示；全部 pid 在同一次调用里；部分失败按会话汇报；确认卡同时有两个数字，`estimate` 仍来自 `reclaimable_physical`（`app/Sources/WhoateChecks/PanelTests.swift:47` 保持绿）；没有 `session_id` 时不写可恢复。
 
@@ -255,7 +257,7 @@ Premise collapse：If 平时也频繁来回换页（U-SPK-3 分不开），「�
 
 [U-ACC-6|3715] 完整检查：`cargo fmt --all -- --check`、`cargo test --workspace --locked`、`cargo clippy --workspace --all-targets --all-features --locked -- -D warnings`、`cargo build -p whoate-ffi --locked`、`swift build --package-path app` 与 WhoateChecks 全绿（`.github/workflows/ci.yml:46`；CI 不跑 WhoateChecks，本地必须跑）；冻结文件 `git diff --exit-code ac69578 -- tests/fixtures crates/whoate-core/src/lib.rs Cargo.toml Cargo.lock crates/whoate-core/src/verdict` 无输出。
 
-[U-ACC-7|fa40] 人工（owner 同意后，先退出 `/Applications/whoate.app`）：演示数据下看 ①②③ 三种页面、面板诊断块、详情四段、批量确认卡（替身，不发信号），深浅色都看；左栏切换不丢状态（U-SPK-7）；关主窗口后台 CPU < 1%（`tests/gui/cpu_sample.py`，U-CTR-4）。
+[U-ACC-7|8b8c] 人工（owner 同意后，先退出 `/Applications/whoate.app`）：演示数据下看 ①②③ 三种页面、面板诊断块、详情四段、批量确认卡（替身，不发信号），深浅色都看；左栏切换不丢状态（U-SPK-7）；试一次 `sudo launchctl kickstart -k system/com.apple.metadata.mds`，报错就改成 `sudo killall mds`（U-BEH-11）；关主窗口后台 CPU < 1%（`tests/gui/cpu_sample.py`，U-CTR-4）。
 
 [U-ACC-8|ab99] 文档：`app/DESIGN.md` 第 144、150、255 行修订并新增 R26–R28；`README.md` 中英界面说明（`README.md:77`、`README.md:188`）；`skills/whoate/SKILL.md` 写明三个新字段（`crates/whoate-cli/tests/phase04_guide.rs:13` 保持绿）；`CHANGELOG.md` 有本期条目。
 

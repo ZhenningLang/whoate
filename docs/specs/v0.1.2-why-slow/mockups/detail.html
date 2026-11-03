@@ -5,6 +5,6 @@
 <div class="box"><h3>改后</h3><div style="font-size:17px;font-weight:600">fseventsd</div><div style="color:var(--muted);font-size:12px;margin-top:2px">系统服务 · 占用 5.4G · CPU 0.9 核</div>
 <div class="k">它是什么</div><div class="v">macOS 记录文件变动的服务，很多工具靠它监听文件。</div>
 <div class="k">现在的影响</div><div class="v">占用偏高，还在吃 0.9 核。它可能在不断累积内存，也可能是文件变动太多。</div>
-<div class="k">怎么做</div><div class="v">重启它，系统会自动拉起。粘到终端运行，whoate 不替你执行：</div><code id="cmd" data-step="cmd">sudo launchctl kickstart -k system/com.apple.fseventsd</code>
+<div class="k">怎么做</div><div class="v">重启它，系统会自动拉起。粘到终端运行，whoate 不替你执行：</div><code id="cmd" data-step="cmd">sudo killall fseventsd</code>
 <div class="k">代价</div><div class="v">要管理员密码；部分工具的文件监听要重开；系统也可能拒绝。</div>
 <details style="margin-top:14px;font-size:12px;color:var(--muted)"><summary id="evidence" data-step="evidence">依据（原始判语）</summary><p>fseventsd: 5769265152 bytes; 产品启发式，非 Apple 常态基线。阈值不是 Apple 给的，是 whoate 自己定的。</p></details></div></div></div></body></html>

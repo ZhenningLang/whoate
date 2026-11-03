@@ -10,7 +10,7 @@
 <h2>先做这三件<small>按最多能减少的占用排，数字是上限，实际常常少一些</small></h2>
 <div class="box" id="actions">
 <details class="act-row" open><summary><span class="num">1</span><div><div class="act-t">重启 fseventsd</div><div class="act-c">要管理员密码；部分工具的文件监听要重开；之后可能再涨</div></div>
-<div class="amt">5.4G<small>还能省 0.9 核</small></div><span class="btn" data-step="act1">看命令</span></summary><div class="more">这是 macOS 记录文件变动的系统服务。whoate 不替你执行，把下面这条粘到终端：<code id="restart-cmd" data-step="restart-cmd">sudo launchctl kickstart -k system/com.apple.fseventsd</code></div></details>
+<div class="amt">5.4G<small>还能省 0.9 核</small></div><span class="btn" data-step="act1">看命令</span></summary><div class="more">这是 macOS 记录文件变动的系统服务。whoate 不替你执行，把下面这条粘到终端：<code id="restart-cmd" data-step="restart-cmd">sudo killall fseventsd</code></div></details>
 <details class="act-row"><summary><span class="num">2</span><div><div class="act-t">关掉不用的浏览器标签</div><div class="act-c">只有你知道哪些还要用；没保存的网页内容会丢</div></div>
 <div class="amt">5.1G<small>Brave + Chrome</small></div><span class="btn" data-step="act2">看明细</span></summary><div class="more"></div></details>
 <details class="act-row" open><summary><span class="num">3</span><div><div class="act-t">关掉 5 个空闲超过 2 小时的 agent 会话</div><div class="act-c">先确认工作已保存；对话记录还在，可以之后恢复</div></div>
