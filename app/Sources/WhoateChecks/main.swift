@@ -44,6 +44,13 @@ func require<T>(_ value: T?, file: StaticString = #fileID, line: UInt = #line) t
 }
 
 var checks: [(String, () throws -> Void)] = [
+    ("WhySlowUITests.qa1_sidebarItem", WhySlowUITests.qa1_sidebarItem),
+    ("WhySlowUITests.qa3_demoDataArguments", WhySlowUITests.qa3_demoDataArguments),
+    ("WhySlowUITests.qa4_meters", WhySlowUITests.qa4_meters),
+    ("WhySlowUITests.qa5_pageStructure", WhySlowUITests.qa5_pageStructure),
+    ("WhySlowUITests.qa6_restartCommand", WhySlowUITests.qa6_restartCommand),
+    ("WhySlowUITests.qa12_copy", WhySlowUITests.qa12_copy),
+    ("WhySlowUITests.qa13_singleLayoutSwitch", WhySlowUITests.qa13_singleLayoutSwitch),
     ("DetailCopyTests.qa1_fourteenGroupsMatchTheCore", DetailCopyTests.qa1_fourteenGroupsMatchTheCore),
     ("DetailCopyTests.qa2_coveredOwnersGetFourParts", DetailCopyTests.qa2_coveredOwnersGetFourParts),
     ("DetailCopyTests.qa3_evidenceFoldsTheVerdict", DetailCopyTests.qa3_evidenceFoldsTheVerdict),
@@ -149,6 +156,7 @@ var checks: [(String, () throws -> Void)] = [
 ]
 #if WHOATE_FIXTURE
 checks.append(("DecodeTests.replayTickDecodes", DecodeTests.replayTickDecodes))
+checks.append(("WhySlowUITests.qa3_demoDataThroughRealReplay", WhySlowUITests.qa3_demoDataThroughRealReplay))
 #endif
 
 let filter = CommandLine.arguments.dropFirst().first
@@ -170,6 +178,14 @@ for (name, check) in checks where filter.map({ name.contains($0) }) ?? true {
     }
 }
 let asyncChecks: [(String, @MainActor () async throws -> Void)] = [
+    ("WhySlowUITests.qa2_defaultLanding", WhySlowUITests.qa2_defaultLanding),
+    ("WhySlowUITests.qa2_focusSurvivesTheVisibilityReset", WhySlowUITests.qa2_focusSurvivesTheVisibilityReset),
+    ("WhySlowUITests.qa7_browserAndSessions", WhySlowUITests.qa7_browserAndSessions),
+    ("WhySlowUITests.qa8_cpuButtons", WhySlowUITests.qa8_cpuButtons),
+    ("WhySlowUITests.qa9_panel", WhySlowUITests.qa9_panel),
+    ("WhySlowUITests.qa10_closeCard", WhySlowUITests.qa10_closeCard),
+    ("WhySlowUITests.qa11_batchStandIn", WhySlowUITests.qa11_batchStandIn),
+    ("WhySlowUITests.qa13_whyPageSkipsListHistories", WhySlowUITests.qa13_whyPageSkipsListHistories),
     ("BatchCloseTests.qa11_revalidationAndSingleSend", BatchCloseTests.qa11_revalidationAndSingleSend),
     ("BatchCloseTests.qa12_sessionResultsAndForce", BatchCloseTests.qa12_sessionResultsAndForce),
     ("BatchCloseTests.qa12_crossFlowLeaseAndCancellation", BatchCloseTests.qa12_crossFlowLeaseAndCancellation),

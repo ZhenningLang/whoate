@@ -115,6 +115,105 @@ public final class AppModel {
         }
     }
 
+    // MARK: The "why slow" page. Its view state lives here: no @State under CLT (research F1).
+
+    /// A failed pane jump, shown on the suggestion it was for: the detail column's message
+    /// follows the selected row, and this page has none (research F10).
+    public struct WhyNotice: Equatable, Sendable {
+        public var id: String
+        public var text: String
+    }
+    public private(set) var whyExpanded = Set<String>()
+    public private(set) var idleDeselected = Set<String>()
+    public private(set) var whyJumpNotice: WhyNotice?
+    /// A panel click is opening the main window: the visibility reset that the window's
+    /// arrival causes must not fold the row the click asked for.
+    @ObservationIgnored private var whyFocusArriving = false
+
+    /// The panel's list under the diagnosis block, so the panel does not grow much (U-BEH-8).
+    public static let problemPanelRows = 2
+    public var panelRows: [PanelRow] {
+        diagnosis?.state.isProblem == true ? rows(limit: Self.problemPanelRows) : rows
+    }
+    public var selectedIdleIDs: [String] {
+        (idleSessions?.candidates ?? []).map(\.id).filter { !idleDeselected.contains($0) }
+    }
+    /// The sidebar's selection. SwiftUI reports the current row again; that is no choice.
+    public func selectCategory(_ next: MainCategory) {
+        guard next != category else { return }
+        markMainSelection()
+        category = next
+    }
+    /// Carries out a landing the rules in `decideDefaultTarget` chose, once.
+    public func applyDefaultTarget() {
+        switch consumeDefaultTarget() {
+        case .why: category = .why
+        case .all: category = .all
+        case nil: break
+        }
+    }
+    public func toggleSuggestion(_ id: String) {
+        if whyExpanded.remove(id) == nil { whyExpanded.insert(id) }
+    }
+    /// A click in the panel's block; call after opening the window (research F11).
+    public func focusSuggestion(_ id: String) {
+        markMainSelection()
+        category = .why
+        whyExpanded.insert(id)
+        whyFocusArriving = !mainVisible
+    }
+    public func setIdleSession(_ id: String, selected: Bool) {
+        if selected { idleDeselected.remove(id) } else { idleDeselected.insert(id) }
+    }
+    public func requestSelectedBatchClose() {
+        let selected = selectedIdleIDs
+        guard !selected.isEmpty else { return }
+        requestBatchClose(ownerIDs: selected, from: .main)
+    }
+    public func finishWhyJump(_ message: String?, for id: String) {
+        if let message {
+            whyJumpNotice = WhyNotice(id: id, text: message)
+        } else if whyJumpNotice?.id == id {
+            whyJumpNotice = nil
+        }
+    }
+    /// Ends whichever close flow is showing, batch or single.
+    public func dismissClose() {
+        if batchClose != .idle { cancelBatchClose() } else { cancelClose() }
+    }
+
+    /// Automation only (WHOATE_UI_CONFIRM=batch): answers like the core and sends nothing.
+    /// `partial`: first pid still alive, third refused, the rest ended; force ends the survivor.
+    /// The demo sessions have two pids each, so these land on two sessions: one turns
+    /// into a success after the force, the other stays a failure.
+    /// `ok` or no step: all ended. Any other step: all refused.
+    public nonisolated static func automationBatchKill(step: String?) -> @Sendable ([Int32], Bool) -> (code: Int32, result: Decoded<KillResult>) {
+        { pids, force in
+            let results = pids.enumerated().map { index, pid -> [String: Any] in
+                var (status, reason): (String, String?) = ("terminated", nil)
+                if !force {
+                    switch (step ?? "ok", index) {
+                    case ("ok", _): break
+                    case ("partial", 0): status = "still_alive"
+                    case ("partial", 2): (status, reason) = ("refused", "protected_or_unknown_identity")
+                    case ("partial", _): break
+                    default: (status, reason) = ("refused", "protected_or_unknown_identity")
+                    }
+                }
+                return ["pid": pid, "status": status, "reason": reason as Any? ?? NSNull()]
+            }
+            let json: [String: Any] = [
+                "executed": true, "missing_targets": [String](), "results": results,
+                "memory": ["before": ["unknown_count": 0], "basis": "automation", "physical_memory_change_bytes": 412 << 20],
+            ]
+            guard let data = try? JSONSerialization.data(withJSONObject: json),
+                  let result = try? JSONDecoder().decode(KillResult.self, from: data) else {
+                return (1, .failure(FFIError(code: 1, message: "automation: no signal sent")))
+            }
+            return (result.results.allSatisfy { $0.status == .terminated } ? 0 : 1, .value(result))
+        }
+    }
+
     /// The interface language; the engine is told on its next tick (Phase 11: 立即生效).
     /// Hidden (only the settings window open), the next sample is the paused full tick,
     /// so the engine hears it now rather than at the next 30/60 s full sample (review C:B1).
@@ -178,7 +277,13 @@ public final class AppModel {
     }
     public var close: CloseFlow = .idle
     /// A jump message belongs to the owner it was for: a new selection clears it.
-    public var selectedOwnerID: String? { didSet { if selectedOwnerID != oldValue { notice = nil } } }
+    public var selectedOwnerID: String? {
+        didSet {
+            guard selectedOwnerID != oldValue else { return }
+            notice = nil
+            markMainSelection()
+        }
+    }
     /// Main window sidebar selection.
     public var category: MainCategory = .all
     /// A selection made by whoate rather than by a click in the list (a pane's
@@ -259,11 +364,16 @@ public final class AppModel {
         let previous = fullRefresh
         if let panel { panelVisible = panel }
         if let main { mainVisible = main }
+        let focusArriving = main == true && whyFocusArriving
+        if main == true { whyFocusArriving = false }
         guard fullRefresh != previous else { return }
         if fullRefresh {
             diagnosisTracker = DiagnosisTracker()
             diagnosisReport = nil
             diagnosis = nil
+            if !focusArriving { whyExpanded = [] }
+            idleDeselected = []
+            whyJumpNotice = nil
         }
         refreshNow()
     }
@@ -438,10 +548,15 @@ public final class AppModel {
             // in the current category, so their curves are drawn there too.
             var wanted = Set(Panel.rows(report, sort: .memory, language: language).map(\.id) + order.order.prefix(Panel.rowLimit))
             if mainVisible {
-                let all = Panel.rows(report, sort: sort, language: language, limit: .max)
-                let listed = (sort == .cpu ? order.arrange(all) : all).filter { MainWindowModel.matches($0, category) }
-                wanted.formUnion(listed.prefix(Self.mainHistoryRows).map(\.id) + [selectedOwnerID].compactMap { $0 })
-                wanted.formUnion(visibleMainRows.sorted().prefix(Self.visibleHistoryRows))
+                // The selected owner's processes feed the close card on every page.
+                wanted.formUnion([selectedOwnerID].compactMap { $0 })
+                // The "why slow" page has no list, so it fetches no list histories (research F14).
+                if category != .why {
+                    let all = Panel.rows(report, sort: sort, language: language, limit: .max)
+                    let listed = (sort == .cpu ? order.arrange(all) : all).filter { MainWindowModel.matches($0, category) }
+                    wanted.formUnion(listed.prefix(Self.mainHistoryRows).map(\.id))
+                    wanted.formUnion(visibleMainRows.sorted().prefix(Self.visibleHistoryRows))
+                }
             }
             let targets = report.owners.filter { wanted.contains($0.id) }.compactMap { o in o.pids.first.map { (o.id, $0) } }
             let selected = mainVisible ? selectedOwnerID : nil

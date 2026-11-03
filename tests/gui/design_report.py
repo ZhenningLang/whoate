@@ -21,8 +21,13 @@ pane %505, since closed: the app's own row, with the pane as weak evidence.
 History: 30 minutes at 20 s, the Claude Code session with one 120 s gap.
 
   design_report.py [out]    (default: tests/gui/design-report.json next to this file)
+
+v0.1.2 (owner acceptance of the "why slow" page, never checked in, generated when needed):
+
+  design_report.py --scenario memory|memory-spotlight|cpu|calm [--lang zh|en] <out>
 """
-import json, os, sys
+import argparse, json, os, sys
+from datetime import datetime, timedelta
 
 END = 1792652400  # fixed, so the file is reproducible
 STEP, SPAN = 20, 1800
@@ -330,9 +335,193 @@ def report():
             "procs": procs()}
 
 
-if __name__ == "__main__":
-    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "design-report.json")
+SCENARIO_TAKEN = "2026-10-21T00:20:00+08:00"
+
+
+def scenario_host(used, compressed, swap, pressure, rate, usage, system):
+    return {"mem_total_bytes": 24 * G, "mem_used_bytes": int(used), "compressed_bytes": int(compressed),
+            "wired_bytes": 3 * G, "swap_used_bytes": int(swap), "swap_total_bytes": 14 * G, "pressure": pressure,
+            "swap_in_bytes_per_s": rate, "swap_out_bytes_per_s": rate,
+            "cpu": {"status": "fresh", "usage_pct": usage, "system_pct": system, "load_1m": usage / 10,
+                    "logical_cores": 10, "reason": None}}
+
+
+def tr(lang, zh, en):
+    return zh if lang == "zh" else en
+
+
+def ok_verdict(lang):
+    return verdict("ok", "default", tr(lang, "正常", "Normal"))
+
+
+def pid_base(text):
+    """A stable made-up pid base: Python's own hash changes per process."""
+    return 800000 + sum(ord(c) * (i + 1) for i, c in enumerate(text)) % 90000
+
+
+def app(bundle, label, mem, cpu, lang):
+    base = pid_base(bundle)
+    return owner("app:" + bundle, "app", label, mem, cpu, [base, base + 1, base + 2], ok_verdict(lang),
+                 evidence=[ev("app_bundle", bundle, "certain")], parts=[part(label, mem, 3, base)], hist=history(mem, mem, cpu=cpu))
+
+
+def browser(bundle, label, mem, tabs, tab_count, lang, first_pid, insights=()):
+    tab_name = tr(lang, "标签页进程", "Tab processes")
+    return owner("app:" + bundle, "app", label, mem, 8.0, list(range(first_pid, first_pid + tab_count + 2)), ok_verdict(lang),
+                 evidence=[ev("app_bundle", bundle, "certain")], insights=insights, hist=history(mem, mem, cpu=8),
+                 parts=[part(tab_name, tabs, tab_count, first_pid + 2), part("GPU", (mem - tabs) * 0.6, 1, first_pid + 1),
+                        part(label, (mem - tabs) * 0.4, 1, first_pid)])
+
+
+def system_owner(id, kind, label, mem, cpu, rule, text, level="ok"):
+    return owner(id, kind, label, mem, cpu, [pid_base(id)], verdict(level, rule, text),
+                 evidence=[ev("other_uid", "0", "certain")], insights=[rule] if rule.startswith("system.") else [],
+                 hist=history(mem, mem, cpu=cpu))
+
+
+def window_server(lang, mem, cpu):
+    return system_owner("system:312", "system", "WindowServer", mem, cpu, "system.WindowServer",
+                        tr(lang, "macOS 图形合成进程", "macOS's graphics compositor"))
+
+
+def session(id, label, mem, cpu, status, idle, pane, lang, first_pid, level="ok", rule="default", text=None, reclaimable=None, tool="claude"):
+    """A made-up agent session; `idle` None means no idle time could be told."""
+    activity = None
+    if idle is not None:
+        activity = (datetime.fromisoformat(SCENARIO_TAKEN) - timedelta(seconds=idle)).isoformat()
+    info = {**agent(tool, id, label, "manual", label, None, None, status, "/Users/demo/src/atlas", "main", idle or 0),
+            "last_activity_at": activity, "idle_seconds": idle, "updated_at_ms": None if idle is None else (END - idle) * 1000}
+    window = {"tmux_pane": pane, "pane_alive": True, "tmux_target": "main:1.0", "cwd": "/Users/demo/src/atlas", "ports": None,
+              "window_name": "main", "pane_title": tool}
+    return owner(f"agent:{tool}:{id}", "agent_session", label, mem, cpu, [first_pid, first_pid + 1],
+                 verdict(level, rule, text or tr(lang, "正常", "Normal")), origin=window, agent=info,
+                 evidence=[ev("pane_ancestor", pane, "certain"), ev("agent_source", tool, "certain")],
+                 parts=[part(tool, mem * 0.7, 1, first_pid), part("node", mem * 0.3, 1, first_pid + 1)],
+                 hist=history(mem, mem, cpu=cpu), reclaimable=reclaimable)
+
+
+def webkit_group(lang):
+    members = [{"id": "app:com.apple.Safari", "count": 4, "mem_bytes": int(0.45 * G), "cpu_pct": 1.2},
+               {"id": "service:7101", "count": 1, "mem_bytes": 90 * M, "cpu_pct": 0.0}]
+    count = sum(m["count"] for m in members)
+    mem = sum(m["mem_bytes"] for m in members)
+    return {"signature": '["com.apple.WebKit"]', "label": "com.apple.WebKit", "count": count, "mem_bytes": mem,
+            "unknown_mem_count": 0, "cpu_pct": 1.2, "shape": "spread", "owners": members, "parents": [1], "started_span_s": 7200.0,
+            "pids": list(range(996000, 996000 + count)), "evidence": [ev("same_executable", "com.apple.WebKit.WebContent", "certain")],
+            "verdict": verdict("watch", "swarm-spread", tr(lang, f"各归属分别启动 com.apple.WebKit，共 {count} 份。",
+                                                           f"Each owner started com.apple.WebKit: {count} copies in total."))}
+
+
+def scenario_report(host, owners, swarms=()):
+    return {"schema": "whoate/v1", "taken_at": SCENARIO_TAKEN, "host": host,
+            "system_procs": {"status": "fresh", "as_of": SCENARIO_TAKEN}, "owners": owners, "swarms": list(swarms), "issues": []}
+
+
+def memory_owners(lang, spotlight=False):
+    idle_text = tr(lang, "空闲很久了，可以关掉。", "Idle for a long time; it can be closed.")
+    idle = [("补发布说明", "Release notes", 769, "%6", 39240), ("查归属规则", "Owner rules", 416, "%1555", 15780),
+            ("整理文档", "Tidy docs", 293, "%1454", 93600), ("修构建脚本", "Build script", 280, "%1196", 439200),
+            ("看日志", "Read logs", 254, "%1511", 80880)]
+    owners = [
+        browser("com.brave.Browser", "Brave Browser", 5.3 * G, 2.7 * G, 17, lang, 951000, insights=["brave.memory-saver-off"]),
+        browser("com.google.Chrome", "Google Chrome", 4.1 * G, 2.4 * G, 11, lang, 952000),
+        app("com.electron.lark", "Lark", 4.5 * G, 7.0, lang), app("com.apple.dt.Xcode", "Xcode", 3.5 * G, 6.0, lang),
+        app("com.figma.Desktop", "Figma", 3.0 * G, 4.0, lang), app("com.openai.codex", "ChatGPT", 3.3 * G, 9.0, lang),
+    ]
+    for i, (zh, en, mem, pane, seconds) in enumerate(idle):
+        owners.append(session(f"idle-{i}", tr(lang, zh, en), mem * M, 0.4, "idle", seconds, pane, lang, 970000 + i * 10,
+                              level="watch", rule="idle-agent", text=idle_text, reclaimable=mem * M * 0.07))
+    for i in range(3):
+        owners.append(session(f"busy-{i}", tr(lang, f"跑测试 {i + 1}", f"Running tests {i + 1}"), 4.0 * G, 90.0, "busy", 20, f"%{1600 + i}",
+                              lang, 971000 + i * 10))
+    owners.append(session("kilo-1", tr(lang, "kilo 会话", "kilo chat"), 1.0 * G, 3.0, None, None, "%1700", lang, 972000, tool="kilo"))
+    # kernel_task, the fseventsd of the conclusion, and the services Phase 03's QA15 reads.
+    owners += [
+        system_owner("system:340", "system", "fseventsd", 5.4 * G, 90.0, "system.fseventsd",
+                     tr(lang, "macOS 记录文件变动的系统服务", "macOS's file-change service")),
+        window_server(lang, 2.0 * G, 40.0),
+        system_owner("system:0", "system", "kernel_task", 1.5 * G, 240.0, "system.kernel_task",
+                     tr(lang, "macOS 内核", "The macOS kernel")),
+        system_owner("system:88", "system", "coreaudiod", 1.6 * G, 2.0, "default", tr(lang, "正常", "Normal")),
+    ]
+    if spotlight:
+        owners += [system_owner("service:com.apple.metadata.mds", "service", "mds", 5.8 * G, 30.0, "system.mds",
+                                tr(lang, "Spotlight 主服务", "The main Spotlight service")),
+                   system_owner("service:com.apple.mds_stores", "service", "mds_stores", 5.6 * G, 50.0, "system.mds_stores",
+                                tr(lang, "Spotlight 索引服务", "The Spotlight index service"))]
+    else:
+        owners.append(system_owner("service:com.apple.mds_stores", "service", "mds_stores", 0.6 * G, 10.0, "system.mds_stores",
+                                   tr(lang, "Spotlight 索引服务", "The Spotlight index service")))
+    pane = {"tmux_pane": "%15", "pane_alive": True, "tmux_target": "main:1.0", "cwd": "/Users/demo/src/atlas", "ports": None,
+            "window_name": "main", "pane_title": "zsh"}
+    owners += [
+        owner("pane:%15", "tmux_pane", "main:1.0", 0.34 * G, 1.0, [969999], ok_verdict(lang), origin=pane,
+              evidence=[ev("pane_ancestor", "%15", "certain")], parts=[part("zsh", 0.34 * G, 1, 969999)], hist=history(0.34 * G, 0.34 * G)),
+        owner("orphan:948211", "orphan", "wrangler (node)", 1.6 * G, 0.1, [948211],
+              verdict("watch", "orphan-heavy", tr(lang, "启动它的窗格已关闭。", "The pane that started it has closed.")),
+              origin={"tmux_pane": "%266", "pane_alive": False, "cwd": "/Users/demo/src/site", "ports": None},
+              evidence=[ev("tmux_environment", "%266", "certain")], parts=[part("node", 1.6 * G, 1, 948211)], hist=ramp_then_flat(1.6 * G)),
+    ]
+    return owners
+
+
+def memory_scenario(lang, spotlight=False):
+    host = scenario_host(20.8 * G, 10.9 * G, 12.7 * G, "warn", 240_000_000, 92.0, 54.0)
+    return scenario_report(host, memory_owners(lang, spotlight), [webkit_group(lang)])
+
+
+def cpu_scenario(lang):
+    pane = "%1581"
+    owners = [
+        {**session("build", tr(lang, "跑构建", "Running a build"), 2.8 * G, 620.0, "busy", 15, pane, lang, 980000), "cpu_children_pct": 580.0},
+        session("other-1", tr(lang, "写文档", "Writing docs"), 4.0 * G, 80.0, "busy", 30, "%1600", lang, 981000),
+        session("other-2", tr(lang, "查日志", "Reading logs"), 3.0 * G, 60.0, "busy", 60, "%1601", lang, 982000),
+        app("com.google.Chrome", "Google Chrome", 5.0 * G, 50.0, lang), app("com.electron.lark", "Lark", 4.4 * G, 40.0, lang),
+        system_owner("system:340", "system", "fseventsd", 3.2 * G, 90.0, "system.fseventsd",
+                     tr(lang, "占用偏高", "Footprint is high"), level="act"),
+        window_server(lang, 0.5 * G, 20.0),
+    ]
+    return scenario_report(scenario_host(13.1 * G, 1.2 * G, 0.3 * G, "normal", 0, 96.0, 12.0), owners)
+
+
+def calm_scenario(lang):
+    owners = [
+        app("com.google.Chrome", "Google Chrome", 5.2 * G, 60.0, lang), app("com.electron.lark", "Lark", 3.7 * G, 60.0, lang),
+        session("calm-1", tr(lang, "写文档", "Writing docs"), 4.1 * G, 70.0, "working", 30, "%21", lang, 983000),
+        window_server(lang, 1.4 * G, 10.0),
+        system_owner("system:340", "system", "fseventsd", 0.2 * G, 1.0, "system.fseventsd",
+                     tr(lang, "macOS 记录文件变动的系统服务", "macOS's file-change service")),
+        system_owner("system:88", "system", "coreaudiod", 1.8 * G, 2.0, "default", tr(lang, "正常", "Normal")),
+    ]
+    return scenario_report(scenario_host(13.1 * G, 1.2 * G, 0.3 * G, "normal", 0, 23.0, 2.0), owners)
+
+
+SCENARIOS = {"memory": memory_scenario, "memory-spotlight": lambda lang: memory_scenario(lang, spotlight=True),
+             "cpu": cpu_scenario, "calm": calm_scenario}
+
+
+def write(data, out):
     with open(out, "w") as f:
-        json.dump(report(), f, ensure_ascii=False, indent=1)
+        json.dump(data, f, ensure_ascii=False, indent=1)
         f.write("\n")
     print(out)
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(description="Writes the made-up reports the GUI replays.")
+    parser.add_argument("--scenario", choices=sorted(SCENARIOS))
+    parser.add_argument("--lang", choices=["zh", "en"])
+    parser.add_argument("out", nargs="?")
+    args = parser.parse_args(argv)
+    if args.scenario is None:
+        if args.lang:
+            parser.error("--lang needs --scenario")
+        write(report(), args.out or os.path.join(os.path.dirname(os.path.abspath(__file__)), "design-report.json"))
+    elif not args.out:
+        parser.error("--scenario needs an output path; demo data is not written into the repository")
+    else:
+        write(SCENARIOS[args.scenario](args.lang or "zh"), args.out)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

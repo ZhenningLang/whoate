@@ -92,7 +92,9 @@ struct WhoateApp: App {
     /// row's owner goes through AppModel.select: its category, scrolled into view (R9).
     private func open(_ ownerID: String?) {
         if let ownerID { delegate.model.select(ownerID) }
-        switch WindowPolicy.open(mainWindowExists: delegate.mainWindows.exists) {
+        let action = WindowPolicy.open(mainWindowExists: delegate.mainWindows.exists)
+        delegate.model.noteMainOpen(ownerID: ownerID, isNewWindow: action == .create)
+        switch action {
         case .bringToFront: delegate.mainWindows.bringToFront()
         case .create:
             openWindow(id: "main")
@@ -214,13 +216,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         if automation.mainWindow, let confirm = automation.confirm {
-            // Keys are pressed into this confirmation: nothing may reach a process.
-            model.kill = { pids, _ in
-                Self.killAttempts.add(pids.count)
-                let error = try? JSONDecoder().decode(FFIError.self, from: Data(#"{"code":1,"message":"automation: no signal sent"}"#.utf8))
-                return (1, .failure(error!))
+            if confirm == "batch" {
+                // Owner acceptance of the batch card: result pages without a signal (QA17).
+                model.kill = AppModel.automationBatchKill(step: automation.closeStep)
+                at(automation.closeAt ?? 4) { [model] in model.requestBatchClose(from: .main) }
+            } else {
+                // Keys are pressed into this confirmation: nothing may reach a process.
+                model.kill = { pids, _ in
+                    Self.killAttempts.add(pids.count)
+                    let error = try? JSONDecoder().decode(FFIError.self, from: Data(#"{"code":1,"message":"automation: no signal sent"}"#.utf8))
+                    return (1, .failure(error!))
+                }
+                at(automation.closeAt ?? 4) { [weak self] in self?.openCloseSheet(confirm, step: automation.closeStep) }
             }
-            at(automation.closeAt ?? 4) { [weak self] in self?.openCloseSheet(confirm, step: automation.closeStep) }
         }
         if let after = automation.escAfter { at(after) { [mainWindows] in Self.press(key: 53, "\u{1b}", in: mainWindows.all.first) } }
         if let after = automation.returnAfter { at(after) { [mainWindows] in Self.press(key: 36, "\r", in: mainWindows.all.first) } }

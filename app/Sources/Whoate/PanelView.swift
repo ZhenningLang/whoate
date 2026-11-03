@@ -19,6 +19,7 @@ struct PanelView: View {
         VStack(spacing: 0) {
             header
             Divider()
+            diagnosisBlock
             content
             Divider()
             footer
@@ -82,8 +83,50 @@ struct PanelView: View {
         .font(.subheadline).foregroundStyle(.secondary)
     }
 
+    /// U-BEH-8: words and numbers only. A row opens the main window on that suggestion;
+    /// nothing here closes anything.
+    @ViewBuilder private var diagnosisBlock: some View {
+        if let diagnosis = model.diagnosis, diagnosis.state.isProblem {
+            let rows = model.rows(limit: .max)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(diagnosis.headline).font(.headline)
+                if let sentence = WhyPage.panelSentence(diagnosis, report: model.report, rows: rows, language: language) {
+                    Text(sentence).font(.callout).monospacedDigit().foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let meter = WhyPage.memoryMeter(model.report, rows: rows, language: language), !meter.segments.isEmpty {
+                    WhyBar(meter: meter, height: 8, showsLabels: false)
+                }
+                if let caption = WhyPage.panelCaption(diagnosis, language: language) {
+                    Text(caption).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                }
+                ForEach(diagnosis.suggestions) { s in
+                    Button {
+                        // Open first: a new window's landing would otherwise replace this page (research F11).
+                        openMain(nil)
+                        model.focusSuggestion(s.id)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text(s.title).font(.callout.weight(.medium)).lineLimit(1).truncationMode(.middle)
+                                Spacer(minLength: 8)
+                                Text(s.amount).font(.callout).monospacedDigit()
+                            }
+                            Text(s.cost).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(s.cost)
+                }
+            }
+            .padding(.horizontal, 16).padding(.vertical, 12)
+            Divider()
+        }
+    }
+
     @ViewBuilder private var content: some View {
-        let rows = model.rows
+        let rows = model.panelRows
         if model.engineFailed && model.report == nil {
             message(L10n.text(.engineFailed, language), detail: L10n.text(.engineRetrying, language))
         } else if model.report == nil {

@@ -54,6 +54,13 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case whyAlsoCPU, whySessionCount, whySaveAndRecover
     case whySessionOne, whySessionCountOne
     case whyPagingCPU, whyCulpritUnknown, whyTightUnknownPaging, whyMemoryOK, whyCPUPane, whyOnlyOne, whyNoPaging
+    case whyCategory, whyDotLabel, whyEyebrow, whyHeadingOne, whyHeadingTwo, whyHeadingThree
+    case whyHeadingMemoryNote, whyHeadingCPUNote, whyStillSlow
+    case whyButtonCommand, whyButtonParts, whyButtonSessions, whyButtonJump, whyButtonDetails
+    case whyRestartNote, whyTabParts, whyTabsNote, whyListCaption, whyCloseSelected, whyEndSessions, whyRechecking
+    case whyMeterMemory, whyMeterPhysical, whyMeterOver, whyMeterCPU, whyMeterCPUUnknown, whyMeterKernel
+    case whyMeterUnattributed, whyMeterThisSession, whyMeterOtherOf
+    case whyPanelMemory, whyPanelCPUAlso, whyPanelCaption
     case batchTitle, batchFootprint, batchEstimate, batchRecovery, batchUnsaved, batchUnknown, batchRemoved
     case batchNoneLeft, batchRefreshFailed, batchResult, batchNoResult
     case pressureNormal, pressureWarn, pressureCritical, pressureUnknown
@@ -185,6 +192,39 @@ public enum L10n {
         .detailIdleAgentImpact: ("它看起来没在干活，还占着内存。", "It does not appear to be working, yet still holds memory."),
         .detailIdleAgentAction: ("确认不用了，就用下面的关闭按钮结束它。", "If you no longer need it, end it with the close button below."),
         .detailIdleAgentCost: ("没保存的工作会丢。", "Unsaved work is lost."),
+        .whyCategory: ("为什么卡", "Why slow"),
+        .whyDotLabel: ("有问题", "Needs attention"),
+        .whyEyebrow: ("%@ · %@ 判断，每 %@ 秒更新", "%@: checked at %@, updates every %@ s"),
+        .whyHeadingOne: ("先做这件", "Do this first"),
+        .whyHeadingTwo: ("先做这两件", "Do these two first"),
+        .whyHeadingThree: ("先做这三件", "Do these three first"),
+        .whyHeadingMemoryNote: ("按最多能减少的占用排，数字是上限，实际常常少一些", "Ranked by the footprint each could reduce. These are upper limits; actual savings are often lower."),
+        .whyHeadingCPUNote: ("按能省下的 CPU 排", "Ranked by the CPU each could free"),
+        .whyStillSlow: ("如果你还是觉得卡", "If it still feels slow"),
+        .whyButtonCommand: ("看命令", "Show command"),
+        .whyButtonParts: ("看明细", "Show breakdown"),
+        .whyButtonSessions: ("逐个看", "Review each"),
+        .whyButtonJump: ("跳到窗格", "Jump to pane"),
+        .whyButtonDetails: ("看详情", "View details"),
+        .whyRestartNote: ("whoate 不替你执行，把下面这条粘到终端：", "whoate does not run this for you. Paste it into a terminal:"),
+        .whyTabParts: ("%@ · %@ 个标签进程", "%@ tab processes: %@"),
+        .whyTabsNote: ("whoate 看不到每个进程对应哪个标签，要到浏览器自带的任务管理器里看（Shift + Esc）。", "whoate cannot see which tab each process belongs to. Check the browser's own task manager (Shift + Esc)."),
+        .whyListCaption: ("右边的数字是占用（占用 = 物理内存 + 压缩/swap）", "Numbers on the right are footprint (footprint = physical + compressed/swap)"),
+        .whyCloseSelected: ("关闭选中的会话…", "Close selected sessions…"),
+        .whyEndSessions: ("结束 %@ 个会话", "End sessions: %@"),
+        .whyRechecking: ("正在重新确认…", "Checking again…"),
+        .whyMeterMemory: ("内存占用：各程序一共要用 %@", "Memory footprint: programs need %@ in total"),
+        .whyMeterPhysical: ("这台机器物理内存 %@", "This Mac's physical memory: %@"),
+        .whyMeterOver: ("机器只有 %@ 物理内存，右边 %@ 靠压缩和 swap 顶着", "This Mac has only %@ of physical memory; the %@ on the right relies on compression and swap"),
+        .whyMeterCPU: ("CPU：整机 %@ 核，忙了 %@ 核", "CPU: this Mac has %@ cores, with %@ busy"),
+        .whyMeterCPUUnknown: ("CPU：整机忙 %@，核数暂缺", "CPU: %@ busy; core count unavailable"),
+        .whyMeterKernel: ("其中 %@ 核花在系统内核", "%@ cores in the system kernel"),
+        .whyMeterUnattributed: ("未归属", "Unattributed"),
+        .whyMeterThisSession: ("这个会话", "This session"),
+        .whyMeterOtherOf: ("其他 %@", "Other %@"),
+        .whyPanelMemory: ("程序要用 %@（占用），机器物理内存只有 %@。", "Programs need %@ (footprint); this Mac has %@ of physical memory."),
+        .whyPanelCPUAlso: ("CPU 也被拖满（%@ / %@ 核）。", " CPU is dragged down too (%@ of %@ cores)."),
+        .whyPanelCaption: ("%@，占用最多减少 %@", "%@; footprint falls by up to %@"),
         .batchTitle: ("关闭选中的 %@ 个空闲会话？", "Close selected idle sessions (%@)?"),
         .batchFootprint: ("最多减少占用 %@", "Reduce footprint by up to %@"),
         .batchEstimate: ("预计腾出约 %@ 物理内存（按常驻内存估算，含共享页，不保证）", "Estimated physical memory freed: about %@ (resident-memory estimate, includes shared pages, not guaranteed)"),

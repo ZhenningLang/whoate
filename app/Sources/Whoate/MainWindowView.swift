@@ -1,6 +1,7 @@
 // Three-column main window (app/DESIGN.md): sidebar of kinds and filters,
-// the panel's own rows in the middle, details on the right. Selection, sort
-// and the window/activation plumbing (MainWindows) are shared with the panel.
+// the panel's own rows in the middle, details on the right; two columns on the
+// "why slow" page. Selection, sort and the window/activation plumbing
+// (MainWindows) are shared with the panel.
 import AppKit
 import SwiftUI
 import WhoateKit
@@ -10,28 +11,24 @@ struct MainWindowView: View {
     let mainWindows: MainWindows
 
     private var language: Language { model.language }
-    private var closing: Bool { model.close != .idle && model.closeOrigin == .main }
+    private var closing: Bool { (model.close != .idle || model.batchClose != .idle) && model.closeOrigin == .main }
     /// While a signal is out the sheet stays up: the answer comes back to it.
     private var busy: Bool {
-        switch model.close {
+        switch model.batchClose {
+        case .validating, .running, .forcing: return true
+        default: break
+        }
+        return switch model.close {
         case .running, .forcing: true
         default: false
         }
     }
     private var closeSheet: Binding<Bool> {
-        Binding(get: { closing }, set: { if !$0 && closing { model.cancelClose() } })
+        Binding(get: { closing }, set: { if !$0 && closing { model.dismissClose() } })
     }
 
     var body: some View {
-        NavigationSplitView {
-            SidebarView(model: model, mainWindows: mainWindows)
-                .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 260)
-        } content: {
-            OwnerListView(model: model)
-                .navigationSplitViewColumnWidth(min: 320, ideal: 360, max: 480)
-        } detail: {
-            DetailView(model: model)
-        }
+        columns
         // R16: the close confirmation over the whole window, the three columns dimmed behind it,
         // and the toolbar too (AppKit's, outside SwiftUI's overlay).
         .overlay { if closing { CloseDim().rowFrame("close", "dim") } }
@@ -66,6 +63,35 @@ struct MainWindowView: View {
             mainWindows.register(window)
             automationMainWindow(window)
         }.frame(width: 0, height: 0))
+        // The landing may be decided before the window appears, or only after it (U-BEH-2).
+        .onAppear { model.applyDefaultTarget() }
+        .onChange(of: model.pendingDefaultTarget) { model.applyDefaultTarget() }
+    }
+
+    /// The one place that decides the columns (U-SPK-7): if switching loses the list's
+    /// width or selection, only this changes, to three columns with the middle one collapsed.
+    @ViewBuilder private var columns: some View {
+        if model.category == .why {
+            NavigationSplitView {
+                sidebar
+            } detail: {
+                WhySlowView(model: model)
+            }
+        } else {
+            NavigationSplitView {
+                sidebar
+            } content: {
+                OwnerListView(model: model)
+                    .navigationSplitViewColumnWidth(min: 320, ideal: 360, max: 480)
+            } detail: {
+                DetailView(model: model)
+            }
+        }
+    }
+
+    private var sidebar: some View {
+        SidebarView(model: model, mainWindows: mainWindows)
+            .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 260)
     }
 }
 
@@ -150,8 +176,9 @@ struct SidebarView: View {
     var body: some View {
         let language = model.language
         let rows = model.rows(limit: .max)
-        let selection = Binding<MainCategory?>(get: { model.category }, set: { if let c = $0 { model.category = c } })
+        let selection = Binding<MainCategory?>(get: { model.category }, set: { if let c = $0 { model.selectCategory(c) } })
         List(selection: selection) {
+            whyItem
             // R23: the kinds' totals are their rows' footprints, as in the list.
             Section(L10n.text(model.sort == .cpu ? .cpuSectionOwners : .memSectionOwners, language)) {
                 ForEach([MainCategory.all, .tmux, .agents, .apps, .orphans, .system], id: \.self) { item($0, rows) }
@@ -174,6 +201,21 @@ struct SidebarView: View {
             }
             .padding(.horizontal, 16).padding(.vertical, 10)
         }
+    }
+
+    /// U-BEH-2: above the groups and without a total, with a dot when there is a problem.
+    private var whyItem: some View {
+        let category = MainCategory.why
+        let language = model.language
+        return HStack(spacing: 6) {
+            Label(category.title(language), systemImage: category.symbol)
+            Spacer(minLength: 4)
+            if model.diagnosis?.state.isProblem == true {
+                Circle().fill(.orange).frame(width: 8, height: 8)
+                    .accessibilityLabel(L10n.text(.whyDotLabel, language))
+            }
+        }
+        .tag(category)
     }
 
     private func item(_ category: MainCategory, _ rows: [PanelRow]) -> some View {
