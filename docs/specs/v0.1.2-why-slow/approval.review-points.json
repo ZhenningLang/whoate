@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "points": [
+    {
+      "anchor": "U-DEC-4",
+      "kind": "decide",
+      "prompt": "「能减少多少」页面写占用、确认框写两个数，这样行吗？"
+    },
+    {
+      "anchor": "U-DEC-5",
+      "kind": "decide",
+      "prompt": "处理器修复跟这一版一起发，还是早几天先发？"
+    },
+    {
+      "anchor": "U-SPK-3",
+      "kind": "assumption",
+      "prompt": "平时最多一成时间亮橙点，这个比例你能接受吗？"
+    },
+    {
+      "anchor": "U-BEH-6",
+      "kind": "assumption",
+      "prompt": "kilo 和 opencode 的会话看不出是否空闲，这次都不进一键关闭，你能接受吗？"
+    },
+    {
+      "anchor": "U-GATE-1",
+      "kind": "assumption",
+      "prompt": "一键关闭后没保存的工作找不回，列表默认全选、再点一次确认、确认时再查一遍，这样你放心吗？"
+    },
+    {
+      "anchor": "U-SPK-8",
+      "kind": "assumption",
+      "prompt": "「做完还差多少」可能比实际说得更缺，就这样写不另修正，你能接受吗？"
+    }
+  ]
+}

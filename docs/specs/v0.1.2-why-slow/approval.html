@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>whoate 0.1.2 · 审批投影</title>
+<style>
+:root { color-scheme: light; --bg: #f8fafc; --panel: #ffffff; --text: #111827; --muted: #64748b; --border: #dbe3ef; --accent: #1f4b99; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.55; }
+main { max-width: 960px; margin: 0 auto; padding: 32px 20px 48px; }
+header { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 18px; }
+section { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
+h1, h2, h3, h4, h5, h6 { line-height: 1.2; margin: 1.4em 0 0.5em; }
+header h1 { margin-top: 0; }
+p { margin: 0.75em 0; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+ul { padding-left: 1.4rem; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #0f172a; color: #e5e7eb; padding: 14px; border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+td code, th code { overflow-wrap: anywhere; }
+th { background: #eef4ff; }
+.meta { color: var(--muted); font-size: 0.92rem; }
+.diagram-figure { margin: 1.2rem 0; padding: 12px; background: #ffffff; border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; text-align: center; }
+.diagram-figure svg { height: auto; } /* 不设 max-width：宽图保持自然尺寸，figure 的 overflow-x 负责滚动 */
+table.state-transitions { margin-top: -0.4rem; font-size: 0.92rem; }
+table.state-transitions caption { caption-side: top; text-align: left; color: var(--muted); font-size: 0.82rem; padding: 0 0 6px; }
+table.state-transitions td.st-num { width: 2.2em; text-align: center; font-size: 1.1rem; color: var(--accent); }
+.image-figure { margin: 1.2rem 0; padding: 12px; background: #ffffff; border: 1px solid var(--border); border-radius: 10px; text-align: center; }
+.image-figure img { max-width: 100%; height: auto; border-radius: 6px; }
+.image-figure figcaption { color: var(--muted); font-size: 0.85rem; margin-top: 8px; }
+.badge { display: inline-block; background: #e0ecff; color: var(--accent); border-radius: 999px; padding: 2px 10px; font-size: 0.82rem; margin-right: 8px; }
+blockquote.alert { margin: 1rem 0; padding: 10px 14px; border-left: 4px solid var(--accent); background: #f2f6fd; border-radius: 0 8px 8px 0; }
+blockquote.alert p { margin: 0.3em 0; }
+blockquote.alert .alert-label { margin: 0 0 4px; font-weight: 600; font-size: 0.86rem; color: var(--accent); }
+blockquote.alert-tip { border-left-color: #047857; background: #eefaf4; }
+blockquote.alert-tip .alert-label { color: #047857; }
+blockquote.alert-warning { border-left-color: #b45309; background: #fdf6ec; }
+blockquote.alert-warning .alert-label { color: #b45309; }
+blockquote.alert-important { border-left-color: #7c3aed; background: #f6f2fd; }
+blockquote.alert-important .alert-label { color: #7c3aed; }
+blockquote.alert-caution { border-left-color: #b91c1c; background: #fdf2f2; }
+blockquote.alert-caution .alert-label { color: #b91c1c; }
+sup.regid { font-size: 0.66em; color: var(--muted); margin-left: 2px; white-space: nowrap; font-family: ui-monospace, monospace; }
+pre.wireframe { white-space: pre; overflow-x: auto; background: #fffdf5; color: #1f2937; border: 1px dashed #c8b98a; border-radius: 10px; padding: 14px 16px; line-height: 1.35; position: relative; }
+pre.wireframe::before { content: "页面示意（线框）"; display: block; color: #8a7a4a; font-size: 0.78rem; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin-bottom: 8px; }
+.layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 0 8px; max-width: 1220px; margin: 0 auto; }
+.layout main { margin: 0; min-width: 0; }
+.sidebar { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; box-sizing: border-box; padding: 32px 0 32px 20px; font-size: 0.9rem; }
+.back-link { display: inline-block; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; margin-bottom: 10px; font-weight: 600; }
+.toc-title { color: var(--muted); font-size: 0.8rem; margin: 8px 0 4px; }
+ul.toc { list-style: none; padding-left: 0; margin: 0; }
+ul.toc li { margin: 2px 0; }
+ul.toc a { display: block; padding: 4px 8px; border-radius: 6px; color: var(--text); overflow-wrap: anywhere; }
+ul.toc a:hover { background: #e8eefc; color: var(--accent); text-decoration: none; }
+h2[id], h3[id] { scroll-margin-top: 16px; }
+@media (max-width: 1100px) { .layout { display: block; } .sidebar { position: static; max-height: none; padding: 20px 20px 0; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="sidebar"><a class="back-link" href="index.html">← 返回导航</a><div class="toc-title">本页目录</div><ul class="toc"><li><a href="#1.-现在哪儿坏了、不改会怎样">1. 现在哪儿坏了、不改会怎样</a></li><li><a href="#2.-要你拍的-0-件事">2. 要你拍的 0 件事</a></li><li><a href="#3.-撤不回来的与会变的">3. 撤不回来的与会变的</a></li><li><a href="#4.-代价、新增依赖与运维负担">4. 代价、新增依赖与运维负担</a></li><li><a href="#5.-分几期、多久、每期拿到什么、怎么算做完">5. 分几期、多久、每期拿到什么、怎么算做完</a></li><li><a href="#6.-最可能翻车的假设">6. 最可能翻车的假设</a></li><li><a href="#7.-已定死不用你看的">7. 已定死不用你看的</a></li><li><a href="#8.-没写进这一页的">8. 没写进这一页的</a></li></ul></nav>
+<main>
+<header>
+<span class="badge">plan</span>
+<h1>whoate 0.1.2 · 审批投影</h1>
+<div class="meta">Source: /Users/zhenninglang/Projects/whoate-v012-why-slow/docs/specs/v0.1.2-why-slow/approval.md</div>
+<div class="meta">Generated: 2026-11-03T15:13:49+00:00</div>
+</header>
+<section>
+<p>Audience:   P1 审批 owner Scope:      whoate 0.1.2 的审批投影：电脑卡时直接告诉你为什么卡、先做什么；已拍定的决定、会变的东西与验收 / Non-scope: 实现细节（见 overview.md） State:      approved Genre:      G-APPROVAL Code-Root:  /Users/zhenninglang/Projects/whoate-v012-why-slow Prefixes:   U-DEC, U-BEH, U-GATE, U-SPK, U-ACC, U-NG, U-CTR, U-DIAG</p>
+<h1>whoate 0.1.2 · 审批投影</h1>
+<figure class="diagram-figure"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" data-d2-version="v0.9.0" preserveAspectRatio="xMinYMin meet" viewBox="0 0 1066 851" width="1066" height="851"><svg class="d2-3862983076 d2-svg" width="1066" height="851" viewBox="-5 -5 1066 851"><rect x="-5" y="-5" width="1066" height="851" rx="0" fill="#FFFFFF" class=" fill-N7" stroke-width="0" /><style type="text/css"><![CDATA[
+.d2-3862983076 .text-bold {
+	font-family: "d2-3862983076-font-bold";
+}
+@font-face {
+	font-family: d2-3862983076-font-bold;
+	src: url("data:application/font-woff;base64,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");
+}
+.d2-3862983076 .text-italic {
+	font-family: "d2-3862983076-font-italic";
+}
+@font-face {
+	font-family: d2-3862983076-font-italic;
+	src: url("data:application/font-woff;base64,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");
+}]]></style><style type="text/css"><![CDATA[.shape {
+  shape-rendering: geometricPrecision;
+  stroke-linejoin: round;
+}
+.connection {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.blend {
+  mix-blend-mode: multiply;
+  opacity: 0.5;
+}
+
+		.d2-3862983076 .fill-N1{fill:#0A0F25;}
+		.d2-3862983076 .fill-N2{fill:#676C7E;}
+		.d2-3862983076 .fill-N7{fill:#FFFFFF;}
+		.d2-3862983076 .fill-B1{fill:#0A0F25;}
+		.d2-3862983076 .fill-B6{fill:#EEF1F8;}
+		.d2-3862983076 .stroke-B1{stroke:#0A0F25;}
+		.d2-3862983076 .stroke-B2{stroke:#676C7E;}.appendix text.text{fill:#0A0F25}.md{--color-fg-default:#0A0F25;--color-fg-muted:#676C7E;--color-fg-subtle:#9499AB;--color-canvas-default:#FFFFFF;--color-canvas-subtle:#EEF1F8;--color-border-default:#0A0F25;--color-border-muted:#676C7E;--color-neutral-muted:#EEF1F8;--color-accent-fg:#676C7E;--color-accent-emphasis:#676C7E;--color-attention-subtle:#676C7E;--color-danger-fg:red;}.light-code{display: block}.dark-code{display: none}]]></style><g class="5L2g"><g class="shape" ><rect x="662" y="12" width="185" height="66" stroke="#0A0F25" fill="#EEF1F8" class=" stroke-B1 fill-B6" style="stroke-width:2;" /></g><text x="754.5" y="50.5" fill="#0A0F25" class="text-bold fill-N1" style="text-anchor:middle;font-size:16px">觉得电脑卡的你</text></g><g class="5Yik5pat"><g class="shape" ><rect x="280" y="249" width="399" height="66" stroke="#0A0F25" fill="#EEF1F8" class=" stroke-B1 fill-B6" style="stroke-width:2;" /></g><text x="479.5" y="287.5" fill="#0A0F25" class="text-bold fill-N1" style="text-anchor:middle;font-size:16px">一句结论 · 内存不够、处理器占满或不卡</text></g><g class="5LiJ5Lu25LqL"><g class="shape" ><rect x="361" y="476" width="237" height="66" stroke="#0A0F25" fill="#EEF1F8" class=" stroke-B1 fill-B6" style="stroke-width:2;" /></g><text x="479.5" y="514.5" fill="#0A0F25" class="text-bold fill-N1" style="text-anchor:middle;font-size:16px">先做这几件 · 最多三件</text></g><g class="5pWw5a2X"><g class="shape" ><rect x="12" y="763" width="358" height="66" stroke="#0A0F25" fill="#EEF1F8" class=" stroke-B1 fill-B6" style="stroke-width:2;" /></g><text x="191" y="801.5" fill="#0A0F25" class="text-bold fill-N1" style="text-anchor:middle;font-size:16px">每件能减少多少 · 页面写占用标上限</text></g><g class="5YWz5Lya6K-d"><g class="shape" ><rect x="390" y="763" width="338" height="66" stroke="#0A0F25" fill="#EEF1F8" class=" stroke-B1 fill-B6" style="stroke-width:2;" /></g><text x="559" y="801.5" fill="#0A0F25" class="text-bold fill-N1" style="text-anchor:middle;font-size:16px">一起关空闲会话 · 确认框写两个数</text></g><g class="6K-m5oOF"><g class="shape" ><rect x="748" y="763" width="217" height="66" stroke="#0A0F25" fill="#EEF1F8" class=" stroke-B1 fill-B6" style="stroke-width:2;" /></g><text x="856.5" y="801.5" fill="#0A0F25" class="text-bold fill-N1" style="text-anchor:middle;font-size:16px">看懂一个程序 · 已定</text></g><g class="5Y-R54mI"><g class="shape" ><rect x="699" y="249" width="345" height="66" stroke="#0A0F25" fill="#EEF1F8" class=" stroke-B1 fill-B6" style="stroke-width:2;" /></g><text x="871.5" y="287.5" fill="#0A0F25" class="text-bold fill-N1" style="text-anchor:middle;font-size:16px">这一版和处理器修复一起发成 0.1.2</text></g><g class="KOS9oCAtJmd0OyDliKTmlq0pWzBd"><marker id="mk-d2-3862983076-3488378134" markerWidth="10" markerHeight="12" refX="7" refY="6" viewBox="0 0 10 12" orient="auto" markerUnits="userSpaceOnUse"> <polygon points="0,0 10,6 0,12" fill="#0A0F25" class="connection fill-B1" stroke-width="2" /> </marker><path d="M 724.166016 80 L 724.166016 108 S 724.166016 118 714.166016 118 L 489.75 118 S 479.75 118 479.75 128 L 479.75 245" stroke="#0A0F25" fill="none" class="connection stroke-B1" style="stroke-width:2;" marker-end="url(#mk-d2-3862983076-3488378134)" mask="url(#d2-3862983076)" /><text x="556" y="124" fill="#676C7E" class="text-italic fill-N2" style="text-anchor:middle;font-size:16px">打开菜单栏或主窗口</text></g><g class="KOWIpOaWrSAtJmd0OyDkuInku7bkuospWzBd"><path d="M 479.75 317 L 479.75 472" stroke="#0A0F25" fill="none" class="connection stroke-B1" style="stroke-width:2;" marker-end="url(#mk-d2-3862983076-3488378134)" mask="url(#d2-3862983076)" /><text x="480" y="401" fill="#676C7E" class="text-italic fill-N2" style="text-anchor:middle;font-size:16px">有问题时才给</text></g><g class="KOS4ieS7tuS6iyAtJmd0OyDmlbDlrZcpWzBd"><path d="M 420.5 544 L 420.5 572 S 420.5 582 410.5 582 L 201 582 S 191 582 191 592 L 191 759" stroke="#0A0F25" fill="none" class="connection stroke-B1" style="stroke-width:2;" marker-end="url(#mk-d2-3862983076-3488378134)" mask="url(#d2-3862983076)" /><text x="235.5" y="588" fill="#676C7E" class="text-italic fill-N2" style="text-anchor:middle;font-size:16px">按能减少多少排</text></g><g class="KOS4ieS7tuS6iyAtJmd0OyDlhbPkvJror50pWzBd"><path d="M 479.75 544 L 479.75 759" stroke="#0A0F25" fill="none" class="connection stroke-B1" style="stroke-width:2;" marker-end="url(#mk-d2-3862983076-3488378134)" mask="url(#d2-3862983076)" /><text x="480" y="658" fill="#676C7E" class="text-italic fill-N2" style="text-anchor:middle;font-size:16px">其中一件可以一起关</text></g><g class="KOS4ieS7tuS6iyAtJmd0OyDor6bmg4UpWzBd"><path d="M 539 544 L 539 572 S 539 582 549 582 L 846.5 582 S 856.5 582 856.5 592 L 856.5 759" stroke="#0A0F25" fill="none" class="connection stroke-B1" style="stroke-width:2;" marker-end="url(#mk-d2-3862983076-3488378134)" mask="url(#d2-3862983076)" /><text x="768.5" y="588" fill="#676C7E" class="text-italic fill-N2" style="text-anchor:middle;font-size:16px">想知道它是什么</text></g><g class="KOS9oCAtJmd0OyDlj5HniYgpWzBd"><path d="M 785.833008 80 L 785.833008 245" stroke="#0A0F25" fill="none" class="connection stroke-B1" style="stroke-width:2;" marker-end="url(#mk-d2-3862983076-3488378134)" mask="url(#d2-3862983076)" /><text x="785.5" y="169" fill="#676C7E" class="text-italic fill-N2" style="text-anchor:middle;font-size:16px">等着用上</text></g><mask id="d2-3862983076" maskUnits="userSpaceOnUse" x="-5" y="-5" width="1066" height="851">
+<rect x="-5" y="-5" width="1066" height="851" fill="white"></rect>
+<rect x="467" y="108" width="178" height="21" fill="black"></rect>
+<rect x="420" y="385" width="120" height="21" fill="black"></rect>
+<rect x="166" y="572" width="139" height="21" fill="black"></rect>
+<rect x="391" y="642" width="178" height="21" fill="black"></rect>
+<rect x="699" y="572" width="139" height="21" fill="black"></rect>
+<rect x="745" y="153" width="81" height="21" fill="black"></rect>
+</mask></svg></svg>
+</figure>
+<p>这张图想让读者看懂：电脑卡时 whoate 直接说为什么卡、先做什么；第 7 节那两条结论分别落在「能减少多少」和这一版什么时候到手。</p>
+<h2 id="1.-现在哪儿坏了、不改会怎样">1. 现在哪儿坏了、不改会怎样</h2>
+<p>whoate 有全部数字，却不告诉你这些数字说明了什么。11-02 22:38 你的电脑很卡，whoate 显示各程序一共占用 51.7G，机器只有 24G，处理器用了 9.2 核。可详情里写的是 <code>5769265152 bytes; 产品启发式</code>，你说「我获得不到任何的有用信息」（<sup class="regid" title="登记单元 U-DIAG-1 · 指纹 aa41">U-DIAG-1</sup>、<sup class="regid" title="登记单元 U-DIAG-2 · 指纹 b6d8">U-DIAG-2</sup>）。</p>
+<p>不改的话，whoate 在你最需要它的时候帮不上忙。你还要自己把内存、磁盘和处理器的数字连起来。</p>
+<p>查证时发现两件事，决定了方案的做法。第一，「swap 快满」不能说明卡：这台机器 30 天里有 76% 的时间都是这样（<sup class="regid" title="登记单元 U-DIAG-3 · 指纹 3a17">U-DIAG-3</sup>）。swap 是换到磁盘上的内存。第二，真正说明卡的是内存在磁盘上来回搬动的速度：11-03 21:48 实测每秒换入和换出各约 139–266 MB，处理器六成多的忙碌时间花在系统内核（<sup class="regid" title="登记单元 U-DIAG-4 · 指纹 5fee">U-DIAG-4</sup>）。whoate 现在不读这个数，所以本期加上。</p>
+<p>现有的「预计腾出」也排不出顺序。5 个空闲会话占用 2.0G，它只算出约 140M；fseventsd 和 Chrome 它算不出（<sup class="regid" title="登记单元 U-DIAG-5 · 指纹 fc63">U-DIAG-5</sup>）。关闭流程目前也只能一个一个关（<sup class="regid" title="登记单元 U-DIAG-6 · 指纹 6e25">U-DIAG-6</sup>）。</p>
+<h3 id="核心概念">核心概念</h3>
+<ul><li><strong>整机判断</strong>：whoate 对「现在卡不卡、因为什么」给的一句结论，只有内存不够、处理器占满、现在不卡三种。例：「内存不够，系统在拿磁盘顶」。</li><li><strong>建议</strong>：一件你可以做的事，写清能减少多少占用、有什么代价。例：「重启 fseventsd，5.4G，要管理员密码，部分工具的文件监听要重开」。</li></ul>
+<h3 id="状态流转">状态流转</h3>
+<figure class="diagram-figure"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" data-d2-version="v0.9.0" preserveAspectRatio="xMinYMin meet" viewBox="0 0 1559 288" width="1559" height="288"><svg class="d2-3080756466 d2-svg" width="1559" height="288" viewBox="-5 -5 1559 288"><rect x="-5" y="-5" width="1559" height="288" rx="0" fill="#FFFFFF" class=" fill-N7" stroke-width="0" /><style type="text/css"><![CDATA[
+.d2-3080756466 .text-bold {
+	font-family: "d2-3080756466-font-bold";
+}
+@font-face {
+	font-family: d2-3080756466-font-bold;
+	src: url("data:application/font-woff;base64,d09GRgABAAAAAAWoAAoAAAAAClwAAguFAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAAA9AAAAGAAAABgXxHXrmNtYXAAAAFUAAAAJgAAACYADAAoZ2x5ZgAAAXwAAABYAAAAWA4fL09oZWFkAAAB1AAAADYAAAA2G38e1GhoZWEAAAIMAAAAJAAAACQKfwXAaG10eAAAAjAAAAAEAAAABAKyAFBsb2NhAAACNAAAAAQAAAAEAAAALG1heHAAAAI4AAAAIAAAACAAGQD3bmFtZQAAAlgAAAMvAAAIKgjwVkFwb3N0AAAFiAAAACAAAAAg/9EAMgADAioCvAAFAAACigJYAAAASwKKAlgAAAFeADIBKQAAAgsHAwMEAwICBGAAAvcAAAADAAAAAAAAAABBREJPACAAIP//Au7/BgAAA9gBESAAAZ8AAAAAAfAClAAAACAAAwAAAAEAAwABAAAADAAEABoAAAACAAIAAAAA//8AAP//AAEAAAAAAAAABQBQAAACYgKUAAMACQAPABIAFQAAMxEhESUzJycjBzczNzcjFwM3JwERB1ACEv6lpCcpBCkpBCogmB96X18BTV4ClP1sW01iYvZfOzv+nrm6/o0Bc7oAAAEAAAACC4VoCYP3Xw889QABA+gAAAAA2F2ghAAAAADdZi82/jf+xAhtA/EAAQADAAIAAAAAAAAAAQAAA9j+7wAACJj+N/43CG0AAQAAAAAAAAAAAAAAAAAAAAECsgBQAAAALAABAAAAAQCQAAwAYwAHAAEAAAAAAAAAAAAAAAAABAADeJyclM9uG2UUxX9ObNMKwQJFVbqJvgWLIrVjUyVV26wmpFZGRHHwuCAkhDS2J7bl8czIM3YanoA1b8FbdMVD8ByINbrX165dEAUrinVm5v4537nnfsABf7JPpXof+K2eGq5wVL82vMe9+oXhfVr1PcNVHtV+N1xjUFsYrvN5rWP4I95WfzF8j+Pqj4bvc1htGf6Yp9UDw5/sO/4w/CnHvF3iCjznZ8MVDskN73HAD4b3eYDVrFR5QNNwjc84MlznCOgypiRhTMoQxw1jhsyZEVMQEjNjzA0xAxwBPgmlvk2JFDmG//g2IqRkRqQVR5Q4EkISIgpGVvEnzcq41o7SZ6ZIuvmUjIjoacaEiBRHxpCMlJiJ1ikpyXlJgwYFfeWbU1LgUTAmwSNjxpAGbVpc0mXEmAJHSysJs5CMG0puibS/swhRpk9MSmGs5qQMlKdTfrFmB1ziaJNr7Gbly60Kj3F8q9nCTWIcX+Lpv9tgtt13xSZioXqKhj0S5XmrExyp4tLX5xvFJS9xO+mzzeTDGg2Uncx6TI+5zl/mJ3nCJMW5Q3xCdVDoHuI40+eAUBX5joAuF7R5TVeffTp08LmiS8ArzW3TwfEVba4414xA8fJbSx1zxfc4vibQGKkdmz6iuTy9ITd3C3dxhpxjSq5bIDOW84vz450mLDuUbbmjUFf0dY8kUvZAVJE9ixiaK3J1xVS1XHmjMP0G5gj5Wups332XbVjY7q22+I5Md9gxN04yuSWjD03Ve88zt/rnETEgo6cRfTKmNCi507NdEzEnwXGuPr7QLSnx1znS505dEjNVBgGp1pmR629kvgmNe3/L987uEtm8qe7oZH2qXbpI5XRjRq9VvdW30FSONybQsKlmliMTlsrLk4r3Jdrb4h+q+wu93TKecEZGwuBvN8BTPJocc8IpI+0glVMWdjs09YZo8oJTPf2EWKPkvnyjOkmFEzyeccIJL3j2no4rJs64uDWXzd4+55zR5vQ/nWIZ3+aMV+t3/971V2Xa1LM4nqyfnu88xUf/w61f8HjrvuzoLSCbs7Bq77biioipcHGHm1q4h3h/AQAA//8DAPS3T1EAAAMAAAAAAAD/zgAyAAAAAAAAAAAAAAAAAAAAAAAAAAA=");
+}
+.d2-3080756466 .text-italic {
+	font-family: "d2-3080756466-font-italic";
+}
+@font-face {
+	font-family: d2-3080756466-font-italic;
+	src: url("data:application/font-woff;base64,d09GRgABAAAAAAWoAAoAAAAACmgAARhRAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAAA9AAAAGAAAABgW1SVeGNtYXAAAAFUAAAAJgAAACYADAAoZ2x5ZgAAAXwAAABcAAAAXDmDoR1oZWFkAAAB2AAAADYAAAA2G7Ur2mhoZWEAAAIQAAAAJAAAACQLeAilaG10eAAAAjQAAAAEAAAABAJ0ACRsb2NhAAACOAAAAAQAAAAEAAAALm1heHAAAAI8AAAAIAAAACAAGQD2bmFtZQAAAlwAAAMrAAAIMgntVzNwb3N0AAAFiAAAACAAAAAg/8YAMgADAeEBkAAFAAACigJY//EASwKKAlgARAFeADIBIwAAAgsFAwMEAwkCBCAAAHcAAAADAAAAAAAAAABBREJPAAEAIP//Au7/BgAAA9gBESAAAZMAAAAAAeYClAAAACAAAwAAAAEAAwABAAAADAAEABoAAAACAAIAAAAA//8AAP//AAEAAAAAAAAABQAkAAACbgKUAAMACQAPABIAFQAAMxMhAwMzNzcjFwMzJycjBwc3JxMTBySCAciCmgRDWuUooPksHwRHgalL7GCrApT9bAGAXX9//luIZWVX6+v+KgHW6wAAAAABAAAAARhRFPUDM18PPPUAAQPoAAAAANhdoMwAAAAA3WYvN/69/t0IHQPJAAIAAwACAAAAAAAAAAEAAAPY/u8AAAhA/r39vAgdA+gAwv/RAAAAAAAAAAAAAAABAnQAJAAAAC4AAQAAAAEAjAAMAGYABwABAAAAAAAAAAAAAAAAAAQAA3icnJTdbhpXFIU/YqBN/y4qK3JurHOZSs7gRnGUxFfjOlZGRZAypD9SVWmAMSBgZsQMOM4T9Lpv0bfIVR+jT1H1utqbDWEiq1ZQFGsNZ/+ss/baB9jnX/aoVO8Cf9WXhisc1n82fIcv6k3De5zVPzNc5aj2t+Eag9pbw3Ue1DqGP+Fd9Q/Dn/K4+pvhuxxULwx/zqPqvuEv9xz/GP6Kx7xb4Qo85XfDFQ7IDN9hn18N73EPq1mpco9jwzW+5tBwnUOgy5iCKWMShjguGTNkwZyYnJCYOWMuiRngCPCZUuivCZEix/DGXyNCCuZEWnFEgWNKyJSInJFVfKtZKa+0o/SZK5JuPgUjInqaMSEiwZEyJCUhZqJ1CgoyntOgQU5f+WYU5HjkjJnikTJnSIM2FzTpMmJMjuNCKwmzkJRLCq6ItL+zCFGmT0xCbqwWJAyUp1N+sWYHNHG0yTR2u3KzVOEIx4+aLdwkxvEtnv53W8zKfddsIpaqp2jYY6o8r3SCI1Vc+vr8oLjgOW4nfcpMbtdooOxk1mN6LHT+Mj/JEyYJzh3gE6qDQncfx5l+B4SqyE8EdHlJm9d09dunQwefFl0CXmhumw6O72jT4lwzAsWrswt1TItfcHxPoDFSOzZ9RHP5ekNm7hbu4gy5x4xMt0BmLPcX58c7TVh2KC25I1dX9HWPJFL2QFSRPYsYmisydcVMtVx7Izf9BuYIOS10tu/PZRuWtnvrLb4m1R12LIyTTG7F6Lapeh945kr/eUQMSOlpRJ+UGQ0KrvVur4hYMMVxrj5+qVtS4G9ypM+1uiRmpgwCEq0zJ9O/kfkmNO79ku+dvSWyeTPd0cnmVrt0kcrJ1oxeq3rrs9BUjrcm0LCpppYjE5bKq5uK9yXaK/EP1f25vm4pDwm0rkyyf+MrcMwzTjhlpF2kesJycyavhEScqgITYo2SN/ONavUIjxM8nnDCCc948oGWazbO+LgSn+3+Puec0eb01tusYtuc8aJU7f87/6lsj/U+joebr6c7T/PBR7j2G45K72ZHXwPZoKVVe78dLSJmwsUdbGvh7uP9BwAA//8DAHKhUUAAAAMAAP/1AAD/zgAyAAAAAAAAAAAAAAAAAAAAAAAAAAA=");
+}]]></style><style type="text/css"><![CDATA[.shape {
+  shape-rendering: geometricPrecision;
+  stroke-linejoin: round;
+}
+.connection {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.blend {
+  mix-blend-mode: multiply;
+  opacity: 0.5;
+}
+
+		.d2-3080756466 .fill-N1{fill:#0A0F25;}
+		.d2-3080756466 .fill-N2{fill:#676C7E;}
+		.d2-3080756466 .fill-N7{fill:#FFFFFF;}
+		.d2-3080756466 .fill-B1{fill:#0A0F25;}
+		.d2-3080756466 .fill-B6{fill:#EEF1F8;}
+		.d2-3080756466 .stroke-B1{stroke:#0A0F25;}
+		.d2-3080756466 .stroke-B2{stroke:#676C7E;}.appendix text.text{fill:#0A0F25}.md{--color-fg-default:#0A0F25;--color-fg-muted:#676C7E;--color-fg-subtle:#9499AB;--color-canvas-default:#FFFFFF;--color-canvas-subtle:#EEF1F8;--color-border-default:#0A0F25;--color-border-muted:#676C7E;--color-neutral-muted:#EEF1F8;--color-accent-fg:#676C7E;--color-accent-emphasis:#676C7E;--color-attention-subtle:#676C7E;--color-danger-fg:red;}.light-code{display: block}.dark-code{display: none}]]></style><g class="5byA5aeL start"><g class="shape" ><ellipse rx="14" ry="14" cx="166" cy="144" stroke="#2F363D" fill="#2F363D" class="shape" style="stroke-width:2;" /></g></g><g class="546w5Zyo5LiN5Y2h new"><g class="shape" ><rect x="614" y="79" width="114" height="120" rx="8" stroke="#1F7A3A" fill="#E6F4EA" style="stroke-width:2;" /></g><text x="671" y="144" fill="#0A0F25" class="text-bold fill-N1" style="text-anchor:middle;font-size:14px">现在不卡</text></g><g class="5q2j5Zyo5Yik5pat"><g class="shape" ><rect x="330" y="84" width="124" height="120" stroke="#0A0F25" fill="#EEF1F8" class=" stroke-B1 fill-B6" style="stroke-width:2;" /></g><text x="392" y="149.5" fill="#0A0F25" class="text-bold fill-N1" style="text-anchor:middle;font-size:16px">正在判断</text></g><g class="5YaF5a2Y5LiN5aSf"><g class="shape" ><rect x="998" y="12" width="124" height="120" stroke="#0A0F25" fill="#EEF1F8" class=" stroke-B1 fill-B6" style="stroke-width:2;" /></g><text x="1060" y="77.5" fill="#0A0F25" class="text-bold fill-N1" style="text-anchor:middle;font-size:16px">内存不够</text></g><g class="5aSE55CG5Zmo5Y2g5ruh"><g class="shape" ><rect x="1392" y="106" width="145" height="120" stroke="#0A0F25" fill="#EEF1F8" class=" stroke-B1 fill-B6" style="stroke-width:2;" /></g><text x="1464.5" y="171.5" fill="#0A0F25" class="text-bold fill-N1" style="text-anchor:middle;font-size:16px">处理器占满</text></g><g class="6K-05piO note"><g class="shape" ></g><text x="96" y="106" fill="#57606A" class="text-italic" style="text-anchor:middle;font-size:12px">绿底时面板和现在完全一样</text></g><g class="KOW8gOWniyAtJmd0OyDmraPlnKjliKTmlq0pWzBd"><marker id="mk-d2-3080756466-3488378134" markerWidth="10" markerHeight="12" refX="7" refY="6" viewBox="0 0 10 12" orient="auto" markerUnits="userSpaceOnUse"> <polygon points="0,0 10,6 0,12" fill="#0A0F25" class="connection fill-B1" stroke-width="2" /> </marker><path d="M 181.999956 144.986667 L 326.000089 144.026666" stroke="#0A0F25" fill="none" class="connection stroke-B1" style="stroke-width:2;" marker-end="url(#mk-d2-3080756466-3488378134)" mask="url(#d2-3080756466)" /><text x="255" y="150" fill="#676C7E" class="text-italic fill-N2" style="text-anchor:middle;font-size:16px">①</text></g><g class="KOato-WcqOWIpOaWrSAtJmd0OyDnjrDlnKjkuI3ljaEpWzBd"><path d="M 456 139.5 L 610 139.5" stroke="#0A0F25" fill="none" class="connection stroke-B1" style="stroke-width:2;" marker-end="url(#mk-d2-3080756466-3488378134)" mask="url(#d2-3080756466)" /><text x="534" y="145" fill="#676C7E" class="text-italic fill-N2" style="text-anchor:middle;font-size:16px">②</text></g><g class="KOato-WcqOWIpOaWrSAtJmd0OyDlhoXlrZjkuI3lpJ8pWzBd"><path d="M 456 114.5 L 484 114.5 S 494 114.5 494 104.5 L 494 40 S 494 30 504 30 L 994 30" stroke="#0A0F25" fill="none" class="connection stroke-B1" style="stroke-width:2;" marker-end="url(#mk-d2-3080756466-3488378134)" mask="url(#d2-3080756466)" /><text x="684" y="36" fill="#676C7E" class="text-italic fill-N2" style="text-anchor:middle;font-size:16px">②</text></g><g class="KOato-WcqOWIpOaWrSAtJmd0OyDlpITnkIblmajljaDmu6EpWzBd"><path d="M 456 174.5 L 484 174.5 S 494 174.5 494 184.5 L 494 246 S 494 256 504 256 L 1342 256 S 1352 256 1352 246 L 1352 216.5 S 1352 206.5 1362 206.5 L 1388 206.5" stroke="#0A0F25" fill="none" class="connection stroke-B1" style="stroke-width:2;" marker-end="url(#mk-d2-3080756466-3488378134)" mask="url(#d2-3080756466)" /><text x="907" y="262" fill="#676C7E" class="text-italic fill-N2" style="text-anchor:middle;font-size:16px">②</text></g><g class="KOeOsOWcqOS4jeWNoSAtJmd0OyDlhoXlrZjkuI3lpJ8pWzBd"><path d="M 730 103.5 L 758 103.5 S 768 103.5 768 93.5 L 768 92 S 768 82 778 82 L 994 82" stroke="#0A0F25" fill="none" class="connection stroke-B1" style="stroke-width:2;" marker-end="url(#mk-d2-3080756466-3488378134)" mask="url(#d2-3080756466)" /><text x="852" y="88" fill="#676C7E" class="text-italic fill-N2" style="text-anchor:middle;font-size:16px">③</text></g><g class="KOeOsOWcqOS4jeWNoSAtJmd0OyDlpITnkIblmajljaDmu6EpWzBd"><path d="M 730 151.5 L 808.75 151.5 C 827.25 151.5 808.75 170 827.25 170 L 1250.25 170 C 1253.75 170 1250.25 166.5 1253.75 166.5 L 1388 166.5" stroke="#0A0F25" fill="none" class="connection stroke-B1" style="stroke-width:2;" marker-end="url(#mk-d2-3080756466-3488378134)" mask="url(#d2-3080756466)" /><text x="1053" y="176" fill="#676C7E" class="text-italic fill-N2" style="text-anchor:middle;font-size:16px">④</text></g><g class="KOWGheWtmOS4jeWknyAtJmd0OyDnjrDlnKjkuI3ljaEpWzBd"><path d="M 996 114 L 824.75 114 C 811.25 114 824.75 127.5 811.25 127.5 L 732 127.5" stroke="#0A0F25" fill="none" class="connection stroke-B1" style="stroke-width:2;" marker-end="url(#mk-d2-3080756466-3488378134)" mask="url(#d2-3080756466)" /><text x="856" y="120" fill="#676C7E" class="text-italic fill-N2" style="text-anchor:middle;font-size:16px">⑤</text></g><g class="KOWkhOeQhuWZqOWNoOa7oSAtJmd0OyDnjrDlnKjkuI3ljaEpWzBd"><path d="M 1390 186.5 L 1310.75 186.5 C 1293.25 186.5 1310.75 204 1293.25 204 L 778 204 S 768 204 768 194 L 768 185.5 S 768 175.5 758 175.5 L 732 175.5" stroke="#0A0F25" fill="none" class="connection stroke-B1" style="stroke-width:2;" marker-end="url(#mk-d2-3080756466-3488378134)" mask="url(#d2-3080756466)" /><text x="1055" y="210" fill="#676C7E" class="text-italic fill-N2" style="text-anchor:middle;font-size:16px">⑤</text></g><g class="KOWkhOeQhuWZqOWNoOa7oSAtJmd0OyDlhoXlrZjkuI3lpJ8pWzBd"><path d="M 1390 126.5 L 1362 126.5 S 1352 126.5 1352 116.5 L 1352 66 S 1352 56 1342 56 L 1126 56" stroke="#0A0F25" fill="none" class="connection stroke-B1" style="stroke-width:2;" marker-end="url(#mk-d2-3080756466-3488378134)" mask="url(#d2-3080756466)" /><text x="1292" y="62" fill="#676C7E" class="text-italic fill-N2" style="text-anchor:middle;font-size:16px">⑥</text></g><g class="KOWGheWtmOS4jeWknyAtJmd0OyDlpITnkIblmajljaDmu6EpWzBd"><path d="M 1124 88 L 1292 88 S 1302 88 1302 98 L 1302 136.5 S 1302 146.5 1312 146.5 L 1388 146.5" stroke="#0A0F25" fill="none" class="connection stroke-B1" style="stroke-width:2;" marker-end="url(#mk-d2-3080756466-3488378134)" mask="url(#d2-3080756466)" /><text x="1286" y="94" fill="#676C7E" class="text-italic fill-N2" style="text-anchor:middle;font-size:16px">⑦</text></g><mask id="d2-3080756466" maskUnits="userSpaceOnUse" x="-5" y="-5" width="1559" height="288">
+<rect x="-5" y="-5" width="1559" height="288" fill="white"></rect>
+<rect x="248" y="134" width="14" height="21" fill="black"></rect>
+<rect x="527" y="129" width="14" height="21" fill="black"></rect>
+<rect x="677" y="20" width="14" height="21" fill="black"></rect>
+<rect x="900" y="246" width="14" height="21" fill="black"></rect>
+<rect x="845" y="72" width="14" height="21" fill="black"></rect>
+<rect x="1046" y="160" width="14" height="21" fill="black"></rect>
+<rect x="849" y="104" width="14" height="21" fill="black"></rect>
+<rect x="1048" y="194" width="14" height="21" fill="black"></rect>
+<rect x="1285" y="46" width="14" height="21" fill="black"></rect>
+<rect x="1279" y="78" width="14" height="21" fill="black"></rect>
+</mask></svg></svg>
+</figure><table class="state-transitions"><caption>状态转移表 · 由上图自动生成，编号对应图上的边；反向边为「无」表示图上没画回头路</caption><thead><tr><th>#</th><th>从 → 到</th><th>谁 · 什么时候</th><th>做了什么</th><th>反向边</th></tr></thead><tbody><tr><td class="st-num">①</td><td>开始 → 正在判断</td><td>whoate · 打开窗口时</td><td>等第一份数据</td><td>——</td></tr><tr><td class="st-num">②</td><td>正在判断 → 现在不卡<br>正在判断 → 内存不够<br>正在判断 → 处理器占满</td><td>whoate · 第一份数据</td><td>直接给结论</td><td>无</td></tr><tr><td class="st-num">③</td><td>现在不卡 → 内存不够</td><td>whoate · 连续 3 次符合</td><td>亮橙点、给三件事</td><td>⑤</td></tr><tr><td class="st-num">④</td><td>现在不卡 → 处理器占满</td><td>whoate · 连续 3 次符合</td><td>亮橙点、点名谁在占</td><td>⑤</td></tr><tr><td class="st-num">⑤</td><td>内存不够 → 现在不卡<br>处理器占满 → 现在不卡</td><td>whoate · 连续 5 次不符合</td><td>收起建议</td><td>③④</td></tr><tr><td class="st-num">⑥</td><td>处理器占满 → 内存不够</td><td>whoate · 连续 3 次符合</td><td>换成内存的结论</td><td>⑦</td></tr><tr><td class="st-num">⑦</td><td>内存不够 → 处理器占满</td><td>whoate · 连续 3 次符合</td><td>换成处理器的结论</td><td>⑥</td></tr></tbody></table>
+<p>这张图想让读者看懂：结论不会一跳一跳地闪。进入要连续 3 次，离开要连续 5 次，刚打开窗口时直接用第一份数据（<sup class="regid" title="登记单元 U-BEH-3 · 指纹 fadc">U-BEH-3</sup>）。</p>
+<h2 id="2.-要你拍的-0-件事">2. 要你拍的 0 件事</h2>
+<p>本轮没有要你拍的事：原有两条已于 2026-11-03 拍完，结论见第 7 节。</p>
+<h2 id="3.-撤不回来的与会变的">3. 撤不回来的与会变的</h2>
+<p>只有一件撤不回来：批量关闭会结束真实进程，没保存的工作找不回。防护有三层：只列明确空闲的会话（列表默认全选，可以逐个取消），必须再点一次确认，确认时重新检查一遍（<sup class="regid" title="登记单元 U-GATE-1 · 指纹 5958">U-GATE-1</sup>）。</p>
+<p>会变的有十处，都按你看过的原型做。</p>
+<p>核心多三个可选数字：每秒换入、每秒换出、内核占比，命令行文本不变（<sup class="regid" title="登记单元 U-BEH-1 · 指纹 6aa1">U-BEH-1</sup>）。</p>
+<p>左栏最上面多一项「为什么卡」，有问题时带橙点，打开主窗口默认落在这里（<sup class="regid" title="登记单元 U-BEH-2 · 指纹 3a20">U-BEH-2</sup>）。判断规则见上面的状态图（<sup class="regid" title="登记单元 U-BEH-3 · 指纹 fadc">U-BEH-3</sup>）。</p>
+<p>内存不够时按能减少的占用排，最多三件，并写做完还差多少（<sup class="regid" title="登记单元 U-BEH-4 · 指纹 4005">U-BEH-4</sup>）。处理器占满时只点名真正占用高的程序，whoate 不判断它该不该跑（<sup class="regid" title="登记单元 U-BEH-5 · 指纹 5293">U-BEH-5</sup>）。</p>
+<p>只有状态明确是空闲、超过 2 小时、处理器不超过 5% 的会话才算候选。kilo 和 opencode 的会话这次都看不出是否空闲，不算进来，页面明写「看不出」，所以它们不会进一键关闭（<sup class="regid" title="登记单元 U-BEH-6 · 指纹 9775">U-BEH-6</sup>、<sup class="regid" title="登记单元 U-SPK-5 · 指纹 21e9">U-SPK-5</sup>）。批量确认框确认时再查一遍，全部一次结束，结果逐个汇报（<sup class="regid" title="登记单元 U-BEH-7 · 指纹 c7dd">U-BEH-7</sup>）。</p>
+<p>面板有问题时多一块诊断，没问题时和现在一样（<sup class="regid" title="登记单元 U-BEH-8 · 指纹 7daf">U-BEH-8</sup>）。详情改成四段，原文收进「依据」（<sup class="regid" title="登记单元 U-BEH-9 · 指纹 3050">U-BEH-9</sup>）。设计文档跟着改三处，新增三条规矩（<sup class="regid" title="登记单元 U-BEH-10 · 指纹 520b">U-BEH-10</sup>）。</p>
+<h3 id="页面示意">页面示意</h3>
+<figure class="image-figure"><img src="mockups/main-memory.png" alt="" loading="lazy"></figure>
+<p>页面会怎样做：上面是结论和说明句，中间两根条画出占用和处理器，下面是三件事，末尾写做完还差多少。点一行展开，看到命令或可勾选的列表。处理器占满、现在不卡、面板、详情和确认框的样子都在 walkthrough 里。</p>
+<h2 id="4.-代价、新增依赖与运维负担">4. 代价、新增依赖与运维负担</h2>
+<p>没有新增依赖，也不多读系统：新数字来自已有的两次系统调用（<sup class="regid" title="登记单元 U-CTR-4 · 指纹 e4ec">U-CTR-4</sup>）。比不做贵在哪：这一期界面改动最大，要写 14 组中英文说明，还要一段 24 小时的后台采样来校准门槛。比只加横幅贵约一倍 [推断：依据是改动文件数，没有实际计时]，但横幅放不下代价和总账。</p>
+<h2 id="5.-分几期、多久、每期拿到什么、怎么算做完">5. 分几期、多久、每期拿到什么、怎么算做完</h2>
+<p>一期做完。开发约几小时，加 24 小时后台采样，它不占开发时间。算做完要满足这几条：</p>
+<ul><li>用 11-02 的数字构造数据，判为内存不够，三件事依次是 fseventsd、浏览器标签、5 个会话，合计 12.5G，「仍比机器多 15.2G」（<sup class="regid" title="登记单元 U-ACC-1 · 指纹 dd74">U-ACC-1</sup>）。</li><li>三个新数字首次为空，第二次算对，旧数据格式不变（<sup class="regid" title="登记单元 U-ACC-2 · 指纹 c9d6">U-ACC-2</sup>）。</li><li>忙碌、活动时间未知、处理器超过 5% 的会话都不进候选；确认时变忙的会话被剔除；全部进程一次结束（<sup class="regid" title="登记单元 U-ACC-3 · 指纹 884e">U-ACC-3</sup>）。</li><li>14 组详情文字中英齐全，命令行和 JSON 的判语一字不变（<sup class="regid" title="登记单元 U-ACC-4 · 指纹 8acf">U-ACC-4</sup>）。</li><li>用这台机器的真实数据走一遍，不开界面，结论和当时情况一致（<sup class="regid" title="登记单元 U-ACC-5 · 指纹 02d0">U-ACC-5</sup>）。</li><li>全部自动检查通过，冻结文件没有改动（<sup class="regid" title="登记单元 U-ACC-6 · 指纹 3715">U-ACC-6</sup>）。</li><li>最后要你同意后看一次界面：三种页面、面板、详情、确认框（不会真的结束进程），关主窗口后 whoate 自己不到 1% 处理器（<sup class="regid" title="登记单元 U-ACC-7 · 指纹 fa40">U-ACC-7</sup>）。</li><li>设计文档、README、技能说明和更新记录都写好（<sup class="regid" title="登记单元 U-ACC-8 · 指纹 ab99">U-ACC-8</sup>）。</li></ul>
+<h2 id="6.-最可能翻车的假设">6. 最可能翻车的假设</h2>
+<p>最大的风险是门槛定不准：平时也常来回换页的话，橙点会一直亮。需要先做：只读采样 24 小时，平时被判成内存不够的比例要 ≤ 10%，不然调门槛再采一轮。没有结论不发版（<sup class="regid" title="登记单元 U-SPK-3 · 指纹 8cb4">U-SPK-3</sup>）。</p>
+<p>两栏和三栏来回切换可能丢状态。需要你同意后开界面试 30 分钟；不行就改成三栏、把中栏收起（<sup class="regid" title="登记单元 U-SPK-7 · 指纹 9f30">U-SPK-7</sup>）。</p>
+<p>占用只能当上限，已验证：40 次大进程退出，回落中位数是占用的 58%，四分位 41%–69%（<sup class="regid" title="登记单元 U-SPK-1 · 指纹 7556">U-SPK-1</sup>）。</p>
+<p>重启 fseventsd 能要回内存，已验证：本机三次，23G 到 4M、5.8G 到 5M、5.7G 到 0.6G。它还会再涨：11-03 这一天从 5.3G 涨到 21.0G（<sup class="regid" title="登记单元 U-SPK-2 · 指纹 c977">U-SPK-2</sup>）。对话记录能恢复，已核实 claude、kilo、opencode 都有按会话继续的参数，没有逐个关了再试（<sup class="regid" title="登记单元 U-SPK-6 · 指纹 2e10">U-SPK-6</sup>）。</p>
+<p>接受两个风险。kernel_task 替内存压力干活没抓调用栈，文案只写「多半」（<sup class="regid" title="登记单元 U-SPK-4 · 指纹 3a37">U-SPK-4</sup>）。各程序占用相加可能重复算共享内存，「还差多少」会偏悲观（<sup class="regid" title="登记单元 U-SPK-8 · 指纹 6f6e">U-SPK-8</sup>）。</p>
+<h2 id="7.-已定死不用你看的">7. 已定死不用你看的</h2>
+<p>你已拍定三件：加新页面，不用横幅（<sup class="regid" title="登记单元 U-DEC-1 · 指纹 36e3">U-DEC-1</sup>）；批量关闭进 0.1.2（<sup class="regid" title="登记单元 U-DEC-2 · 指纹 a9df">U-DEC-2</sup>）；详情改写进 0.1.2（<sup class="regid" title="登记单元 U-DEC-3 · 指纹 1476">U-DEC-3</sup>）。</p>
+<p>这一轮又拍定两件：「能减少多少」页面写占用标上限，确认框写两个数（<sup class="regid" title="登记单元 U-DEC-4 · 指纹 db50">U-DEC-4</sup>）；0.1.1 不单独发，和本期一起验收，一起发成 0.1.2（<sup class="regid" title="登记单元 U-DEC-5 · 指纹 9225">U-DEC-5</sup>）。</p>
+<p>沿用的规矩一条不动：JSON 只加可选字段（<sup class="regid" title="登记单元 U-CTR-1 · 指纹 14fb">U-CTR-1</sup>）；冻结文件逐字节不变（<sup class="regid" title="登记单元 U-CTR-2 · 指纹 2ef3">U-CTR-2</sup>）；判语规则和文字不改（<sup class="regid" title="登记单元 U-CTR-3 · 指纹 1a50">U-CTR-3</sup>）；「≥」与「—」的显示规矩不变（<sup class="regid" title="登记单元 U-CTR-5 · 指纹 85cd">U-CTR-5</sup>）；「预计腾出」仍只来自物理估算（<sup class="regid" title="登记单元 U-CTR-6 · 指纹 ea5e">U-CTR-6</sup>）；不能凭未知的活动时间关会话（<sup class="regid" title="登记单元 U-CTR-7 · 指纹 1218">U-CTR-7</sup>）；重启命令只显示，whoate 不执行（<sup class="regid" title="登记单元 U-CTR-8 · 指纹 760f">U-CTR-8</sup>）；批量关闭必须一次发出全部进程（<sup class="regid" title="登记单元 U-CTR-9 · 指纹 0c61">U-CTR-9</sup>）；界面只用系统样式和颜色（<sup class="regid" title="登记单元 U-CTR-10 · 指纹 e405">U-CTR-10</sup>）。</p>
+<h2 id="8.-没写进这一页的">8. 没写进这一页的</h2>
+<p><sup class="regid" title="登记单元 U-NG-*（整类）">U-NG-*</sup> 九条边界——去向：overview.md「边界」节。其中两条值得你留意：截图里的「显示值与排序值不一致」「曲线不跟内存和 CPU 切换」这次不做，留到下一期；命令行这次也不加诊断。除此之外全部登记单元均已在本页出现。</p>
+</section>
+</main>
+</div>
+<style>
+.mz-bar { display:flex; gap:6px; justify-content:flex-end; margin-bottom:6px; }
+.mz-bar button { border:1px solid var(--border); background:#f8fafc; color:var(--text); border-radius:6px; padding:2px 10px; font-size:0.8rem; cursor:pointer; }
+.mz-bar button:hover { background:#e8eefc; }
+.mz-viewport { overflow:hidden; position:relative; touch-action:none; background:#fff; }
+.mz-viewport svg { cursor:grab; user-select:none; }
+</style>
+<script>
+document.querySelectorAll("figure.diagram-figure > svg").forEach(function (svg) {
+  var fig = svg.parentElement;
+  var natW = (svg.width.baseVal && svg.width.baseVal.value) || (svg.viewBox.baseVal && svg.viewBox.baseVal.width);
+  var natH = (svg.height.baseVal && svg.height.baseVal.value) || (svg.viewBox.baseVal && svg.viewBox.baseVal.height);
+  if (!natW || !natH) return;
+  var vp = document.createElement("div"); vp.className = "mz-viewport";
+  fig.insertBefore(vp, svg); vp.appendChild(svg);
+  var bar = document.createElement("div"); bar.className = "mz-bar";
+  bar.innerHTML = '<button data-z="out">－</button><button data-z="in">＋</button>'
+    + '<button data-z="fit">适应</button><button data-z="one">1:1</button>';
+  fig.insertBefore(bar, vp);
+  vp.style.height = Math.min(natH + 8, window.innerHeight * 0.72) + "px";
+  var s = 1, tx = 0, ty = 0;
+  svg.style.transformOrigin = "0 0";
+  function apply() { svg.style.transform = "translate(" + tx + "px," + ty + "px) scale(" + s + ")"; }
+  function fit() {
+    s = Math.min(1, vp.clientWidth / natW, vp.clientHeight / natH);
+    tx = (vp.clientWidth - natW * s) / 2; ty = (vp.clientHeight - natH * s) / 2; apply();
+  }
+  function one() { s = 1; tx = 0; ty = 0; apply(); }
+  function zoomAt(px, py, f) {
+    var ns = Math.min(8, Math.max(0.1, s * f));
+    tx = px - (px - tx) * (ns / s); ty = py - (py - ty) * (ns / s); s = ns; apply();
+  }
+  if (Math.min(vp.clientWidth / natW, vp.clientHeight / natH) >= 0.75) { fit(); } else { one(); }
+  bar.addEventListener("click", function (e) {
+    var z = e.target.dataset && e.target.dataset.z; if (!z) return;
+    if (z === "in") zoomAt(vp.clientWidth / 2, vp.clientHeight / 2, 1.3);
+    else if (z === "out") zoomAt(vp.clientWidth / 2, vp.clientHeight / 2, 0.77);
+    else if (z === "fit") fit(); else one();
+  });
+  vp.addEventListener("wheel", function (e) {
+    e.preventDefault();
+    var r = vp.getBoundingClientRect();
+    zoomAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.15 : 0.87);
+  }, { passive: false });
+  var drag = null;
+  vp.addEventListener("pointerdown", function (e) {
+    drag = { x: e.clientX - tx, y: e.clientY - ty };
+    vp.setPointerCapture(e.pointerId); svg.style.cursor = "grabbing";
+  });
+  vp.addEventListener("pointermove", function (e) {
+    if (drag) { tx = e.clientX - drag.x; ty = e.clientY - drag.y; apply(); }
+  });
+  ["pointerup", "pointercancel"].forEach(function (ev) {
+    vp.addEventListener(ev, function () { drag = null; svg.style.cursor = "grab"; });
+  });
+  vp.addEventListener("dblclick", function () {
+    (s === 1 ? fit : one)();
+  });
+});
+</script>
+</body>
+</html>
