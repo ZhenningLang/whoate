@@ -66,7 +66,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <span class="badge">plan</span>
 <h1>whoate 0.1.2 · 审批投影</h1>
 <div class="meta">Source: /Users/zhenninglang/Projects/whoate-v012-why-slow/docs/specs/v0.1.2-why-slow/approval.md</div>
-<div class="meta">Generated: 2026-11-03T15:34:03+00:00</div>
+<div class="meta">Generated: 2026-11-03T17:54:46+00:00</div>
 </header>
 <section>
 <p>Audience:   P1 审批 owner Scope:      whoate 0.1.2 的审批投影：电脑卡时直接告诉你为什么卡、先做什么；已拍定的决定、会变的东西与验收 / Non-scope: 实现细节（见 overview.md） State:      approved Genre:      G-APPROVAL Code-Root:  /Users/zhenninglang/Projects/whoate-v012-why-slow Prefixes:   U-DEC, U-BEH, U-GATE, U-SPK, U-ACC, U-NG, U-CTR, U-DIAG</p>
@@ -170,15 +170,15 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <rect x="1279" y="78" width="14" height="21" fill="black"></rect>
 </mask></svg></svg>
 </figure><table class="state-transitions"><caption>状态转移表 · 由上图自动生成，编号对应图上的边；反向边为「无」表示图上没画回头路</caption><thead><tr><th>#</th><th>从 → 到</th><th>谁 · 什么时候</th><th>做了什么</th><th>反向边</th></tr></thead><tbody><tr><td class="st-num">①</td><td>开始 → 正在判断</td><td>whoate · 打开窗口时</td><td>等第一份数据</td><td>——</td></tr><tr><td class="st-num">②</td><td>正在判断 → 现在不卡<br>正在判断 → 内存不够<br>正在判断 → 处理器占满</td><td>whoate · 第一份数据</td><td>直接给结论</td><td>无</td></tr><tr><td class="st-num">③</td><td>现在不卡 → 内存不够</td><td>whoate · 连续 3 次符合</td><td>亮橙点、给三件事</td><td>⑤</td></tr><tr><td class="st-num">④</td><td>现在不卡 → 处理器占满</td><td>whoate · 连续 3 次符合</td><td>亮橙点、点名谁在占</td><td>⑤</td></tr><tr><td class="st-num">⑤</td><td>内存不够 → 现在不卡<br>处理器占满 → 现在不卡</td><td>whoate · 连续 5 次不符合</td><td>收起建议</td><td>③④</td></tr><tr><td class="st-num">⑥</td><td>处理器占满 → 内存不够</td><td>whoate · 连续 3 次符合</td><td>换成内存的结论</td><td>⑦</td></tr><tr><td class="st-num">⑦</td><td>内存不够 → 处理器占满</td><td>whoate · 连续 3 次符合</td><td>换成处理器的结论</td><td>⑥</td></tr></tbody></table>
-<p>这张图想让读者看懂：结论不会一跳一跳地闪。进入要连续 3 次，离开要连续 5 次，刚打开窗口时直接用第一份数据（<sup class="regid" title="登记单元 U-BEH-3 · 指纹 781f">U-BEH-3</sup>）。</p>
+<p>这张图想让读者看懂：结论不会一跳一跳地闪。进入要连续 3 次，离开要连续 5 次，刚打开窗口时直接用第一份数据（<sup class="regid" title="登记单元 U-BEH-3 · 指纹 6d40">U-BEH-3</sup>）。</p>
 <h2 id="2.-要你拍的-0-件事">2. 要你拍的 0 件事</h2>
 <p>本轮没有要你拍的事：原有两条已于 2026-11-03 拍完，结论见第 7 节。</p>
 <h2 id="3.-撤不回来的与会变的">3. 撤不回来的与会变的</h2>
 <p>只有一件撤不回来：批量关闭会结束真实进程，没保存的工作找不回。防护有三层：只列明确空闲的会话（列表默认全选，可以逐个取消），必须再点一次确认，确认时重新检查一遍（<sup class="regid" title="登记单元 U-GATE-1 · 指纹 5958">U-GATE-1</sup>）。</p>
 <p>会变的有十一处，前十处都按你看过的原型做。</p>
 <p>核心多三个可选数字：每秒换入、每秒换出、内核占比，其余命令行文本不变（<sup class="regid" title="登记单元 U-BEH-1 · 指纹 3633">U-BEH-1</sup>）。</p>
-<p>左栏最上面多一项「为什么卡」，有问题时带橙点，打开主窗口默认落在这里（<sup class="regid" title="登记单元 U-BEH-2 · 指纹 d78d">U-BEH-2</sup>）。判断规则见上面的状态图（<sup class="regid" title="登记单元 U-BEH-3 · 指纹 781f">U-BEH-3</sup>）。</p>
-<p>内存不够时按能减少的占用排，最多三件，并写做完还差多少（<sup class="regid" title="登记单元 U-BEH-4 · 指纹 4005">U-BEH-4</sup>）。处理器占满时只点名真正占用高的程序，whoate 不判断它该不该跑（<sup class="regid" title="登记单元 U-BEH-5 · 指纹 5293">U-BEH-5</sup>）。</p>
+<p>左栏最上面多一项「为什么卡」，有问题时带橙点，打开主窗口默认落在这里（<sup class="regid" title="登记单元 U-BEH-2 · 指纹 d78d">U-BEH-2</sup>）。判断规则见上面的状态图（<sup class="regid" title="登记单元 U-BEH-3 · 指纹 6d40">U-BEH-3</sup>）。</p>
+<p>内存不够时按能减少的占用排，最多三件，并写做完还差多少（<sup class="regid" title="登记单元 U-BEH-4 · 指纹 4ae3">U-BEH-4</sup>）。处理器占满时只点名真正占用高的程序，whoate 不判断它该不该跑（<sup class="regid" title="登记单元 U-BEH-5 · 指纹 5293">U-BEH-5</sup>）。</p>
 <p>只有状态明确是空闲、超过 2 小时、处理器不超过 5% 的会话才算候选。kilo 和 opencode 的会话这次都看不出是否空闲，不算进来，页面明写「看不出」，所以它们不会进一键关闭（<sup class="regid" title="登记单元 U-BEH-6 · 指纹 9775">U-BEH-6</sup>、<sup class="regid" title="登记单元 U-SPK-5 · 指纹 21e9">U-SPK-5</sup>）。批量确认框确认时再查一遍，全部一次结束，结果逐个汇报（<sup class="regid" title="登记单元 U-BEH-7 · 指纹 c7dd">U-BEH-7</sup>）。</p>
 <p>面板有问题时多一块诊断，没问题时和现在一样（<sup class="regid" title="登记单元 U-BEH-8 · 指纹 7daf">U-BEH-8</sup>）。详情改成四段，原文收进「依据」（<sup class="regid" title="登记单元 U-BEH-9 · 指纹 3050">U-BEH-9</sup>）。设计文档跟着改三处，新增三条规矩（<sup class="regid" title="登记单元 U-BEH-10 · 指纹 520b">U-BEH-10</sup>）。</p>
 <p>第十一处是你实测后提的修正：fseventsd 的重启命令改成 <code>sudo killall fseventsd</code>，原命令会报错。Spotlight 的命令你验收时试一次，报错就同样改（<sup class="regid" title="登记单元 U-BEH-11 · 指纹 3a3b">U-BEH-11</sup>）。</p>

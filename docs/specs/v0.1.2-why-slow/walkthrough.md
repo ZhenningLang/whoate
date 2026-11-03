@@ -27,7 +27,7 @@ Prototype:  mockups @ 2026-11-03 第二版
 
 ### 第 2 步 · 打开主窗口，落在「为什么卡」
 
-作为想弄清原因的人，我想要打开主窗口直接看到为什么卡，以便不用自己连数字（来源 [U-BEH-2|d78d]、[U-BEH-3|781f]）
+作为想弄清原因的人，我想要打开主窗口直接看到为什么卡，以便不用自己连数字（来源 [U-BEH-2|d78d]、[U-BEH-3|6d40]）
 
 ![](walkthrough/S2.png)
 
@@ -35,7 +35,7 @@ Prototype:  mockups @ 2026-11-03 第二版
 
 ### 第 3 步 · 读三件事和最后的总账
 
-作为要动手的人，我想要知道先做哪件、代价多大、做完够不够，以便判断值不值得做（来源 [U-BEH-4|4005]、[U-DEC-4|db50]）
+作为要动手的人，我想要知道先做哪件、代价多大、做完够不够，以便判断值不值得做（来源 [U-BEH-4|4ae3]、[U-DEC-4|db50]）
 
 ![](walkthrough/S3.png)
 
@@ -106,8 +106,8 @@ Prototype:  mockups @ 2026-11-03 第二版
 | 步号 | 页面/路由 | 截图文件 | 对应登记 ID |
 |---|---|---|---|
 | 第 1 步（S1） | `mockups/panel.html` | `walkthrough/S1.png` | [U-BEH-8|7daf] |
-| 第 2 步（S2） | `mockups/main-memory.html` | `walkthrough/S2.png` | [U-BEH-2|d78d]、[U-BEH-3|781f] |
-| 第 3 步（S3） | `mockups/main-memory.html` | `walkthrough/S3.png` | [U-BEH-4|4005]、[U-DEC-4|db50] |
+| 第 2 步（S2） | `mockups/main-memory.html` | `walkthrough/S2.png` | [U-BEH-2|d78d]、[U-BEH-3|6d40] |
+| 第 3 步（S3） | `mockups/main-memory.html` | `walkthrough/S3.png` | [U-BEH-4|4ae3]、[U-DEC-4|db50] |
 | 第 4 步（S4） | `mockups/main-expanded.html` | `walkthrough/S4.png` | [U-CTR-8|ae9c] |
 | 第 5 步（S5） | `mockups/main-expanded.html` | `walkthrough/S5.png` | [U-BEH-6|9775] |
 | 第 6 步（S6） | `mockups/main-close.html` | `walkthrough/S6.png` | [U-BEH-7|c7dd]、[U-GATE-1|5958] |

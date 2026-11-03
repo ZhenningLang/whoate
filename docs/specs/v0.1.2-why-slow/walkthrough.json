@@ -28,7 +28,7 @@
       "id": "S2",
       "page": "mockups/main-memory.html",
       "story": "作为想弄清原因的人，我想要打开主窗口直接看到为什么卡，以便不用自己连数字",
-      "source": "[U-BEH-2|d78d]、[U-BEH-3|781f]",
+      "source": "[U-BEH-2|d78d]、[U-BEH-3|6d40]",
       "focus": [
         "#nav-why",
         "#diagnosis",
@@ -42,7 +42,7 @@
       "id": "S3",
       "page": "mockups/main-memory.html",
       "story": "作为要动手的人，我想要知道先做哪件、代价多大、做完够不够，以便判断值不值得做",
-      "source": "[U-BEH-4|4005]、[U-DEC-4|db50]",
+      "source": "[U-BEH-4|4ae3]、[U-DEC-4|db50]",
       "focus": [
         "#actions",
         "#tail"
