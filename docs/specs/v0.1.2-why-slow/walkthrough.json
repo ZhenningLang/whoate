@@ -28,7 +28,7 @@
       "id": "S2",
       "page": "mockups/main-memory.html",
       "story": "作为想弄清原因的人，我想要打开主窗口直接看到为什么卡，以便不用自己连数字",
-      "source": "[U-BEH-2|3a20]、[U-BEH-3|fadc]",
+      "source": "[U-BEH-2|d78d]、[U-BEH-3|781f]",
       "focus": [
         "#nav-why",
         "#diagnosis",

@@ -77,11 +77,11 @@ Planned at: ac69578 · 2026-11-03（分支 `fix/short-lived-cpu` 的 0.1.1 提�
 
 ## 有意行为变化
 
-[U-BEH-1|fa40] JSON 新增三个可选数字，除 U-BEH-11 修正的重启命令外，命令行文本输出不变。`host.swap_in_bytes_per_s`、`host.swap_out_bytes_per_s`：两次采样间 swapins、swapouts 差值乘页大小除以间隔；首次采样、计数回退时省略。`host.cpu.system_pct`：两次读数之间 system tick 占全部 tick 的百分比，分母与 `usage_pct` 相同，只在 `usage_pct` 有值时写。它是所有进程的内核态时间，不只是 kernel_task，界面文案写「花在系统内核」。
+[U-BEH-1|3633] JSON 新增三个可选数字，除 U-BEH-11 修正的重启命令外，命令行文本输出不变。`host.swap_in_bytes_per_s`、`host.swap_out_bytes_per_s`：两次采样间 swapins、swapouts 差值乘页大小除以间隔；首次采样、计数回退时省略。两条路径都要写：`MacSampler`（`Report.host`，诊断和命令行读这条，`crates/whoate-core/src/sample/libproc.rs:552`）和 `whoate_host_json`（隐藏时更新 `AppModel.host`）；`set_active(false)` 时 `SwapMeter` 与 `CpuMeter` 一起重置。`host.cpu.system_pct`：两次读数之间 system tick 占全部 tick 的百分比，分母与 `usage_pct` 相同，只在 `usage_pct` 有值时写。它是所有进程的内核态时间，不只是 kernel_task，界面文案写「花在系统内核」。
 
-[U-BEH-2|3a20] 主窗口左栏最上面新增「为什么卡」，不属于「归属 · 占用」分组，不显示内存合计。判断不是「现在不卡」时带橙点，主窗口从菜单或面板打开（`open(nil)`）时默认落在这页；判断是「现在不卡」时不带橙点，默认仍是「全部」。点某一行打开主窗口（`open(id)`）时落在那一行，不受影响。这页不分三栏，右边整页显示；工具栏照旧。
+[U-BEH-2|d78d] 主窗口左栏最上面新增「为什么卡」，不属于「归属 · 占用」分组，不显示内存合计。判断不是「现在不卡」时带橙点，主窗口从菜单或面板打开（`open(nil)`）时默认落在这页；判断是「现在不卡」时不带橙点，默认仍是「全部」。默认落点只在第一份有效判断到达、且用户尚未手动选择时切换一次；抬起已有窗口不改选中。点某一行打开主窗口（`open(id)`）时落在那一行，不受影响。这页不分三栏，右边整页显示；工具栏照旧。
 
-[U-BEH-3|fadc] 整机判断是纯函数加一个防抖状态。设 `swap_io = swap_in + swap_out`：内存不够 = 压力 critical，或压力 warn 且 `swap_io ≥ 20 MB/s`；`swap_io` 缺失时退回压力 warn 且 `system_pct ≥ 30` 且 `swap_used ≥ 物理内存 25%`。CPU 占满 = 不是内存不够且 `usage_pct ≥ 80`。其余是现在不卡；压力 warn 但不满足以上时，说明句加「内存偏紧，但还没开始来回换页」。`usage_pct` 与内存字段都缺时显示「正在判断…」。防抖：同一判断连续 3 次报告才进入，离开要连续 5 次；打开窗口后的第一份报告不防抖，直接用。20 MB/s 是初值，见 U-SPK-3。
+[U-BEH-3|781f] 整机判断是纯函数加一个防抖状态。设 `swap_io = swap_in + swap_out`：内存不够 = 压力 critical，或压力 warn 且 `swap_io ≥ 20 MB/s`；`swap_io` 缺失时退回压力 warn 且 `system_pct ≥ 30` 且 `swap_used ≥ 物理内存 25%`。CPU 占满 = 不是内存不够且 `usage_pct ≥ 80`。其余是现在不卡；压力 warn 但不满足以上时，说明句加「内存偏紧，但还没开始来回换页」。`usage_pct` 与内存字段都缺，或压力不是 normal 且 `swap_io`、`system_pct` 都缺（重新打开后第一次采样）时，显示「正在判断…」。防抖：同一判断连续 3 次报告才进入，离开要连续 5 次；打开窗口后的第一份有效判断不防抖，直接用。20 MB/s 是初值，见 U-SPK-3。
 
 [U-BEH-4|4005] 内存不够时的建议按「最多减少占用」从大到小，只显示前 3 件，每件 ≥ 500 MiB。候选有四种：①系统服务重启，归属是 `crates/whoate-core/src/insights/system_policy.rs:30` 有命令的服务；②浏览器标签，Chrome 与 Brave 的标签页进程部分合成一件，名字随语言变化，中英都认（`crates/whoate-core/src/recognizers/chromium.rs:95`）；③空闲会话，合成一件，见 U-BEH-6；④判语 level 为 act 的非系统归属，每个一件，走现有单项关闭。每件写：做什么、代价、数字、次要数字、按钮。按钮文字分别是看命令、看明细、逐个看、关闭。列表下面一句总账：`总占用 − 建议合计`，超过物理内存写「仍比机器多 X」，否则写「做完就够了」。agent 会话合计 ≥ 6G 或 ≥ 10 个时，加一句它们的个数和合计。kernel_task ≥ 1 核时写「不用管 kernel_task」。一件候选都没有时写「没有单项值得做」。
 
@@ -245,19 +245,19 @@ Premise collapse：If 平时也频繁来回换页（U-SPK-3 分不开），「�
 
 ## 验收承诺
 
-[U-ACC-1|dd74] 诊断纯函数（WhoateChecks，内联 JSON）：用 11-02 的形状构造报告，得到内存不够、前三件依次是 fseventsd、浏览器标签、5 个会话，合计 12.5G，「仍比机器多 15.2G」；压力 warn 但 `swap_io = 0` 得到现在不卡并带「内存偏紧」；CPU 占满、没有单一元凶、主要花在系统内核三种句子各一条；字段缺失走退路；防抖进 3 次、出 5 次，首份不防抖；任何成员读不全时合计带「≥」。
+[U-ACC-1|79c3] 诊断纯函数（WhoateChecks，内联 JSON）：用 11-02 的形状构造报告，得到内存不够、前三件依次是 fseventsd、浏览器标签、5 个会话，合计 12.5G，「仍比机器多 15.2G」；压力 warn 但 `swap_io = 0` 得到现在不卡并带「内存偏紧」；CPU 占满、没有单一元凶、主要花在系统内核三种句子各一条；字段缺失走退路；防抖进 3 次、出 5 次，首份有效判断不防抖；压力 warn 且速率与 `system_pct` 都缺时显示正在判断；任何成员读不全时合计带「≥」。
 
-[U-ACC-2|1245] 新数字（Rust 单测，`crates/whoate-core/tests/phase12_host_swap.rs`）：首次为空，第二次按差值算对，计数回退时省略；`system_pct` 分母与 `usage_pct` 相同；schema 里是可选属性，`required` 不变；`app/Sources/WhoateChecks/Phase08Tests.swift:274` 与解码测试通过；fseventsd 的 `verdict.action` 是 `sudo killall fseventsd`（U-BEH-11）。
+[U-ACC-2|2b36] 新数字（Rust 单测，`crates/whoate-core/tests/phase12_host_swap.rs`）：首次为空，第二次按差值算对，计数回退时省略；同一个真实 `MacSampler` 连采两次，第二次的 `host` 带这两个键，`Engine::sample_once` 的 JSON 同样带（只断言键存在）；`system_pct` 分母与 `usage_pct` 相同；schema 里是可选属性，`required` 不变；`app/Sources/WhoateChecks/Phase08Tests.swift:274` 与解码测试通过；fseventsd 的 `verdict.action` 是 `sudo killall fseventsd`（U-BEH-11）。
 
 [U-ACC-3|884e] 批量关闭（WhoateChecks，替身注入，不发真实信号）：busy、shell、waiting、stale、`idle_seconds` 为空、CPU > 5、占用 < 100 MiB 各一条不进候选；kilo 进「看不出」计数；确认时一个会话变忙被剔除并提示；全部 pid 在同一次调用里；部分失败按会话汇报；确认卡同时有两个数字，`estimate` 仍来自 `reclaimable_physical`（`app/Sources/WhoateChecks/PanelTests.swift:47` 保持绿）；没有 `session_id` 时不写可恢复。
 
-[U-ACC-4|8acf] 详情（WhoateChecks）：14 组文案中英都非空；有文案的归属显示四段并默认折叠依据；未知规则照旧；`CopyInfo` 输出与改前一致。对照检查：改动前后 `whoate top --json --redact` 与 `whoate why` 的 verdict 文字一致。
+[U-ACC-4|7c21] 详情（WhoateChecks）：14 组文案中英都非空；有文案的归属显示四段并默认折叠依据；未知规则照旧；`CopyInfo` 输出与改前一致。对照检查：`crates/whoate-core/src/insights` 对比 `ac69578` 只有 U-BEH-11 的命令变化，`crates/whoate-core/src/verdict` 无差异，fixture 回放测试保持绿。
 
-[U-ACC-5|02d0] 真实数据走一遍，不启动 GUI：取本机 `whoate top --by mem --json --redact -n 400` 喂给 WhoateChecks 的诊断入口，打印判断、三件事和总账；在 U-SPK-3 采样里有「真卡」时段各取一次，结论与当时人工判断一致。输出不进仓库。
+[U-ACC-5|e617] 真实数据走一遍，不启动 GUI：取本机 `whoate top --by mem --json --redact -n 400` 喂给 WhoateChecks 的诊断入口，打印判断、三件事和总账；在 U-SPK-3 采样里有「真卡」时段各取一次，结论与当时人工判断一致（采样只有整机数字，归属快照由另一个只读脚本在换页超门槛时限频存一份）。输出不进仓库。
 
 [U-ACC-6|3715] 完整检查：`cargo fmt --all -- --check`、`cargo test --workspace --locked`、`cargo clippy --workspace --all-targets --all-features --locked -- -D warnings`、`cargo build -p whoate-ffi --locked`、`swift build --package-path app` 与 WhoateChecks 全绿（`.github/workflows/ci.yml:46`；CI 不跑 WhoateChecks，本地必须跑）；冻结文件 `git diff --exit-code ac69578 -- tests/fixtures crates/whoate-core/src/lib.rs Cargo.toml Cargo.lock crates/whoate-core/src/verdict` 无输出。
 
-[U-ACC-7|8b8c] 人工（owner 同意后，先退出 `/Applications/whoate.app`）：演示数据下看 ①②③ 三种页面、面板诊断块、详情四段、批量确认卡（替身，不发信号），深浅色都看；左栏切换不丢状态（U-SPK-7）；试一次 `sudo launchctl kickstart -k system/com.apple.metadata.mds`，报错就改成 `sudo killall mds`（U-BEH-11）；关主窗口后台 CPU < 1%（`tests/gui/cpu_sample.py`，U-CTR-4）。
+[U-ACC-7|38e3] 人工（owner 同意后，先退出 `/Applications/whoate.app`）：debug 构建加 `WHOATE_FFI_PROFILE=debug` 和 `WHOATE_UI_FIXTURE`（release 包不能回放），演示数据下看 ①②③ 三种页面、面板诊断块、详情四段、批量确认卡（替身，不发信号），深浅色都看；左栏切换不丢状态（U-SPK-7）；试一次 `sudo launchctl kickstart -k system/com.apple.metadata.mds`，报错就改成 `sudo killall mds`（U-BEH-11）；关主窗口后台 CPU < 1%（`tests/gui/cpu_sample.py`，U-CTR-4）。
 
 [U-ACC-8|ab99] 文档：`app/DESIGN.md` 第 144、150、255 行修订并新增 R26–R28；`README.md` 中英界面说明（`README.md:77`、`README.md:188`）；`skills/whoate/SKILL.md` 写明三个新字段（`crates/whoate-cli/tests/phase04_guide.rs:13` 保持绿）；`CHANGELOG.md` 有本期条目。
 
