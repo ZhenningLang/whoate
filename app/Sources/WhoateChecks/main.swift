@@ -44,6 +44,16 @@ func require<T>(_ value: T?, file: StaticString = #fileID, line: UInt = #line) t
 }
 
 var checks: [(String, () throws -> Void)] = [
+    ("BatchCloseTests.qa9_idleEligibility", BatchCloseTests.qa9_idleEligibility),
+    ("BatchCloseTests.qa10_confirmationNumbersAndRecovery", BatchCloseTests.qa10_confirmationNumbersAndRecovery),
+    ("WhySlowTests.qa1_thresholds", WhySlowTests.qa1_thresholds),
+    ("WhySlowTests.qa2_missingEvidence", WhySlowTests.qa2_missingEvidence),
+    ("WhySlowTests.qa5_cpuUnitsAndRouting", WhySlowTests.qa5_cpuUnitsAndRouting),
+    ("WhySlowTests.qa3_memoryScenario", WhySlowTests.qa3_memoryScenario),
+    ("WhySlowTests.qa4_memoryCandidates", WhySlowTests.qa4_memoryCandidates),
+    ("WhySlowTests.qa6_incompleteTotals", WhySlowTests.qa6_incompleteTotals),
+    ("WhySlowTests.qa7_trackerTransitions", WhySlowTests.qa7_trackerTransitions),
+    ("WhySlowTests.qa14_dynamicCopy", WhySlowTests.qa14_dynamicCopy),
     ("ShortLivedCPUTests.qa10_bothViewsAttachCPUHover", ShortLivedCPUTests.qa10_bothViewsAttachCPUHover),
     ("ShortLivedCPUTests.qa4c_lightweightHostOmitsAttribution", ShortLivedCPUTests.qa4c_lightweightHostOmitsAttribution),
     ("ShortLivedCPUTests.qa10_cpuHoverOnlyShowsAttributionForFullReportData", ShortLivedCPUTests.qa10_cpuHoverOnlyShowsAttributionForFullReportData),
@@ -150,6 +160,13 @@ for (name, check) in checks where filter.map({ name.contains($0) }) ?? true {
     }
 }
 let asyncChecks: [(String, @MainActor () async throws -> Void)] = [
+    ("BatchCloseTests.qa11_revalidationAndSingleSend", BatchCloseTests.qa11_revalidationAndSingleSend),
+    ("BatchCloseTests.qa12_sessionResultsAndForce", BatchCloseTests.qa12_sessionResultsAndForce),
+    ("BatchCloseTests.qa12_crossFlowLeaseAndCancellation", BatchCloseTests.qa12_crossFlowLeaseAndCancellation),
+    ("BatchCloseTests.qa14_dynamicCopyAndFailures", BatchCloseTests.qa14_dynamicCopyAndFailures),
+    ("WhySlowTests.qa8_languageDoesNotAdvanceTracker", WhySlowTests.qa8_languageDoesNotAdvanceTracker),
+    ("WhySlowTests.qa8_visiblePublication", WhySlowTests.qa8_visiblePublication),
+    ("WhySlowTests.qa13_defaultLanding", WhySlowTests.qa13_defaultLanding),
     ("ShortLivedCPUTests.qa8_readableCPUDrivesPlainAndSmoothedOrder", { try ShortLivedCPUTests.qa8_readableCPUDrivesPlainAndSmoothedOrder() }),
     ("RefreshTests.hiddenStaysPausedAndVisibleUsesOneEngine", RefreshTests.hiddenStaysPausedAndVisibleUsesOneEngine),
     ("RefreshTests.failuresPreserveBothGoodValuesAndIndependentErrors", RefreshTests.failuresPreserveBothGoodValuesAndIndependentErrors),

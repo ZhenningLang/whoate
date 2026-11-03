@@ -2,6 +2,111 @@
 // from reclaimable_physical.bytes; mem_bytes (footprint) is never shown as it.
 import Foundation
 
+public struct BatchKillConfirmation: Equatable, Sendable {
+    public var owners: [Owner]
+    public var pids: [Int32]
+    public var footprintBytes: UInt64
+    public var estimateBytes: UInt64?
+    public var readIncomplete: Bool
+    public var title: String
+    public var footprint: String
+    public var estimate: String
+    public var warning: String
+    public var canRecover: Bool
+    public var recovery: String?
+    public var canSend: Bool { !owners.isEmpty && !pids.isEmpty && !owners.contains(where: Panel.isProtected) }
+
+    public init(owners: [Owner], language: Language) {
+        self.owners = owners
+        pids = Array(Set(owners.flatMap(\.pids))).sorted()
+        footprintBytes = owners.reduce(0) { $0 + $1.memBytes }
+        readIncomplete = owners.contains { $0.unknownMemCount > 0 }
+        footprint = L10n.format(.batchFootprint, language, Diagnosis.memory(footprintBytes, incomplete: readIncomplete, language))
+        let estimates = owners.compactMap(\.reclaimablePhysical)
+        let complete = estimates.count == owners.count && estimates.allSatisfy { $0.bytes != nil && $0.unknownCount == 0 }
+        estimateBytes = complete && !owners.isEmpty ? estimates.reduce(0) { $0 + ($1.bytes ?? 0) } : nil
+        let unmeasured = owners.reduce(0) { count, owner in
+            guard let estimate = owner.reclaimablePhysical else { return count + owner.pids.count }
+            return count + (estimate.bytes == nil && estimate.unknownCount == 0 ? owner.pids.count : estimate.unknownCount)
+        }
+        estimate = owners.isEmpty ? "" : estimateBytes.map { L10n.format(.batchEstimate, language, Format.bytes($0)) }
+            ?? L10n.format(.estimateUnknown, language, "\(unmeasured)")
+        canRecover = Self.supportsRecovery(owners)
+        recovery = canRecover ? L10n.text(.batchRecovery, language) : nil
+        title = L10n.format(.batchTitle, language, "\(owners.count)")
+        warning = L10n.text(.batchUnsaved, language)
+    }
+
+    public func removing(_ ownerID: String, language: Language) -> Self {
+        Self(owners: owners.filter { $0.id != ownerID }, language: language)
+    }
+
+    static func supportsRecovery(_ owners: [Owner]) -> Bool {
+        !owners.isEmpty && owners.allSatisfy { owner in
+            guard let agent = owner.agent, ["claude", "kilo", "opencode"].contains(agent.tool),
+                  let id = agent.sessionId else { return false }
+            return !id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+    }
+}
+
+public struct BatchKillOutcome: Equatable, Sendable {
+    public struct Session: Equatable, Sendable {
+        public var ownerID: String
+        public var succeeded: Bool
+        public var failures: [KillOutcome.Line]
+    }
+    public var confirmation: BatchKillConfirmation
+    public var outcome: KillOutcome
+    public var forceAttempted: Bool
+    public var sessions: [Session] {
+        let byPID = Dictionary(uniqueKeysWithValues: outcome.lines.map { ($0.pid, $0) })
+        return confirmation.owners.map { owner in
+            let lines = owner.pids.compactMap { byPID[$0] }
+            let failures = lines.filter { $0.status != .terminated }
+            return Session(ownerID: owner.id, succeeded: !owner.pids.isEmpty && failures.isEmpty, failures: failures)
+        }
+    }
+    public func summary(_ language: Language) -> String {
+        let sessions = sessions
+        let success = sessions.filter(\.succeeded).count
+        return L10n.format(.batchResult, language, "\(success)", "\(sessions.count - success)")
+    }
+
+    public init(confirmation: BatchKillConfirmation, outcome: KillOutcome, language: Language, forceAttempted: Bool = false) {
+        self.confirmation = confirmation
+        self.outcome = Self.normalized(outcome, pids: confirmation.pids, language: language)
+        self.forceAttempted = forceAttempted
+    }
+
+    public func merging(code: Int32, force: KillResult, language: Language) -> Self {
+        let second = Self.normalized(KillOutcome(code: code, result: force, language: language), pids: outcome.stillAlive, language: language)
+        // Use the single-close merger, but only with this batch's expected force
+        // targets. Missing returned lines remain explicitly unknown.
+        var normalized = force
+        normalized.results = second.lines.map { .init(pid: $0.pid, status: $0.status, reason: nil) }
+        var merged = outcome.merging(code: code, force: normalized, language: language)
+        for line in second.lines {
+            if let index = merged.lines.firstIndex(where: { $0.pid == line.pid }) { merged.lines[index] = line }
+        }
+        return Self(confirmation: confirmation, outcome: merged, language: language, forceAttempted: true)
+    }
+
+    private static func normalized(_ outcome: KillOutcome, pids: [Int32], language: Language) -> KillOutcome {
+        var result = outcome
+        let byPID = Dictionary(grouping: outcome.lines, by: \.pid)
+        result.lines = pids.map { pid in
+            let matches = byPID[pid] ?? []
+            guard matches.count == 1, let line = matches.first else {
+                return KillOutcome.Line(pid: pid, status: .unknown, text: L10n.text(.batchNoResult, language))
+            }
+            return line
+        }
+        result.stillAlive = result.lines.filter { $0.status == .stillAlive }.map(\.pid)
+        return result
+    }
+}
+
 public struct KillConfirmation: Equatable, Sendable {
     /// One line of the confirmation's list (R16): program name, memory, pid.
     public struct Process: Equatable, Sendable {

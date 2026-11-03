@@ -20,14 +20,115 @@ public final class AppModel {
         case failed(String)
     }
 
+    public enum BatchCloseFlow: Equatable {
+        case idle, confirm(BatchKillConfirmation), validating(BatchKillConfirmation), running(BatchKillConfirmation)
+        case result(BatchKillOutcome), forcing(BatchKillOutcome), failed(String)
+    }
+    public private(set) var batchClose: BatchCloseFlow = .idle
+    public private(set) var batchRemovedCount = 0
+    public var batchRemovalNotice: String? {
+        batchRemovedCount > 0 ? L10n.format(.batchRemoved, language, "\(batchRemovedCount)") : nil
+    }
+    public var idleSessions: IdleSessions? { report.map(IdleSessions.make) }
+    public var unknownIdleNotice: String? {
+        guard let count = idleSessions?.unknownCount, count > 0 else { return nil }
+        return L10n.format(.batchUnknown, language, "\(count)")
+    }
+    public private(set) var closeSending = false
+    @ObservationIgnored private var closeGeneration: UInt64 = 0
+
+    public func requestBatchClose(ownerIDs: [String]? = nil, from origin: CloseOrigin = .main) {
+        guard !closeSending, let candidates = idleSessions?.candidates else { return }
+        closeGeneration &+= 1
+        let selected = ownerIDs.map(Set.init)
+        let confirmation = BatchKillConfirmation(owners: candidates.filter { selected?.contains($0.id) ?? true }, language: language)
+        closeOrigin = origin
+        close = .idle; closing = nil
+        batchRemovedCount = 0
+        batchClose = .confirm(confirmation)
+    }
+    public func removeBatchSession(_ ownerID: String) {
+        guard !closeSending, case .confirm(let confirmation) = batchClose else { return }
+        batchClose = .confirm(confirmation.removing(ownerID, language: language))
+    }
+    public func cancelBatchClose() {
+        guard batchClose != .idle else { return }
+        closeGeneration &+= 1; batchClose = .idle; batchRemovedCount = 0
+    }
+
+    public func confirmBatchClose(force: Bool = false) async {
+        guard !closeSending else { return }
+        let confirmation: BatchKillConfirmation
+        let previous: BatchKillOutcome?
+        switch batchClose {
+        case .confirm(let selected) where !force && selected.canSend:
+            confirmation = selected; previous = nil
+            batchClose = .validating(selected)
+        case .result(let result) where force && !result.forceAttempted && !result.outcome.stillAlive.isEmpty:
+            confirmation = result.confirmation; previous = result
+            batchClose = .forcing(result)
+        default: return
+        }
+        // The same lease spans revalidation and signal delivery. Cancelling a
+        // card invalidates its answer, not the in-flight FFI pending-slot lease.
+        closeSending = true
+        defer { closeSending = false }
+        let token = closeGeneration
+        var validated = confirmation
+        if !force {
+            trace("batch-recheck selected=\(confirmation.owners.count)")
+            guard let engine else {
+                batchClose = .failed(L10n.format(.batchRefreshFailed, language, L10n.text(.engineFailed, language)))
+                return
+            }
+            let fresh = await Task.detached(priority: .utility) { engine.tick() }.value
+            guard token == closeGeneration else { return }
+            switch fresh {
+            case .failure(let error):
+                trace("batch-recheck failed code=\(error.code)")
+                batchClose = .failed(L10n.format(.batchRefreshFailed, language, error.message))
+                return
+            case .value(let report):
+                let ids = Set(confirmation.owners.map(\.id))
+                let eligible = IdleSessions.make(report).candidates.filter { ids.contains($0.id) }
+                validated = BatchKillConfirmation(owners: eligible, language: language)
+                batchRemovedCount = confirmation.owners.count - eligible.count
+                trace("batch-recheck removed=\(batchRemovedCount) remaining=\(eligible.count)")
+                guard validated.canSend else { batchClose = .failed(L10n.text(.batchNoneLeft, language)); return }
+                batchClose = .running(validated)
+            }
+        }
+        let pids = previous?.outcome.stillAlive ?? validated.pids
+        let kill = kill
+        trace("close-send batch=true force=\(force) targets=\(pids.count)")
+        let (code, decoded) = await Task.detached { kill(pids, force) }.value
+        guard token == closeGeneration else { return }
+        switch decoded {
+        case .value(let result):
+            let outcome = previous?.merging(code: code, force: result, language: language)
+                ?? BatchKillOutcome(confirmation: validated, outcome: KillOutcome(code: code, result: result, language: language), language: language)
+            batchClose = .result(outcome)
+            trace("close-result batch=true code=\(code) failed=\(outcome.sessions.filter { !$0.succeeded }.count)")
+        case .failure(let error):
+            trace("close-result batch=true error=\(error.code)")
+            batchClose = .failed(L10n.format(.killFailed, language, error.message))
+        }
+    }
+
     /// The interface language; the engine is told on its next tick (Phase 11: 立即生效).
     /// Hidden (only the settings window open), the next sample is the paused full tick,
     /// so the engine hears it now rather than at the next 30/60 s full sample (review C:B1).
     public var language: Language {
         didSet {
             guard language != oldValue else { return }
+            if fullRefresh, let diagnosisReport {
+                let localized = Diagnosis.make(diagnosisReport, language: language)
+                diagnosisTracker.replacePresentation(localized)
+                diagnosis = localized
+            }
             if !fullRefresh { lastFullAt = nil }
             refreshNow()
+            languageRefreshRevision = revision
         }
     }
     /// Background refresh cadence; a change takes effect from the next sleep.
@@ -39,6 +140,33 @@ public final class AppModel {
     @ObservationIgnored public var onReport: (@MainActor (Report) -> Void)?
     public var sort: SortKey = .memory
     public private(set) var report: Report?
+    public private(set) var diagnosis: Diagnosis?
+    public enum DefaultTarget: Equatable, Sendable { case why, all }
+    public private(set) var pendingDefaultTarget: DefaultTarget?
+    @ObservationIgnored private var waitingForDefault = false
+    @ObservationIgnored private var diagnosisTracker = DiagnosisTracker()
+    /// Only the displayed report, for translation without advancing debounce.
+    @ObservationIgnored private var diagnosisReport: Report?
+
+    /// Phase 04 calls this from open(nil)/open(id), using actual window creation.
+    public func noteMainOpen(ownerID: String? = nil, isNewWindow: Bool) {
+        if ownerID != nil { markMainSelection(); return }
+        guard isNewWindow else { return }
+        waitingForDefault = true
+        pendingDefaultTarget = nil
+        decideDefaultTarget()
+    }
+    /// Phase 04 calls this before applying a user sidebar/row selection.
+    public func markMainSelection() { waitingForDefault = false; pendingDefaultTarget = nil }
+    public func consumeDefaultTarget() -> DefaultTarget? {
+        defer { pendingDefaultTarget = nil }
+        return pendingDefaultTarget
+    }
+    private func decideDefaultTarget() {
+        guard fullRefresh, waitingForDefault, let state = diagnosis?.state, state != .judging else { return }
+        pendingDefaultTarget = state.category == MachineState.calm(tight: false).category ? .all : .why
+        waitingForDefault = false
+    }
     public private(set) var engineFailed = false
     public private(set) var lastError: String?
     public private(set) var host: Host?
@@ -102,6 +230,7 @@ public final class AppModel {
     @ObservationIgnored private var running = false
     @ObservationIgnored private var refreshing = false
     @ObservationIgnored private var revision: UInt64 = 0
+    @ObservationIgnored private var languageRefreshRevision: UInt64?
     @ObservationIgnored private var panelVisible = false
     @ObservationIgnored private var mainVisible = false
     @ObservationIgnored private var engineIsActive = false
@@ -131,6 +260,11 @@ public final class AppModel {
         if let panel { panelVisible = panel }
         if let main { mainVisible = main }
         guard fullRefresh != previous else { return }
+        if fullRefresh {
+            diagnosisTracker = DiagnosisTracker()
+            diagnosisReport = nil
+            diagnosis = nil
+        }
         refreshNow()
     }
 
@@ -169,6 +303,7 @@ public final class AppModel {
     /// window share this one selection path: the row's category, then a scroll to it (R9).
     /// A click in the list sets `selectedOwnerID` directly and never scrolls.
     public func select(_ value: String) {
+        markMainSelection()
         let (category, id) = MainWindowModel.select(value, rows: rows(limit: .max))
         self.category = category
         selectedOwnerID = id
@@ -243,6 +378,10 @@ public final class AppModel {
         refreshing = true
         defer { refreshing = false }
         let current = revision
+        // Translation wakes the existing refresh loop for engine/UI text, not
+        // another diagnosis observation. Consume only that revision's wakeup.
+        let advanceDiagnosis = languageRefreshRevision != current
+        if !advanceDiagnosis { languageRefreshRevision = nil }
         if !fullRefresh {
             if let engine, engineIsActive {
                 let result = await Task.detached { engine.setActive(false) }.value
@@ -313,7 +452,7 @@ public final class AppModel {
             histories = full.mapValues(\.history)
             let procs = selected.flatMap { id in full[id].map { (owner: id, procs: $0.procs) } }
             if procs?.owner != selectedProcs?.owner || procs?.procs != selectedProcs?.procs { selectedProcs = procs }
-            publish(report, at: at)
+            publish(report, at: at, advanceDiagnosis: advanceDiagnosis)
         case .failure(let error):
             lastError = error.message
         }
@@ -366,8 +505,15 @@ public final class AppModel {
     }
 
     /// `at` is the tick's time on the `now` clock (the CPU average window).
-    private func publish(_ report: Report, at: Double) {
+    private func publish(_ report: Report, at: Double, advanceDiagnosis: Bool = true) {
         self.report = report
+        if fullRefresh && advanceDiagnosis {
+            let next = Diagnosis.make(report, language: language)
+            let shown = diagnosisTracker.update(next)
+            if shown == next { diagnosisReport = report }
+            diagnosis = shown
+            decideDefaultTarget()
+        }
         cpuOrder.record(Self.cpuValues(report), at: at)
         host = report.host
         if report.host != nil { hostTakenAt = report.takenAt }
@@ -389,22 +535,30 @@ public final class AppModel {
     public private(set) var closing: KillConfirmation?
 
     public func requestClose(_ ownerID: String, from origin: CloseOrigin = .main) {
-        guard let owner = owner(ownerID) else { return }
+        guard !closeSending, let owner = owner(ownerID) else { return }
+        closeGeneration &+= 1
+        batchClose = .idle; batchRemovedCount = 0
         let confirmation = KillConfirmation(owner: owner, language: language, procs: procs(ownerID))
         (closeOrigin, closing, close) = (origin, confirmation, .confirm(confirmation))
     }
 
-    public func cancelClose() { (close, closing) = (.idle, nil) }
+    public func cancelClose() {
+        guard close != .idle else { return }
+        closeGeneration &+= 1; (close, closing) = (.idle, nil)
+    }
 
     /// Step one: SIGTERM, wait five seconds. Step two (force) only for pids the
     /// library reported still alive after step one.
     public func confirmClose(force: Bool = false) async {
-        guard let step = begin(force: force) else { return }
+        guard !closeSending, let step = begin(force: force) else { return }
+        closeSending = true
+        defer { closeSending = false }
+        let token = closeGeneration
         let (language, pids) = (language, step.pids)
         let kill = kill
         let (code, result) = await Task.detached { kill(pids, force) }.value
         // The flow moved on while waiting (closed or replaced): drop the late answer.
-        guard close == step.state else { return }
+        guard token == closeGeneration, close == step.state else { return }
         switch (result, step.state) {
         case (.value(let value), .forcing(let outcome)):
             close = .result(outcome.merging(code: code, force: value, language: language))
@@ -418,6 +572,7 @@ public final class AppModel {
     /// The synchronous half of a step: leaves .confirm/.result before any await,
     /// so a second tap during the wait finds nothing to send.
     func begin(force: Bool) -> (state: CloseFlow, pids: [Int32])? {
+        guard !closeSending else { return nil }
         switch close {
         case .confirm(let confirmation) where !force && !confirmation.isProtected:
             close = .running(confirmation)

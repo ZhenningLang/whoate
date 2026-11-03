@@ -30,6 +30,17 @@ public enum Language: Sendable, Equatable {
 }
 
 public enum L10nKey: String, CaseIterable, Sendable {
+    case whyJudging, whyJudgingDetail, whyMemory, whyMemoryDetail, whyPaging, whyPagingMissing
+    case whyRestart, whyRestartCost, whyTabs, whyTabsCost, whySessions, whySaveWork, whyCloseOwner, whyCloseCost
+    case whyRemaining, whyEnough, whyIncompleteTail, whyNoAction, whySessionTotal, whyKernel
+    case whyCPU, whyCPUOwner, whyCPUKernel, whyNoCulprit, whyCPUDetail, whyCPUUnknownCores
+    case whyInspectPane, whyInspectOwner, whyCPUCost, whyCores, whyMachineShare, whyChildren
+    case whyCalm, whyCalmDetail, whyTight, whyScope
+    case whyAlsoCPU, whySessionCount, whySaveAndRecover
+    case whySessionOne, whySessionCountOne
+    case whyPagingCPU, whyCulpritUnknown, whyTightUnknownPaging, whyMemoryOK, whyCPUPane, whyOnlyOne, whyNoPaging
+    case batchTitle, batchFootprint, batchEstimate, batchRecovery, batchUnsaved, batchUnknown, batchRemoved
+    case batchNoneLeft, batchRefreshFailed, batchResult, batchNoResult
     case pressureNormal, pressureWarn, pressureCritical, pressureUnknown
     case used, compressed, swap, sortMemory, sortCPU
     case refreshEvery, systemProcsAgo, systemProcsMissing, openWhoate, quit
@@ -90,6 +101,65 @@ public enum L10nKey: String, CaseIterable, Sendable {
 
 public enum L10n {
     static let table: [L10nKey: (zh: String, en: String)] = [
+        .batchTitle: ("关闭选中的 %@ 个空闲会话？", "Close selected idle sessions (%@)?"),
+        .batchFootprint: ("最多减少占用 %@", "Reduce footprint by up to %@"),
+        .batchEstimate: ("预计腾出约 %@ 物理内存（按常驻内存估算，含共享页，不保证）", "Estimated physical memory freed: about %@ (resident-memory estimate, includes shared pages, not guaranteed)"),
+        .batchRecovery: ("对话记录还在，可以之后恢复", "Conversation history remains and can be resumed later"),
+        .batchUnsaved: ("会结束这些会话的全部进程；没保存的工作会丢。", "All processes in these sessions will end; unsaved work will be lost."),
+        .batchUnknown: ("另有 %@ 个会话看不出是否空闲，没有算进来", "Other sessions with unknown activity: %@ (not included)"),
+        .batchRemoved: ("剔除了 %@ 个已不满足条件的会话", "Removed sessions no longer eligible: %@"),
+        .batchNoneLeft: ("所有选中会话都已不满足条件，没有关闭任何进程。", "None of the selected sessions still qualify. No processes were closed."),
+        .batchRefreshFailed: ("无法重新确认会话状态，没有关闭任何进程：%@", "Could not recheck session activity. No processes were closed: %@"),
+        .batchResult: ("成功 %@ 个会话，失败 %@ 个会话", "Sessions succeeded: %@; failed: %@"),
+        .batchNoResult: ("未返回此进程的结果，状态未知", "No result returned for this process; status unknown"),
+        .whyJudging: ("正在判断…", "Still checking…"),
+        .whyJudgingDetail: ("还没有足够的 CPU 和内存读数，请等下一次采样。", "Not enough CPU and memory readings yet. Waiting for the next sample."),
+        .whyMemory: ("内存不够，系统在拿磁盘顶", "Not enough memory; the system is leaning on disk"),
+        .whyMemoryDetail: ("程序一共要用 %@，这台机器只有 %@。已有 %@ 换到磁盘，还有 %@ 压缩着。", "Programs need %@ in total; this Mac has %@. %@ is swapped to disk and %@ is compressed."),
+        .whyPaging: ("磁盘每秒来回倒约 %@。", "About %@ moves to and from disk each second."),
+        .whyPagingCPU: ("多半也是 CPU 忙的原因。", "This may also explain the busy CPU."),
+        .whyPagingMissing: ("换页速率暂缺；根据内存压力判断。", "Paging rate unavailable; this assessment uses memory pressure."),
+        .whyRestart: ("重启 %@", "Restart %@"),
+        .whyRestartCost: ("要管理员密码；部分工具的文件监听要重开；之后可能再涨；系统也可能拒绝", "Requires an admin password; some tools' file watchers may need restarting; usage may grow again and the system may refuse"),
+        .whyTabs: ("关掉不用的浏览器标签", "Close browser tabs you no longer need"),
+        .whyTabsCost: ("只有你知道哪些还要用；没保存的网页内容会丢", "Only you know which tabs you still need; unsaved webpage content will be lost"),
+        .whyAlsoCPU: ("还能省 %@ 核", "May also free %@ cores"),
+        .whySessionCount: ("共 %@ 个", "%@ sessions in total"),
+        .whySessionCountOne: ("共 1 个", "1 session in total"),
+        .whySaveAndRecover: ("先确认工作已保存；对话记录还在，可以之后恢复", "Make sure your work is saved first; conversation history remains and can be resumed later"),
+        .whySessions: ("关掉 %@ 个空闲超过 2 小时的 agent 会话", "Close %@ agent sessions idle for at least 2 hours"),
+        .whySessionOne: ("关掉 1 个空闲超过 2 小时的 agent 会话", "Close 1 agent session idle for at least 2 hours"),
+        .whySaveWork: ("先确认工作已保存", "Make sure your work is saved first"),
+        .whyCloseOwner: ("关闭 %@", "Close %@"),
+        .whyCloseCost: ("没保存的工作会丢；关闭前先确认不再需要", "Unsaved work will be lost; check that you no longer need it before closing"),
+        .whyRemaining: ("做完占用最多减少 %@，还剩 %@，仍比机器多 %@。", "Reduce footprint by up to %@, leaving %@, still %@ more than this Mac has."),
+        .whyEnough: ("做完占用最多减少 %@，还剩 %@；按占用上限算，做完就够了，实际减少量不保证。", "Reduce footprint by up to %@, leaving %@; that would be enough at the upper limit, but actual savings are not guaranteed."),
+        .whyIncompleteTail: ("可读占用 %@，建议涉及 %@；读不全，剩余占用与是否足够不能确定。", "Readable footprint %@; suggestions cover %@. Some readings are missing, so remaining footprint and whether it is enough are uncertain."),
+        .whyNoAction: ("没有单项值得做。可以少开一些暂时不用的程序。", "No single action stands out. Consider running fewer programs you do not need right now."),
+        .whySessionTotal: ("想明显缓解，还要少开一些：现在开着 %@ 个 agent 会话，共 %@。", "For noticeable relief, run fewer sessions. Open agent sessions: %@, using %@ in total."),
+        .whyKernel: ("不用管 kernel_task（%@ 核）：它多半在替内存压力干活，关不掉，内存缓下来它会自己降。", "Leave kernel_task alone (%@ cores): it cannot be quit and may be working on memory pressure; its usage can fall when memory pressure eases."),
+        .whyCPU: ("CPU 被占满了", "CPU is saturated"),
+        .whyCPUOwner: ("CPU 被占满了，主要是 %@", "CPU is saturated, mainly by %@"),
+        .whyCPUKernel: ("CPU 被占满了，主要花在系统内核", "CPU is saturated, mainly in the system kernel"),
+        .whyNoCulprit: ("没有单一元凶。whoate 不判断它们该不该跑。", "No single culprit. whoate does not decide whether these programs should run."),
+        .whyCPUDetail: ("整机 %@ 核，忙了 %@ 核。whoate 只告诉你谁在吃 CPU，不判断它该不该跑。", "This Mac has %@ cores, with %@ cores busy. whoate shows who uses CPU, not whether it should run."),
+        .whyCPUUnknownCores: ("整机 CPU 忙 %@；核数暂缺。", "Whole-machine CPU is %@ busy; core count unavailable."),
+        .whyCulpritUnknown: ("核数暂缺，无法判断是否有单一元凶。", "Cannot identify a single culprit without the core count."),
+        .whyTightUnknownPaging: ("内存偏紧；换页速率暂缺，暂不能判断是否在来回换页。", "Memory is tight; paging rate is unavailable, so active paging cannot be determined."),
+        .whyMemoryOK: ("内存够用。", " Memory pressure is normal."),
+        .whyCPUPane: ("主要看看窗格 %@ 在跑什么。", " Check what is running in pane %@."),
+        .whyOnlyOne: ("只有一项值得做。", "Only one action stands out."),
+        .whyNoPaging: ("没有明显的换页。", " No noticeable paging."),
+        .whyInspectPane: ("去看看窗格 %@ 在跑什么", "See what is running in pane %@"),
+        .whyInspectOwner: ("看看 %@ 在跑什么", "See what %@ is running"),
+        .whyCPUCost: ("如果是测试或构建，停掉后要重跑；不急的话也可以等它跑完", "Stopping a test or build means running it again; if it is not urgent, you can let it finish"),
+        .whyCores: ("%@ 核", "%@ cores"),
+        .whyMachineShare: ("占整机 %@", "%@ of the whole machine"),
+        .whyChildren: ("其中 %@ 核来自子进程，已包含在上面的数里。", "%@ cores come from child processes, already included above."),
+        .whyCalm: ("从 CPU 和内存看，现在不卡", "CPU and memory look fine right now"),
+        .whyCalmDetail: ("CPU 忙 %@，内存压力正常。", "CPU is %@ busy and memory pressure is normal."),
+        .whyTight: ("内存偏紧，但还没开始来回换页。", "Memory is tight, but not actively paging back and forth."),
+        .whyScope: ("也可以看左栏各项的 30 分钟曲线。whoate 只看 CPU 和内存，看不到磁盘、网络和显卡。可以打开活动监视器的「磁盘」「网络」和「窗口 → GPU 历史记录」。", "You can also check the 30-minute curves in the sidebar. whoate only checks CPU and memory, not disk, network or graphics. Check Activity Monitor's Disk, Network and Window > GPU History."),
         .pressureNormal: ("内存充足", "Memory OK"),
         .pressureWarn: ("内存偏紧", "Memory tight"),
         .pressureCritical: ("内存紧张", "Memory critical"),
@@ -447,6 +517,9 @@ public enum L10n {
         return language == .zh ? pair.zh : pair.en
     }
     public static func format(_ key: L10nKey, _ language: Language, _ args: String...) -> String {
+        format(key, language, args)
+    }
+    static func format(_ key: L10nKey, _ language: Language, _ args: [String]) -> String {
         var result = text(key, language)
         for arg in args {
             guard let range = result.range(of: "%@") else { break }
