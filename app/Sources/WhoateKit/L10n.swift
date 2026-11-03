@@ -30,6 +30,21 @@ public enum Language: Sendable, Equatable {
 }
 
 public enum L10nKey: String, CaseIterable, Sendable {
+    case detailWhat, detailImpact, detailAction, detailCost, detailEvidence, detailHigh, detailHighCores, detailBelow, detailBelowCores, detailCores, detailLaterPrefix, detailUnread, detailUnreadPrefix
+    case detailFseventsdWhat, detailFseventsdImpact, detailFseventsdAction, detailFseventsdCost
+    case detailMdsWhat, detailMdsImpact, detailMdsAction, detailMdsCost
+    case detailMdsStoresWhat, detailMdsStoresImpact, detailMdsStoresAction, detailMdsStoresCost
+    case detailMdworkerWhat, detailMdworkerImpact, detailMdworkerAction, detailMdworkerCost
+    case detailMdworkerSharedWhat, detailMdworkerSharedImpact, detailMdworkerSharedAction, detailMdworkerSharedCost
+    case detailWindowServerWhat, detailWindowServerImpact, detailWindowServerAction, detailWindowServerCost
+    case detailKernelTaskWhat, detailKernelTaskImpact, detailKernelTaskAction, detailKernelTaskCost
+    case detailOrphanDevServerWhat, detailOrphanDevServerImpact, detailOrphanDevServerAction, detailOrphanDevServerCost
+    case detailOrphanHeavyWhat, detailOrphanHeavyImpact, detailOrphanHeavyAction, detailOrphanHeavyCost
+    case detailSwarmBurstWhat, detailSwarmBurstImpact, detailSwarmBurstAction, detailSwarmBurstCost
+    case detailSwarmSpreadWhat, detailSwarmSpreadImpact, detailSwarmSpreadAction, detailSwarmSpreadCost
+    case detailLeakSuspectWhat, detailLeakSuspectImpact, detailLeakSuspectAction, detailLeakSuspectCost
+    case detailFastGrowthWhat, detailFastGrowthImpact, detailFastGrowthAction, detailFastGrowthCost
+    case detailIdleAgentWhat, detailIdleAgentImpact, detailIdleAgentAction, detailIdleAgentCost
     case whyJudging, whyJudgingDetail, whyMemory, whyMemoryDetail, whyPaging, whyPagingMissing
     case whyRestart, whyRestartCost, whyTabs, whyTabsCost, whySessions, whySaveWork, whyCloseOwner, whyCloseCost
     case whyRemaining, whyEnough, whyIncompleteTail, whyNoAction, whySessionTotal, whyKernel
@@ -101,6 +116,75 @@ public enum L10nKey: String, CaseIterable, Sendable {
 
 public enum L10n {
     static let table: [L10nKey: (zh: String, en: String)] = [
+        .detailWhat: ("它是什么", "What it is"),
+        .detailImpact: ("现在的影响", "Impact now"),
+        .detailAction: ("怎么做", "What to do"),
+        .detailCost: ("代价", "Cost"),
+        .detailEvidence: ("依据（原始判语）", "Evidence (original verdict)"),
+        .detailHigh: ("占用偏高。", "Footprint is high."),
+        .detailHighCores: ("占用偏高，还在吃 %@ 核。", "Footprint is high, and it is using %@ cores."),
+        .detailBelow: ("这个服务还没到它自己的提醒条件。提醒看占用，多数服务还要看运行了多久，所以占用大也可能没到。", "This service has not reached its own alert level. Alerts look at footprint and, for most services, how long it has run, so a large footprint may not reach them."),
+        .detailBelowCores: ("这个服务还没到它自己的提醒条件，现在用着 %@ 核。提醒看占用，多数服务还要看运行了多久，所以占用大也可能没到。", "This service has not reached its own alert level. It is using %@ cores. Alerts look at footprint and, for most services, how long it has run, so a large footprint may not reach them."),
+        .detailCores: ("现在用着 %@ 核。", "It is using %@ cores now."),
+        .detailLaterPrefix: ("到了提醒条件，或电脑卡、要腾内存时，看下面：", "When it reaches the alert level, or the machine is slow and you need memory, see below:"),
+        .detailUnread: ("有进程读不到占用，判断不了有没有到提醒条件。", "Some processes' footprint is unreadable, so whoate cannot tell whether it is at the alert level."),
+        .detailUnreadPrefix: ("whoate 判断不了要不要处理。电脑卡、要腾内存，或你觉得它有问题时，看下面：", "whoate cannot tell if this needs action. If the machine is slow and you need memory, or you think it has a problem, see below:"),
+        .detailFseventsdWhat: ("macOS 记录文件变动的服务，很多工具靠它监听文件。", "The macOS service that records file changes. Many tools use it to watch files."),
+        .detailFseventsdImpact: ("它可能在不断累积内存，也可能是文件变动太多。", "It may be accumulating memory, or there may be too many file changes."),
+        .detailFseventsdAction: ("重启它，系统会自动拉起。粘到终端运行，whoate 不替你执行：", "Restart it and the system starts it again. Paste this into a terminal; whoate will not run it:"),
+        .detailFseventsdCost: ("要管理员密码；部分工具的文件监听要重开；系统也可能拒绝。", "Needs an admin password; some tools' file watchers may need reopening; the system may refuse."),
+        .detailMdsWhat: ("Spotlight 的主服务，负责搜索和文件索引。", "The main Spotlight service, behind search and file indexing."),
+        .detailMdsImpact: ("它可能正在建索引，这不等于泄漏。", "It may be indexing, which is not proof of a leak."),
+        .detailMdsAction: ("先在终端跑 mdutil -s / 看索引状态，正在建索引就等它结束。确实要重启时粘到终端运行，whoate 不替你执行：", "First run mdutil -s / in a terminal to check indexing, and wait if it is running. If you still want to restart it, paste this into a terminal; whoate will not run it:"),
+        .detailMdsCost: ("要管理员密码；重启后会重新建索引，磁盘和 CPU 会忙一阵；系统也可能拒绝。", "Needs an admin password; it reindexes afterwards, so disk and CPU stay busy for a while; the system may refuse."),
+        .detailMdsStoresWhat: ("Spotlight 存放索引的进程，由索引服务管理。", "The Spotlight process that stores the index, managed by the indexing service."),
+        .detailMdsStoresImpact: ("它可能正在建索引，这不等于泄漏。", "It may be indexing, which is not proof of a leak."),
+        .detailMdsStoresAction: ("先在终端跑 mdutil -s / 看索引状态。要重启也是重启 Spotlight 主服务，不单独结束这个进程。粘到终端运行，whoate 不替你执行：", "First run mdutil -s / in a terminal to check indexing. Any restart targets the main Spotlight service, not this process alone. Paste this into a terminal; whoate will not run it:"),
+        .detailMdsStoresCost: ("要管理员密码；重启后会重新建索引；系统也可能拒绝。", "Needs an admin password; it reindexes afterwards; the system may refuse."),
+        .detailMdworkerWhat: ("Spotlight 建索引时开的工作进程，通常干完就退出。", "A worker Spotlight starts for indexing. It usually quits when done."),
+        .detailMdworkerImpact: ("多半是索引任务还没结束。", "An indexing task has probably not finished yet."),
+        .detailMdworkerAction: ("等索引结束，可以在终端跑 mdutil -s / 看状态。不用手动重启它。", "Wait for indexing to finish; mdutil -s / in a terminal shows the status. Do not restart it by hand."),
+        .detailMdworkerCost: ("等着的时候它还占着内存；打断它可能要重复索引。", "It keeps its memory while you wait; interrupting it may repeat indexing."),
+        .detailMdworkerSharedWhat: ("Spotlight 共用的工作进程，按索引需要启动。", "A shared Spotlight worker, started when indexing needs it."),
+        .detailMdworkerSharedImpact: ("它可能正在建索引。", "It may be indexing."),
+        .detailMdworkerSharedAction: ("等索引结束，可以在终端跑 mdutil -s / 看状态。不用手动重启它。", "Wait for indexing to finish; mdutil -s / in a terminal shows the status. Do not restart it by hand."),
+        .detailMdworkerSharedCost: ("等着的时候它还占着内存；打断它可能要重复索引。", "It keeps its memory while you wait; interrupting it may repeat indexing."),
+        .detailWindowServerWhat: ("macOS 负责把窗口画到屏幕上的服务。", "The macOS service that draws windows on screen."),
+        .detailWindowServerImpact: ("窗口和外接显示器多时它会涨，这不等于泄漏。", "It grows with more windows and external displays, which is not proof of a leak."),
+        .detailWindowServerAction: ("关掉一些窗口或外接显示器；还是很高就注销后重新登录。whoate 不提供重启命令。", "Close some windows or disconnect a display. If it stays high, sign out and back in. whoate offers no restart command."),
+        .detailWindowServerCost: ("注销会结束当前图形会话，先保存工作。", "Signing out ends your graphical session, so save your work first."),
+        .detailKernelTaskWhat: ("macOS 内核，不是可以关闭的普通进程。", "The macOS kernel, not an ordinary process you can close."),
+        .detailKernelTaskImpact: ("数字大不代表泄漏；CPU 高时它多半在替内存压力干活。", "A large number is not proof of a leak; when its CPU is high it is probably working on memory pressure."),
+        .detailKernelTaskAction: ("不用管它。想看内核内存用在哪，看系统概览的内核内存区；内存压力缓下来，它多半会自己降。", "Leave it alone. The kernel zones in the overview show where kernel memory goes; it usually falls when memory pressure eases."),
+        .detailKernelTaskCost: ("不动它没有代价；不要尝试结束它。", "Leaving it costs nothing; do not try to end it."),
+        .detailOrphanDevServerWhat: ("启动它的终端或工具已经不在了，这个开发服务器还开着端口。", "What started it is gone, but this development server is still holding its port."),
+        .detailOrphanDevServerImpact: ("现在没有连接，它还占着内存和端口。", "It has no connections now, yet still holds memory and the port."),
+        .detailOrphanDevServerAction: ("确认不用了，就用下面的关闭按钮结束它。", "If you no longer need it, end it with the close button below."),
+        .detailOrphanDevServerCost: ("没保存的状态会丢；之后要用得重新启动。", "Unsaved state is lost; start it again if you need it later."),
+        .detailOrphanHeavyWhat: ("启动它的终端或工具已经不在了，它还留在后台。", "What started it is gone, but it is still running in the background."),
+        .detailOrphanHeavyImpact: ("占用不小，又没有人管着它。它也可能还在干活。", "Its footprint is large and nothing manages it. It may still be working."),
+        .detailOrphanHeavyAction: ("看下面的进程关系确认它是什么；不用了就用下面的关闭按钮结束它。", "Check what it is in the process relation below. If you no longer need it, end it with the close button below."),
+        .detailOrphanHeavyCost: ("如果它还在干活，结果会丢；之后要用得重新启动。", "If it is still working, the results are lost; start it again if you need it later."),
+        .detailSwarmBurstWhat: ("同一个程序在很短时间里被拉起了很多份，看起来像失控。", "Many copies of one program started within a short time, which looks like a runaway."),
+        .detailSwarmBurstImpact: ("这些副本一起占着内存和 CPU，还可能继续增加。", "Together the copies hold memory and CPU, and there may be more to come."),
+        .detailSwarmBurstAction: ("看下面这些副本归在谁名下，先处理那个程序。只结束这些副本，它们可能又被拉起。", "See below who the copies belong to and deal with that program first. If you only end the copies, they may start again."),
+        .detailSwarmBurstCost: ("处理那个程序时，它手上的工作可能中断，先保存。", "Dealing with that program may interrupt its work, so save first."),
+        .detailSwarmSpreadWhat: ("同一种程序被多个应用各自启动，比如应用显示网页时开的网页内容进程。", "The same kind of program started separately by several apps, such as the web content processes apps open to show pages."),
+        .detailSwarmSpreadImpact: ("它们不是一个程序失控，不用单独处理这一组。", "This is not one program running away, and the group needs no action of its own."),
+        .detailSwarmSpreadAction: ("不用单独关它们。", "There is no need to close them separately."),
+        .detailSwarmSpreadCost: ("关应用前先保存工作，它开的这些进程会跟着退出。", "Save your work before quitting an app; its processes quit with it."),
+        .detailLeakSuspectWhat: ("一个占用持续上涨的程序。最近 30 分钟只涨不降，看起来像内存泄漏，但还不能确定。", "A program whose footprint keeps rising. It has only gone up for 30 minutes, which looks like a leak but is not proven."),
+        .detailLeakSuspectImpact: ("继续涨下去会挤占其他程序的内存，机器会变慢。", "If it keeps growing it squeezes other programs and slows the machine."),
+        .detailLeakSuspectAction: ("先确认它在干什么。不用了就关掉；还要用就保存后重开。", "First check what it is doing. Close it if you no longer need it; otherwise save and reopen it."),
+        .detailLeakSuspectCost: ("关掉或重开会丢掉没保存的内容。", "Closing or reopening loses anything unsaved."),
+        .detailFastGrowthWhat: ("一个占用正在快速上涨的程序。最近 10 分钟涨得很快，现在还在涨。", "A program whose footprint is rising fast. It grew quickly over 10 minutes and is still growing."),
+        .detailFastGrowthImpact: ("可能只是在干一件大活，干完就停；一直涨的话，会挤占其他程序的内存。", "It may just be doing a big job and stop when done; if it keeps growing it squeezes other programs."),
+        .detailFastGrowthAction: ("先看下面的曲线。活干完了还在涨，或者电脑已经卡了，就保存后关掉或重开。", "Watch the curve below first. If it keeps growing after the work is done, or the machine is already slow, save and close or reopen it."),
+        .detailFastGrowthCost: ("关掉或重开会丢掉没保存的内容；不动的话，它可能继续涨。", "Closing or reopening loses anything unsaved; if you leave it, it may keep growing."),
+        .detailIdleAgentWhat: ("一个很久没有动静的 AI & Agent 会话。", "An AI & Agent session with no activity for a long time."),
+        .detailIdleAgentImpact: ("它看起来没在干活，还占着内存。", "It does not appear to be working, yet still holds memory."),
+        .detailIdleAgentAction: ("确认不用了，就用下面的关闭按钮结束它。", "If you no longer need it, end it with the close button below."),
+        .detailIdleAgentCost: ("没保存的工作会丢。", "Unsaved work is lost."),
         .batchTitle: ("关闭选中的 %@ 个空闲会话？", "Close selected idle sessions (%@)?"),
         .batchFootprint: ("最多减少占用 %@", "Reduce footprint by up to %@"),
         .batchEstimate: ("预计腾出约 %@ 物理内存（按常驻内存估算，含共享页，不保证）", "Estimated physical memory freed: about %@ (resident-memory estimate, includes shared pages, not guaranteed)"),

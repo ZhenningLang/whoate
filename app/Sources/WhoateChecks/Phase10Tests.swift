@@ -59,7 +59,9 @@ enum Phase10Tests {
         expect(Detail.cards(bare, history: [], catalog: Advice.catalog, language: .zh).isEmpty, "no data, no card")
         let session = try require(report.owners.first { $0.kind == .agentSession && $0.agent?.nameSource == "derived" })
         let cards = Detail.cards(session, history: session.history, catalog: Advice.catalog, language: .zh)
-        guard case .session(let card) = try require(cards.first) else { return fail("session card first") }
+        // U-BEH-9: this session's verdict (fast-growth) has copy, so its parts come first.
+        guard case .session(let card) = try require(cards.first(where: { if case .session = $0 { true } else { false } }))
+        else { return fail("session card") }
         let fields = Dictionary(uniqueKeysWithValues: card.fields.map { ($0.label, $0.value) })
         expect(fields["会话名"] == "7-74（自动命名）", fields["会话名"] ?? "")
         expect(fields["状态"] == "正在干活")
@@ -67,7 +69,8 @@ enum Phase10Tests {
         expect(fields["位置"] == "tmux %15 · main (claude)")
         expect(fields["项目"]?.hasSuffix("atlas · fix/orphan-chain") == true)
         expect(card.prompt != nil && card.reply != nil && card.confidence == "确定")
-        expect(cards.contains(.curve) && cards.contains { if case .advice = $0 { true } else { false } })
+        // With copy the suggestions are in the evidence (U-BEH-9, plan D4).
+        expect(cards.contains(.curve) && cards.contains { if case .fixed(let copy) = $0 { !copy.advice.isEmpty } else { false } })
         // Since R10 the evidence is a sentence in the process relation card (Phase10Round4Tests).
         guard case .relation(let relation) = try require(cards.first(where: { if case .relation = $0 { true } else { false } }))
         else { return fail("relation card") }
@@ -84,8 +87,16 @@ enum Phase10Tests {
         expect(catalog.values.first { $0.system?.restart == "spotlight" }?.system?.command
             == "sudo launchctl kickstart -k system/com.apple.metadata.mds")
         let owner = try decodeValue(Owner.self, ownerJSON("system:1", mem: 1, rule: id, kind: "system"))
+        // A rule with copy shows its command in the parts (U-BEH-9); a future rule keeps the card (plan D3).
         let cards = Detail.cards(owner, history: [], catalog: catalog, language: .zh)
-        guard case .system(let card) = try require(cards.first) else { return fail("system card") }
+        guard case .fixed(let copy) = try require(cards.first) else { return fail("the parts") }
+        expect(copy.sections[2].command == "sudo killall fseventsd")
+        expect(!cards.contains { if case .system = $0 { true } else { false } }, "the command is shown once")
+        var entry = try require(catalog[id])
+        entry.id = "system.future"
+        let future = try decodeValue(Owner.self, ownerJSON("system:1", mem: 1, rule: entry.id, kind: "system"))
+        let futureCards = Detail.cards(future, history: [], catalog: [entry.id: entry], language: .zh)
+        guard case .system(let card) = try require(futureCards.first) else { return fail("system card") }
         expect(card.command == "sudo killall fseventsd")
         expect(card.permissions.contains("管理员") && card.launchd.contains("launchd") && !card.sideEffects.isEmpty)
         let actions = Detail.actions(owner)
@@ -128,8 +139,9 @@ enum Phase10Tests {
             let header = Detail.header(owner, row: same, language: .zh)
             expect(header.title == row.title && header.subtitle == row.subtitle && header.pill == row.pill)
             var advice: [Advice.Item] = []
-            for case .advice(let items) in Detail.cards(owner, history: [], catalog: Advice.catalog, language: .zh) {
-                advice = items
+            for card in Detail.cards(owner, history: [], catalog: Advice.catalog, language: .zh) {
+                if case .advice(let items) = card { advice = items }
+                if case .fixed(let copy) = card { advice = copy.advice }
             }
             expect(advice.map(\.id) == owner.insights, "every suggestion of the pill is in the advice card")
         }

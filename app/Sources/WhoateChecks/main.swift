@@ -44,6 +44,16 @@ func require<T>(_ value: T?, file: StaticString = #fileID, line: UInt = #line) t
 }
 
 var checks: [(String, () throws -> Void)] = [
+    ("DetailCopyTests.qa1_fourteenGroupsMatchTheCore", DetailCopyTests.qa1_fourteenGroupsMatchTheCore),
+    ("DetailCopyTests.qa2_coveredOwnersGetFourParts", DetailCopyTests.qa2_coveredOwnersGetFourParts),
+    ("DetailCopyTests.qa3_evidenceFoldsTheVerdict", DetailCopyTests.qa3_evidenceFoldsTheVerdict),
+    ("DetailCopyTests.qa4_systemTextFollowsLevelAndCores", DetailCopyTests.qa4_systemTextFollowsLevelAndCores),
+    ("DetailCopyTests.qa5_commandsHaveOneSourceAndNeverRun", DetailCopyTests.qa5_commandsHaveOneSourceAndNeverRun),
+    ("DetailCopyTests.qa6_everythingElseStaysAsItWas", DetailCopyTests.qa6_everythingElseStaysAsItWas),
+    ("DetailCopyTests.qa7_groupRules", DetailCopyTests.qa7_groupRules),
+    ("DetailCopyTests.qa8_adviceMovesIntoTheEvidence", DetailCopyTests.qa8_adviceMovesIntoTheEvidence),
+    ("DetailCopyTests.qa9_copiedTextIsUnchanged", DetailCopyTests.qa9_copiedTextIsUnchanged),
+    ("DetailCopyTests.qa11_copyRules", DetailCopyTests.qa11_copyRules),
     ("BatchCloseTests.qa9_idleEligibility", BatchCloseTests.qa9_idleEligibility),
     ("BatchCloseTests.qa10_confirmationNumbersAndRecovery", BatchCloseTests.qa10_confirmationNumbersAndRecovery),
     ("WhySlowTests.qa1_thresholds", WhySlowTests.qa1_thresholds),

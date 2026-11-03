@@ -127,6 +127,8 @@ struct OwnerDetail: View {
                                    procs: procs, report: report).enumerated()),
                 id: \.offset) { _, card in
             switch card {
+            // .id: the evidence folds again for the next owner (the ForEach is by position).
+            case .fixed(let copy): FixedCopyView(copy: copy, language: language).id(owner.id)
             case .session(let session): sessionCard(session)
             case .paneSessions(let sessions): paneSessionsCard(sessions)
             case .system(let system): systemCard(system)
@@ -333,21 +335,7 @@ struct OwnerDetail: View {
     }
 
     private func adviceCard(_ items: [Advice.Item]) -> some View {
-        box(L10n.text(.advice, language)) {
-            VStack(alignment: .leading, spacing: 12) {
-                ForEach(items, id: \.id) { item in
-                    VStack(alignment: .leading, spacing: 4) {
-                        if let cause = item.cause { Text(L10n.format(.adviceCause, language, cause)) }
-                        if let advice = item.advice { Text(L10n.format(.adviceAdvice, language, advice)) }
-                        if item.cause == nil { Text(item.id) }
-                        if let source = item.source, let url = URL(string: source) {
-                            Link(url.host() ?? source, destination: url).font(.subheadline)
-                        }
-                    }
-                    .font(.callout).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
+        box(L10n.text(.advice, language)) { AdviceItems(items: items, language: language) }
     }
 }
 
@@ -410,15 +398,21 @@ struct SwarmDetail: View {
     var select: (String) -> Void
 
     var body: some View {
+        let byID = Dictionary(owners.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let copy = DetailCopy.make(swarm, owners: byID, language: language)
         DetailHeaderView(header: Detail.header(swarm, row: row, language: language), row: row, language: language)
-        if Spread.isSpread(swarm) { spread } else { distribution }
+        if let copy { FixedCopyView(copy: copy, language: language).id(swarm.id) }
+        if Spread.isSpread(swarm) { spread(plain: copy == nil, byID: byID) } else { distribution }
     }
 
-    /// R19: what it is in one sentence, who uses it, and what would help.
-    @ViewBuilder private var spread: some View {
-        let byID = Dictionary(owners.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+    /// R19: who uses it. With copy its two sentences are in the parts; `plain` (a rule
+    /// without copy) keeps them here: what it is in one sentence, and what would help.
+    @ViewBuilder private func spread(plain: Bool, byID: [String: Owner]) -> some View {
         let users = Spread.users(swarm, owners: byID, language: language)
-        Text(Spread.summary(swarm, users: users, language: language)).font(.body).fixedSize(horizontal: false, vertical: true)
+        if plain {
+            let summary = Spread.summary(swarm, users: users, language: language)
+            Text(summary).font(.body).fixedSize(horizontal: false, vertical: true)
+        }
         GroupBox {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(users.enumerated()), id: \.offset) { index, user in
@@ -432,8 +426,10 @@ struct SwarmDetail: View {
             }
             .padding(.horizontal, 8)
         } label: { Text(L10n.text(.spreadUsers, language) + L10n.text(.memCardSuffix, language)).font(.headline) }
-        Text(Spread.advice(users, owners: byID, language: language)).font(.callout).foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
+        if plain {
+            let advice = Spread.advice(users, owners: byID, language: language)
+            Text(advice).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private func userLine(_ user: Spread.User, link: Bool) -> some View {
@@ -467,6 +463,56 @@ struct SwarmDetail: View {
             }
             .padding(.horizontal, 8)
         } label: { Text(L10n.text(.swarmOwners, language)).font(.headline) }
+    }
+}
+
+/// U-BEH-9: the four parts, then the original verdict, folded by default. The
+/// command is selectable text only (U-CTR-8): whoate never runs it.
+struct FixedCopyView: View {
+    let copy: DetailCopy
+    let language: Language
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(Array(copy.sections.enumerated()), id: \.offset) { _, section in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(section.title).font(.subheadline).foregroundStyle(.secondary)
+                    Text(section.text).font(.callout).fixedSize(horizontal: false, vertical: true)
+                    if let command = section.command {
+                        Text(command).font(.callout.monospaced()).textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            DisclosureGroup(copy.evidenceTitle) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(copy.evidence).font(.callout).fixedSize(horizontal: false, vertical: true)
+                    AdviceItems(items: copy.advice, language: language)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .font(.callout).foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// Knowledge-base entries: cause, advice and source link (the advice card and the evidence).
+struct AdviceItems: View {
+    let items: [Advice.Item]
+    let language: Language
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(items, id: \.id) { item in
+                VStack(alignment: .leading, spacing: 4) {
+                    if let cause = item.cause { Text(L10n.format(.adviceCause, language, cause)) }
+                    if let advice = item.advice { Text(L10n.format(.adviceAdvice, language, advice)) }
+                    if item.cause == nil { Text(item.id) }
+                    if let source = item.source, let url = URL(string: source) {
+                        Link(url.host() ?? source, destination: url).font(.subheadline)
+                    }
+                }
+                .font(.callout).fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 }
 

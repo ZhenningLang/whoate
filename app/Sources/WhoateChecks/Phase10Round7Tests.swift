@@ -440,6 +440,9 @@ enum Phase10Round7Tests {
                           ("", header.verdict ?? "")]
                 for card in Detail.cards(owner, history: [], catalog: [:], language: language, report: report) {
                     switch card {
+                    case .fixed(let copy):
+                        shown += copy.sections.map { ("", $0.text) }
+                        shown.append(("", copy.evidence))
                     case .relation(let r):
                         let block = t(.relation) + suffix
                         shown += (r.lines + r.rest).compactMap { $0.memory.map { (block, $0.text) } }
@@ -466,7 +469,15 @@ enum Phase10Round7Tests {
                 shown += users.map { (t(.spreadUsers) + suffix, $0.memBytes.map(Format.bytes) ?? "—") }
                 shown += [("", Spread.summary(swarm, users: users, language: language)),
                           ("", Spread.advice(users, owners: owners, language: language))]
+                if let copy = DetailCopy.make(swarm, owners: owners, language: language) {
+                    shown += copy.sections.map { ("", $0.text) }
+                    shown.append(("", copy.evidence))
+                }
             }
+            // U-BEH-9 moved the verdicts into the evidence: the check must still read them.
+            let brave = try require(report.owners.first { $0.id == "app:com.brave.Browser" })
+            let evidence = try require(DetailCopy.make(brave, catalog: [:], language: language)).evidence
+            expect(!evidence.isEmpty && shown.contains { $0.text == evidence }, "Brave's evidence is in the check")
             let offenders = unlabelled(shown, language)
             expect(offenders.isEmpty, "\(language): \(offenders)")
             expect(shown.count > 100, "the check saw the views' numbers: \(shown.count)")
@@ -502,7 +513,9 @@ enum Phase10Round7Tests {
                                                                                   "text": "无人管理的开发进程，占 9.00 GiB"]]))
         let report = try decodeValue(Report.self, reportJSON(owners: [ownerJSON("orphan:1", mem: 9 << 30, kind: "orphan")]))
         let row = try require(Phase10Tests.rows(report).first)
-        expect(Detail.header(owner, row: row, language: .zh).verdict == "无人管理的开发进程，占用 9.0G")
+        // U-BEH-9: this rule has copy, so the sentence is in the evidence, with the same units and label.
+        expect(Detail.header(owner, row: row, language: .zh).verdict == nil)
+        expect(DetailCopy.make(owner, catalog: [:], language: .zh)?.evidence == "无人管理的开发进程，占用 9.0G")
         expect(owner.verdict.text == "无人管理的开发进程，占 9.00 GiB")
     }
 }

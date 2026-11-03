@@ -83,6 +83,8 @@ public struct FolderGroup: Equatable, Sendable {
 }
 
 public enum Card: Equatable, Sendable {
+    /// U-BEH-9: the four parts, first under the header; replaces the system and advice cards.
+    case fixed(DetailCopy)
     case session(SessionCard)
     case paneSessions([PaneSession])
     case system(SystemCard)
@@ -110,7 +112,9 @@ public enum Detail {
         let advice = RowNames.isGitMonitor(owner) ? L10n.text(.gitMonitorAdvice, language) : nil
         return DetailHeader(kindLine: kindLine(owner, language), title: row.title, subtitle: row.subtitle, pill: row.pill,
                             pillLevel: row.pillLevel,
-                            verdict: owner.verdict.level == .ok ? advice : MemoryWording.verdict(owner.verdict.text, language),
+                            // U-BEH-9: with copy the verdict moves into the evidence.
+                            verdict: DetailCopy.covers(owner) ? nil
+                                : owner.verdict.level == .ok ? advice : MemoryWording.verdict(owner.verdict.text, language),
                             memorySplit: MemoryWording.split(owner).physical == nil || owner.unknownMemCount > 0
                                 ? MemoryWording.splitLine(owner, language) : nil)
     }
@@ -119,7 +123,7 @@ public enum Detail {
     public static func header(_ swarm: Swarm, row: PanelRow, language: Language) -> DetailHeader {
         DetailHeader(kindLine: L10n.format(.processGroupLine, language, "\(swarm.count)"), title: row.title,
                      subtitle: row.subtitle, pill: row.pill, pillLevel: row.pillLevel,
-                     verdict: Spread.isSpread(swarm) || swarm.verdict.level == .ok ? nil
+                     verdict: Spread.isSpread(swarm) || swarm.verdict.level == .ok || DetailCopy.covers(swarm) ? nil
                          : MemoryWording.verdict(swarm.verdict.text, language))
     }
 
@@ -140,12 +144,13 @@ public enum Detail {
     /// relation shows the owner's parts instead of its tree.
     public static func cards(_ owner: Owner, history: [HistoryPoint], catalog: [String: Insight],
                              language: Language, procs: [ProcBrief] = [], report: Report? = nil) -> [Card] {
-        var cards: [Card] = []
+        let copy = DetailCopy.make(owner, catalog: catalog, language: language)
+        var cards: [Card] = copy.map { [.fixed($0)] } ?? []
         if let agent = owner.agent { cards.append(.session(session(owner, agent, language))) }
         if let report, case let sessions = paneSessions(owner, in: report, language: language), !sessions.isEmpty {
             cards.append(.paneSessions(sessions))
         }
-        if owner.verdict.rule.hasPrefix("system."), let system = catalog[owner.verdict.rule]?.system {
+        if copy == nil, owner.verdict.rule.hasPrefix("system."), let system = catalog[owner.verdict.rule]?.system {
             cards.append(.system(SystemCard(
                 command: system.command, permissions: system.permissions.text(language),
                 launchd: system.launchd.text(language), sideEffects: system.sideEffects.text(language),
@@ -162,7 +167,7 @@ public enum Detail {
         if !owner.facts.isEmpty {
             cards.append(.facts(owner.facts, linuxNote: owner.facts.contains { $0.key.hasPrefix("docker") }))
         }
-        if !owner.insights.isEmpty { cards.append(.advice(Advice.items(owner.insights, catalog: catalog, language: language))) }
+        if copy == nil, !owner.insights.isEmpty { cards.append(.advice(Advice.items(owner.insights, catalog: catalog, language: language))) }
         return cards
     }
 
