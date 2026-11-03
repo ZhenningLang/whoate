@@ -211,6 +211,17 @@ enum BatchCloseTests {
         guard case .result(let absentForce) = m.batchClose else { fail("missing force result"); return }
         expect(absentForce.sessions.first?.succeeded == false)
         expect(absentForce.sessions.first?.failures.first?.status == .unknown)
+        // Still-alive after force must not reopen this batch's force action.
+        m.requestBatchClose(ownerIDs: ["alive"])
+        spy.reply(try decodeValue(KillResult.self, killJSON([(108, "still_alive", nil), (109, "terminated", nil)], change: nil)))
+        await m.confirmBatchClose()
+        spy.reply(try decodeValue(KillResult.self, killJSON([(108, "still_alive", nil)], change: nil)))
+        await m.confirmBatchClose(force: true)
+        guard case .result(let retry) = m.batchClose else { fail("force retry fixture must return a result"); return }
+        expect(retry.forceAttempted && retry.outcome.stillAlive == [108])
+        let beforeRetry = spy.calls.count
+        await m.confirmBatchClose(force: true)
+        expect(spy.calls.count == beforeRetry, "force after a prior force attempt must not be sent even when a PID remains alive")
     }
 
     @MainActor static func qa12_crossFlowLeaseAndCancellation() async throws {
