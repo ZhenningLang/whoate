@@ -126,16 +126,27 @@ enum WhySlowUITests {
         m.applyDefaultTarget()
         expect(m.category == .apps, "open(id) lands on its row")
         // Manual choices win, whichever way they were made.
-        for manual in [{ (model: AppModel) in model.selectCategory(.tmux) },
-                       { (model: AppModel) in model.selectedOwnerID = "s2" }] {
-            m.category = .apps
-            m.selectedOwnerID = nil
-            m.noteMainOpen(isNewWindow: true)
-            manual(m)
-            expect(m.pendingDefaultTarget == nil, "manual selection cancels it")
-            m.applyDefaultTarget()
-            expect(m.category != .why, "manual selection is not overridden")
-        }
+        m.category = .apps
+        m.noteMainOpen(isNewWindow: true)
+        m.selectCategory(.tmux)
+        expect(m.pendingDefaultTarget == nil, "a sidebar choice cancels the landing")
+        m.category = .apps
+        m.noteMainOpen(isNewWindow: true)
+        m.selectedOwnerID = "s2"
+        expect(m.pendingDefaultTarget == nil, "a row choice cancels the landing")
+        m.applyDefaultTarget()
+        expect(m.category == .apps, "a manual choice is not overridden")
+        // One landing per window: neither the next report nor a second apply moves the page again.
+        m.selectedOwnerID = nil
+        m.noteMainOpen(isNewWindow: true)
+        m.applyDefaultTarget()
+        expect(m.category == .why, "the landing happens")
+        m.category = .apps
+        m.applyDefaultTarget()
+        expect(m.category == .apps, "a consumed landing is not applied twice")
+        feed.load(memory); await m.refresh()
+        m.applyDefaultTarget()
+        expect(m.category == .apps, "the next report does not land again")
         // selectCategory does nothing for the current page: it is not a choice.
         m.category = .apps
         m.noteMainOpen(isNewWindow: true)
@@ -147,7 +158,9 @@ enum WhySlowUITests {
         m.category = .apps
         m.noteMainOpen(isNewWindow: true)
         m.focusSuggestion("idle-sessions")
-        expect(m.category == .why && m.pendingDefaultTarget == nil && m.whyExpanded.contains("idle-sessions"))
+        expect(m.category == .why, "the block's click goes to the page")
+        expect(m.pendingDefaultTarget == nil, "and the landing cannot replace it")
+        expect(m.whyExpanded.contains("idle-sessions"), "with its row open")
         m.applyDefaultTarget()
         expect(m.category == .why)
 
@@ -201,13 +214,15 @@ enum WhySlowUITests {
         let memory = try replay("memory")
         let host = try require(memory.host)
         let rate = try require(host.swapInBytesPerS) + (try require(host.swapOutBytesPerS))
-        expect(rate >= threshold && host.cpu?.systemPct != nil, "the three new numbers survive the replay")
+        expect(rate >= threshold, "the two paging rates survive the replay")
+        expect(host.cpu?.systemPct != nil, "the kernel share survives the replay")
         let m = Diagnosis.make(memory, language: .zh)
         expect(m.state == .memoryShort)
         expect(m.suggestions.map(\.kind) == [.restart(command: "sudo killall fseventsd"), .browserTabs, .idleSessions])
         expect(m.suggestions.map(\.id).dropFirst() == ["browser-tabs", "idle-sessions"])
         let idle = IdleSessions.make(memory)
-        expect(idle.candidates.count == 5 && idle.unknownCount > 0, "\(idle.candidates.count) \(idle.unknownCount)")
+        expect(idle.candidates.count == 5, "\(idle.candidates.count) candidates")
+        expect(idle.unknownCount > 0, "\(idle.unknownCount) sessions without a known state")
         expect(BatchKillConfirmation(owners: idle.candidates, language: .zh).estimateBytes != nil)
         expect(BatchKillConfirmation(owners: idle.candidates, language: .zh).canRecover)
         expect(m.notes.count == 2, "session total and kernel_task notes: \(m.notes)")
@@ -280,16 +295,19 @@ enum WhySlowUITests {
         let over = try Why.report([owner("app:a", mem: 18 * gib, kind: "app"), owner("s", mem: 6 * gib, kind: "agent_session"),
                                    owner("system:w", mem: 9 * gib, kind: "system"), owner("pane:%1", mem: 3 * gib, kind: "tmux_pane")])
         let m = try require(WhyPage.memoryMeter(over, rows: rows(over), language: .zh))
-        expect(m.head.contains("36.0G") && m.head.contains("占用") && m.trailing == "这台机器物理内存 24.0G")
+        expect(m.head.contains("36.0G") && m.head.contains("占用"), m.head)
+        expect(m.trailing == "这台机器物理内存 24.0G", "\(String(describing: m.trailing))")
         expect(m.limitFraction == Double(24) / 36)
         expect(m.overNote?.contains("12.0G") == true && m.overNote?.contains("24.0G") == true)
         expect(m.segments.map(\.label) == ["应用", "系统", "AI & Agent", "其他"], "by size, other last: \(m.segments.map(\.label))")
+        expect(m.segments.last?.label == "其他", "tmux and orphans stay last whatever their size")
         expect(abs(m.segments.map(\.fraction).reduce(0, +) - 1) < 0.0001)
         expect(m.segments[0].value == "18.0G" && m.segments[0].showsLabel)
         // Under physical memory: fractions of the machine, no line.
         let under = try Why.report([owner("app:a", mem: 6 * gib, kind: "app")])
         let u = try require(WhyPage.memoryMeter(under, rows: rows(under), language: .zh))
-        expect(u.limitFraction == nil && u.overNote == nil && u.segments.first?.fraction == 0.25)
+        expect(u.limitFraction == nil && u.overNote == nil, "\(u)")
+        expect(u.segments.first?.fraction == 0.25, "\(u.segments)")
         // Unreadable members: a lower bound, and a number nothing could read is a dash, never zero.
         let partial = try Why.report([owner("app:a", mem: 6 * gib, kind: "app", unknown: 2), owner("system:z", mem: 0, kind: "system", unknown: 1)])
         let p = try require(WhyPage.memoryMeter(partial, rows: rows(partial), language: .zh))
@@ -307,10 +325,13 @@ enum WhySlowUITests {
         let diagnosis = Diagnosis.make(cpu, language: .zh)
         expect(diagnosis.state == .cpuBusy)
         let c = try require(WhyPage.cpuMeter(cpu, rows: rows(cpu), diagnosis: diagnosis, language: .zh))
-        expect(c.head == "CPU：整机 10 核，忙了 9.6 核" && c.trailing == "其中 1.2 核花在系统内核", c.head)
+        expect(c.head == "CPU：整机 10 核，忙了 9.6 核", c.head)
+        expect(c.trailing == "其中 1.2 核花在系统内核", "\(String(describing: c.trailing))")
         expect(c.segments.map(\.label) == ["这个会话", "其他 AI & Agent", "应用", "系统", "其他", "未归属"], "\(c.segments.map(\.label))")
         expect(c.segments[0].value == "6.2 核" && c.segments[0].focused, "first is the first suggestion's owner")
-        expect(c.segments[1].value == "1.4 核" && c.segments.last?.value == "0.6 核")
+        expect(c.segments[1].label == "其他 AI & Agent", c.segments[1].label)
+        expect(c.segments[1].value == "1.4 核", c.segments[1].value)
+        expect(c.segments.last?.value == "0.6 核", "\(String(describing: c.segments.last))")
         expect(c.segments.map(\.fraction).reduce(0, +) <= 1.000001)
         // No suggestion singled out: plain categories, biggest first.
         let plain = try require(WhyPage.cpuMeter(cpu, rows: rows(cpu), diagnosis: nil, language: .zh))
@@ -388,7 +409,8 @@ enum WhySlowUITests {
         expect(WhyPage.eyebrow(badTime, interval: 2, language: .zh) == "为什么卡")
 
         let page = try R3.source("WhySlowView.swift")
-        expect(page.contains(".font(.title)") && page.contains("model.profile.visible"))
+        expect(page.contains(".font(.title)"), "the conclusion uses the title style")
+        expect(page.contains("model.profile.visible"), "the eyebrow follows the refresh setting")
         for field in ["diagnosis.headline", "diagnosis.explanation", "diagnosis.suggestions", "diagnosis.tail", "diagnosis.notes",
                       "s.title", "s.cost", "s.amount", "WhyPage.meters(", "WhyPage.heading(", "WhyPage.buttonTitle("] {
             expect(page.contains(field), "\(field) reaches the page")
@@ -406,7 +428,8 @@ enum WhySlowUITests {
     static func qa6_restartCommand() throws {
         let page = try R3.source("WhySlowView.swift")
         let branch = try R3.slice(page, from: "case .restart(let command):", to: "case .browserTabs:")
-        expect(branch.contains("Text(command)") && branch.contains(".textSelection(.enabled)"))
+        expect(branch.contains("Text(command)"), "the command comes from the suggestion")
+        expect(branch.contains(".textSelection(.enabled)"), "and can be selected")
         expect(!branch.contains("Button") && !branch.contains("onTapGesture"), "no execution or copy entry")
         for banned in ["NSPasteboard", "Process(", "sudo", "killall", "kickstart"] {
             expect(!page.contains(banned), banned)
@@ -430,6 +453,7 @@ enum WhySlowUITests {
             let tabs = try require(diagnosis.suggestions.first { $0.kind == .browserTabs })
             let rows = WhyPage.browserParts(tabs, report: report, language: language)
             expect(rows.count == 2, "\(rows)")
+            guard rows.count == 2 else { continue }
             expect(rows.reduce(0) { $0 + $1.bytes } == tabs.amountBytes, "the list here and the one in Diagnosis must agree")
             expect(rows[0].name.hasPrefix("Brave") && rows[1].name.hasPrefix("Chrome"), "\(rows.map(\.name))")
             expect(rows[0].name.contains("17"), rows[0].name)
@@ -521,7 +545,8 @@ enum WhySlowUITests {
         let memory = try scenario("memory")
         let d = Diagnosis.make(memory, language: .zh)
         let sentence = try require(WhyPage.panelSentence(d, report: memory, rows: rows(memory), language: .zh))
-        expect(sentence.contains("51.7G") && sentence.contains("24.0G") && sentence.contains("CPU 也被拖满（9.2 / 10 核）"), sentence)
+        expect(sentence.contains("51.7G") && sentence.contains("24.0G"), sentence)
+        expect(sentence.contains("CPU 也被拖满（9.2 / 10 核）"), sentence)
         expect(WhyPage.panelCaption(d, language: .zh)?.hasPrefix("先做这三件，占用最多减少 12.5G") == true, "\(String(describing: WhyPage.panelCaption(d, language: .zh)))")
         let en = Diagnosis.make(try scenario("memory", .en), language: .en)
         let enSentence = try require(WhyPage.panelSentence(en, report: try scenario("memory", .en), rows: rows(try scenario("memory", .en), .en), language: .en))
@@ -541,6 +566,10 @@ enum WhySlowUITests {
         expect(WhyPage.panelSentence(d, report: nil, rows: [], language: .zh) == nil)
 
         let panel = try R3.source("PanelView.swift")
+        // U-BEH-8: the header's words and hover stay. verify_checks.py compares its bytes with the base.
+        let header = try R3.slice(panel, from: "private var header: some View", to: "private func legend(")
+        expect(header.contains("Text(header.headline).font(.title3.weight(.semibold))"), "the header's first line stays")
+        expect(header.contains(".help(header.help ?? \"\")"), "and so does its hover")
         let body = try R3.slice(panel, from: "VStack(spacing: 0) {\n            header", to: ".frame(width: 420)")
         let order = ["Divider()", "diagnosisBlock", "content", "Divider()", "footer"]
         var cursor = body.startIndex
@@ -577,10 +606,14 @@ enum WhySlowUITests {
         let card = try R3.slice(flow, from: "struct CloseCard: View", to: "private struct Line")
         expect(card.contains("switch model.batchClose") && card.contains("case .idle: single"), "single close still works")
         let confirm = try R3.slice(flow, from: "private func batchConfirm", to: "private func batchResult")
-        for field in ["Text(c.title)", "Text(c.footprint)", "Text(c.estimate)", "Text(c.warning)", "if let recovery = c.recovery",
-                      ".disabled(!c.canSend)", "L10n.format(.whyEndSessions", "WhyPage.batchRows("] {
-            expect(confirm.contains(field), field)
-        }
+        expect(confirm.contains("Text(c.title)"), "the card's title")
+        expect(confirm.contains("Text(c.footprint)"), "the footprint it can reduce")
+        expect(confirm.contains("Text(c.estimate)"), "and the physical memory it may free, both on the card")
+        expect(confirm.contains("Text(c.warning)"), "the warning")
+        expect(confirm.contains("if let recovery = c.recovery"), "recovery only when it is true")
+        expect(confirm.contains(".disabled(!c.canSend)"), "no send without a target")
+        expect(confirm.contains("L10n.format(.whyEndSessions"), "the button names the count")
+        expect(confirm.contains("WhyPage.batchRows("), "every session is listed")
         expect(!confirm.contains("memBytes"), "only the card's own numbers")
         let result = try R3.slice(flow, from: "private func batchResult", to: "@ViewBuilder private func waiting")
         expect(result.contains("!r.forceAttempted && !r.outcome.stillAlive.isEmpty"))
@@ -606,7 +639,17 @@ enum WhySlowUITests {
         expect(rows.map(\.id) == candidates.map(\.id) && rows.allSatisfy { !$0.value.isEmpty })
         expect(rows.reduce(0) { $0 + $1.bytes } == c.footprintBytes)
         expect(Set(rows.map(\.name)).count == rows.count, "each session can be told apart: \(rows.map(\.name))")
-        expect(c.footprint.contains("最多减少占用") && c.estimate.contains("预计腾出约"))
+        expect(c.footprint.contains("最多减少占用"), c.footprint)
+        expect(c.estimate.contains("预计腾出约"), c.estimate)
+        var twinA = Why.session("twin-a"), twinB = Why.session("twin-b", pids: [102])
+        for (index, pane) in ["%1", "%2"].enumerated() {
+            var twin = index == 0 ? twinA : twinB
+            twin["label"] = "same title"
+            twin["origin"] = ["tmux_pane": pane, "pane_alive": true]
+            if index == 0 { twinA = twin } else { twinB = twin }
+        }
+        let twins = BatchKillConfirmation(owners: try Why.report([twinA, twinB]).owners, language: .zh)
+        expect(Set(WhyPage.batchRows(twins, language: .zh).map(\.name)).count == 2, "the pane tells two sessions of one title apart")
         let withoutRecovery = try Why.report([ownerJSON("x", mem: gib, kind: "agent_session", overrides: [
             "agent": ["tool": "codex", "session_id": "s", "status": "idle", "last_activity_at": "2026-10-14T17:40:00+08:00",
                       "idle_seconds": 7200, "stale": false, "confidence": "certain"]])])
@@ -686,6 +729,7 @@ enum WhySlowUITests {
         expect(refused.outcome.lines.allSatisfy { $0.status == .refused } && !refused.sessions.contains(where: \.succeeded))
 
         let app = try R3.source("WhoateApp.swift")
+        expect(app.contains("if automation.mainWindow, let confirm = automation.confirm {"), "the card needs main-window mode")
         let automation = try R3.slice(app, from: "if automation.mainWindow, let confirm = automation.confirm {", to: "if let after = automation.escAfter")
         let branch = try R3.slice(automation, from: #"if confirm == "batch" {"#, to: "} else {")
         let install = try require(branch.range(of: "model.kill = AppModel.automationBatchKill(step: automation.closeStep)"))
@@ -708,6 +752,30 @@ enum WhySlowUITests {
         let kit = String(decoding: try repoFile("app/Sources/WhoateKit/AppModel.swift"), as: UTF8.self)
         let standIn = try R3.slice(kit, from: "static func automationBatchKill", to: "\n    }\n")
         expect(!standIn.contains("Engine"), "the stand-in cannot reach a real send")
+    }
+
+    /// The product's own send is the real one: a demo that replaced it would look just like success.
+    static func qa11_realSendIsTheDefault() throws {
+        func kit(_ file: String) throws -> String { String(decoding: try repoFile("app/Sources/WhoateKit/" + file), as: UTF8.self) }
+        let sender = try R3.slice(try kit("AppModel.swift"), from: "public var kill:", to: "public private(set) var closing")
+        expect(sender.contains("Engine.kill(pids: $0, force: $1)"), "the model's default sender is the engine")
+        let engine = try kit("Engine.swift")
+        let call = try R3.slice(engine, from: "public static func kill(", to: "\n    }\n")
+        expect(call.contains("whoate_kill("), "and the engine calls the library")
+        let confirm = try R3.slice(try kit("AppModel.swift"), from: "public func confirmBatchClose", to: "/// The interface language")
+        expect(confirm.contains("await Task.detached { kill(pids, force) }.value"), "a batch goes through the injected sender once")
+        expect(confirm.contains("engine.tick()"), "after asking for a fresh report")
+        let source = try windowFlow()
+        expect(source.page.contains("model.requestSelectedBatchClose()"), "the page opens the card")
+        expect(!source.page.contains("confirmBatchClose"), "and cannot send by itself")
+        expect(source.flow.contains("await model.confirmBatchClose() }"), "only the card's red button sends")
+        // Only the automation branch replaces the sender.
+        let automation = try R3.slice(source.app, from: "if automation.mainWindow, let confirm = automation.confirm {", to: "if let after = automation.escAfter")
+        expect(source.app.components(separatedBy: "model.kill =").count - 1 == 2, "two replacements in the app")
+        expect(automation.components(separatedBy: "model.kill =").count - 1 == 2, "both inside the automation branch")
+        for (file, text) in try R3.viewSources() where file != "WhoateApp.swift" {
+            expect(!text.contains(".kill ="), "\(file) replaces the sender")
+        }
     }
 
     // MARK: QA12 copy
@@ -774,7 +842,34 @@ enum WhySlowUITests {
         model.start()
         for _ in 0..<200 where model.report == nil { try? await Task.sleep(for: .milliseconds(5)) }
         model.stop()
-        expect(Set(spy.requested) == ["o1", "o2", "o3", "o4", "o5", "o8"], "asked \(Set(spy.requested).sorted())")
+        let asked = Set(spy.requested)
+        expect(asked.isSuperset(of: ["o1", "o2", "o3", "o4", "o5"]), "the panel's rows still get theirs: \(asked.sorted())")
+        expect(asked.contains("o8"), "the close card's selected owner keeps its processes: \(asked.sorted())")
+        expect(!asked.contains("o6") && !asked.contains("o7"), "no list histories for a page without a list: \(asked.sorted())")
+    }
+
+    // MARK: QA14 static rules
+
+    static func qa14_viewsUseBuiltInStyles() throws {
+        for file in ["WhySlowView.swift", "PanelView.swift", "CloseFlowView.swift", "MainWindowView.swift"] {
+            let text = try code(file)
+            for banned in [".font(.system(size:", "hex(0x", "NSColor(srgbRed", "Color(red:"] {
+                expect(!text.contains(banned), "\(file): \(banned)")
+            }
+            expect(!text.contains("@State"), "\(file): no @State under Command Line Tools")
+        }
+    }
+
+    /// U-CTR-2, U-CTR-3: frozen against the release baseline, whichever phase HEAD is at.
+    static func qa14_frozenFilesUnchanged() throws {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        process.currentDirectoryURL = repoRoot
+        process.arguments = ["git", "diff", "--quiet", "ac69578", "--", "tests/fixtures", "crates/whoate-core/src/lib.rs",
+                             "crates/whoate-core/src/verdict", "Cargo.lock", ":(glob)**/Cargo.toml", ":(glob)**/build.rs"]
+        try process.run()
+        process.waitUntilExit()
+        expect(process.terminationStatus == 0, "a frozen file differs from ac69578")
     }
 
     static func qa13_singleLayoutSwitch() throws {
@@ -791,6 +886,6 @@ enum WhySlowUITests {
         expect(!outside.contains("category == .why") && !outside.contains("NavigationSplitView"), "one place decides the columns")
         let body = try R3.slice(outside, from: "var body: some View {", to: "enum TitlebarDim")
         for modifier in [".sheet(isPresented: closeSheet)", ".overlay { if closing", ".toolbar {"] { expect(body.contains(modifier), modifier) }
-        expect(body.contains("columns"), "the body shows the one switch")
+        expect(body.hasPrefix("\n        columns\n"), "the body shows the one switch")
     }
 }
