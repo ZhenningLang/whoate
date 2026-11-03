@@ -68,6 +68,8 @@ fn frame(home: &Temp, second: i64) -> Snapshot {
         wired_bytes: 3 << 30,
         swap_used_bytes: 1 << 30,
         swap_total_bytes: None,
+        swap_in_bytes_per_s: None,
+        swap_out_bytes_per_s: None,
         pressure: Pressure::Warn,
         kernel_zones: Some(KernelZones {
             status: Freshness::Fresh,

@@ -117,7 +117,8 @@ fn phase09_host_uses_only_injected_host_and_preserves_full_snapshot() {
     let mut snapshot = capture_snapshot();
     snapshot.host = Some(
         serde_json::from_value(json!({"mem_total_bytes":16384,"mem_used_bytes":8192,
-        "compressed_bytes":1024,"wired_bytes":2048,"swap_used_bytes":4096,"pressure":"warn"}))
+        "compressed_bytes":1024,"wired_bytes":2048,"swap_used_bytes":4096,"pressure":"warn",
+        "swap_in_bytes_per_s":20480.0,"swap_out_bytes_per_s":0.0}))
         .unwrap(),
     );
     let previous = lock().snapshot.replace(snapshot.clone());
@@ -173,6 +174,42 @@ fn phase08_host_json_cpu_is_the_difference_since_the_previous_call() {
     let usage = cpu["usage_pct"].as_f64().unwrap();
     assert!((0.0..=100.0).contains(&usage));
     assert!(cpu["reason"].is_null());
+}
+
+#[test]
+fn phase12_host_json_swap_and_system_numbers_reach_the_actual_abi() {
+    let _serial = SERIAL.lock().unwrap();
+    super::HOST_CPU.lock().unwrap().reset();
+    super::HOST_SWAP.lock().unwrap().reset();
+    let before = lock().snapshot.clone();
+    let first = take(super::whoate_host_json());
+    assert_eq!(first["schema"], "whoate/host-v1");
+    assert!(first["taken_at"].is_string());
+    for key in ["swap_in_bytes_per_s", "swap_out_bytes_per_s"] {
+        assert!(first["host"].get(key).is_none());
+    }
+    assert!(first["host"]["cpu"].get("system_pct").is_none());
+    let second = take(super::whoate_host_json());
+    for key in ["swap_in_bytes_per_s", "swap_out_bytes_per_s"] {
+        assert!(second["host"][key].is_number(), "{key}");
+    }
+    let mut value = second;
+    for _ in 0..15 {
+        let cpu = &value["host"]["cpu"];
+        if cpu["usage_pct"].is_number() {
+            assert!(
+                cpu["system_pct"]
+                    .as_f64()
+                    .is_some_and(|p| p.is_finite() && (0.0..=100.0).contains(&p))
+            );
+            assert_eq!(lock().snapshot, before);
+            return;
+        }
+        assert!(cpu.get("system_pct").is_none());
+        std::thread::sleep(Duration::from_millis(200));
+        value = take(super::whoate_host_json());
+    }
+    panic!("CPU ticks did not advance within the existing 3s bound");
 }
 
 #[test]

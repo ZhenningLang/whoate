@@ -17,6 +17,7 @@ use whoate_core::{
         SampleError, Sampler,
         fixture::Redactor,
         host_cpu::{CpuMeter, PlatformCpu},
+        host_swap::SwapMeter,
     },
     snapshot::Snapshot,
     verdict::Language,
@@ -145,6 +146,8 @@ fn host_json(sample: impl FnOnce() -> Result<whoate_core::snapshot::Host, Sample
 
 /// Previous whole-machine CPU reading for whoate_host_json; ticks keep their own.
 static HOST_CPU: Mutex<CpuMeter> = Mutex::new(CpuMeter::new(PlatformCpu));
+// ceiling: serialize lightweight polling; revisit if parallel consumers need independent baselines.
+static HOST_SWAP: Mutex<SwapMeter> = Mutex::new(SwapMeter::new());
 
 /// Independent lightweight projection; never constructs an Engine or sampler.
 /// host.cpu is the difference since the previous call (missing on the first).
@@ -152,7 +155,9 @@ static HOST_CPU: Mutex<CpuMeter> = Mutex::new(CpuMeter::new(PlatformCpu));
 pub extern "C" fn whoate_host_json() -> *mut c_char {
     guarded(|| {
         host_json(|| {
-            let mut host = whoate_core::sample::libproc::host()?;
+            // Keep the VM read and baseline update ordered across concurrent calls.
+            let mut swap = HOST_SWAP.lock().unwrap_or_else(|e| e.into_inner());
+            let mut host = whoate_core::sample::libproc::host_with_swap(&mut swap)?;
             let mut meter = HOST_CPU.lock().unwrap_or_else(|e| e.into_inner());
             host.cpu = Some(meter.sample());
             Ok(host)

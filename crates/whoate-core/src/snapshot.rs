@@ -126,6 +126,12 @@ pub struct Host {
     /// R21 (additive): the swap files' current total; macOS grows it on demand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub swap_total_bytes: Option<u64>,
+    /// Swap-in bytes/s since the previous reading; absent without a valid difference.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub swap_in_bytes_per_s: Option<f64>,
+    /// Swap-out bytes/s since the previous reading; absent without a valid difference.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub swap_out_bytes_per_s: Option<f64>,
     pub pressure: Pressure,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kernel_zones: Option<crate::sample::system_memory::KernelZones>,

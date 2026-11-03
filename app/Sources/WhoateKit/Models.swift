@@ -82,6 +82,10 @@ public struct Host: Decodable, Sendable, Equatable {
     public var swapUsedBytes: UInt64
     /// R21 (optional): the swap files' current total; macOS grows it on demand.
     public var swapTotalBytes: UInt64?
+    /// Swap-in bytes/s since the previous reading; nil without a valid difference.
+    public var swapInBytesPerS: Double? = nil
+    /// Swap-out bytes/s since the previous reading; nil without a valid difference.
+    public var swapOutBytesPerS: Double? = nil
     public var pressure: Pressure
     public var kernelZones: KernelZones?
     public var gpuMemory: GpuMemory?
@@ -91,6 +95,7 @@ public struct Host: Decodable, Sendable, Equatable {
         case memTotalBytes = "mem_total_bytes", memUsedBytes = "mem_used_bytes"
         case compressedBytes = "compressed_bytes", wiredBytes = "wired_bytes"
         case swapUsedBytes = "swap_used_bytes", swapTotalBytes = "swap_total_bytes", pressure
+        case swapInBytesPerS = "swap_in_bytes_per_s", swapOutBytesPerS = "swap_out_bytes_per_s"
         case kernelZones = "kernel_zones", gpuMemory = "gpu_memory"
         case memoryDiagnostics = "memory_diagnostics", cpu
     }
@@ -100,6 +105,8 @@ public struct Host: Decodable, Sendable, Equatable {
 public struct HostCPU: Decodable, Sendable, Equatable {
     public var status: Freshness
     public var usagePct: Double?
+    /// All processes' kernel-mode share of total ticks, not only kernel_task.
+    public var systemPct: Double? = nil
     public var load1m: Double?
     public var logicalCores: Int?
     public var reason: String?
@@ -108,6 +115,7 @@ public struct HostCPU: Decodable, Sendable, Equatable {
     enum CodingKeys: String, CodingKey, CaseIterable {
         case status, usagePct = "usage_pct", load1m = "load_1m", logicalCores = "logical_cores", reason
         case attributedPct = "attributed_pct", unattributedPct = "unattributed_pct"
+        case systemPct = "system_pct"
     }
 }
 
@@ -429,7 +437,7 @@ public struct Insight: Decodable, Sendable, Equatable, Identifiable {
         /// Same strings as core `Restart::command`; whoate never runs them.
         public var command: String? {
             switch restart {
-            case "fseventsd": "sudo launchctl kickstart -k system/com.apple.fseventsd"
+            case "fseventsd": "sudo killall fseventsd"
             case "spotlight": "sudo launchctl kickstart -k system/com.apple.metadata.mds"
             default: nil
             }

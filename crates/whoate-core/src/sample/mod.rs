@@ -36,6 +36,7 @@ pub mod cache;
 pub mod command;
 pub mod fixture;
 pub mod host_cpu;
+pub mod host_swap;
 pub mod libproc;
 pub mod ports;
 pub mod sysctl;

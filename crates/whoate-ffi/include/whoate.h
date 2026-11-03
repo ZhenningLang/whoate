@@ -24,8 +24,15 @@ char *whoate_engine_tick(WhoateEngine *engine);
 
 /* Independent host projection: {"schema":"whoate/host-v1","taken_at", "host"}.
  * No engine, process enumeration, session reads or worker creation.
- * host.cpu {status, usage_pct, load_1m, logical_cores, reason} differs from
- * the previous whoate_host_json call; the first call is status "missing". */
+ * host.cpu {status, usage_pct, system_pct, load_1m, logical_cores, reason}
+ * differs from the previous call; optional system_pct is described below.
+ * The first call is status "missing".
+ * Optional host.swap_in_bytes_per_s / swap_out_bytes_per_s are VM page
+ * differences in bytes per second, absent on the first read, counter regression,
+ * zero page size or non-positive interval.
+ * Optional host.cpu.system_pct shares usage_pct's total-tick denominator
+ * and is present only when usage_pct is available. It includes all processes'
+ * kernel-mode time, not only kernel_task. These reads stay lightweight. */
 char *whoate_host_json(void);
 
 /* active=0 cancels/joins owned workers; 1 permits restart. Retains report/history.

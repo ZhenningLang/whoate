@@ -3,6 +3,7 @@ use super::{
     SampleError, SampleResult, Sampler,
     cache::{self, CachedProc, SlowSource, SystemCache, Worker},
     host_cpu::CpuMeter,
+    host_swap::SwapMeter,
     ports, sysctl, tmux, top,
 };
 use crate::snapshot::{Proc, SampleIssue, Snapshot};
@@ -35,6 +36,8 @@ struct NativeHost {
     page_size: u64,
     swap_used: u64,
     swap_total: u64,
+    swapins: u64,
+    swapouts: u64,
     pressure: i32,
 }
 
@@ -509,6 +512,15 @@ pub fn responsible_pid(pid: i32) -> Option<i32> {
 }
 
 pub fn host() -> SampleResult<crate::snapshot::Host> {
+    read_host(None)
+}
+
+/// The same lightweight host read, with rates since this meter's previous read.
+pub fn host_with_swap(meter: &mut SwapMeter) -> SampleResult<crate::snapshot::Host> {
+    read_host(Some(meter))
+}
+
+fn read_host(meter: Option<&mut SwapMeter>) -> SampleResult<crate::snapshot::Host> {
     let mut raw = NativeHost::default();
     let result = unsafe { capture_host(&mut raw) };
     if result != 0 {
@@ -528,6 +540,14 @@ pub fn host() -> SampleResult<crate::snapshot::Host> {
     )?;
     // R21: the swap files' current total (macOS grows them on demand).
     host.swap_total_bytes = Some(raw.swap_total);
+    if let Some(meter) = meter {
+        (host.swap_in_bytes_per_s, host.swap_out_bytes_per_s) = meter.sample(
+            raw.swapins,
+            raw.swapouts,
+            raw.page_size,
+            std::time::Instant::now(),
+        );
+    }
     Ok(host)
 }
 
@@ -550,6 +570,7 @@ pub struct MacSampler {
     worker: Worker,
     arguments: Vec<u8>,
     cpu: CpuMeter,
+    swap: SwapMeter,
 }
 impl MacSampler {
     pub fn new() -> SampleResult<Self> {
@@ -567,6 +588,7 @@ impl MacSampler {
             worker: Worker::start(path, source),
             arguments,
             cpu: CpuMeter::default(),
+            swap: SwapMeter::default(),
         })
     }
     pub fn cache_state(&self) -> cache::CacheState {
@@ -579,6 +601,7 @@ impl Sampler for MacSampler {
         self.worker.set_active(active);
         if !active {
             self.cpu.reset();
+            self.swap.reset();
         }
     }
     fn sample(&mut self) -> SampleResult<Snapshot> {
@@ -631,7 +654,7 @@ impl Sampler for MacSampler {
                 }
             }
         }
-        let mut host = host()?;
+        let mut host = host_with_swap(&mut self.swap)?;
         host.cpu = Some(self.cpu.sample());
         self.worker.memory().merge(&mut host, now);
         let cache = self.worker.state();

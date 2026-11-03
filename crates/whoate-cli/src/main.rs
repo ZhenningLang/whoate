@@ -206,6 +206,8 @@ mod scenarios {
                 wired_bytes: 2048,
                 swap_used_bytes: 0,
                 swap_total_bytes: None,
+                swap_in_bytes_per_s: None,
+                swap_out_bytes_per_s: None,
                 pressure: Pressure::Normal,
                 kernel_zones: None,
                 gpu_memory: None,
@@ -342,7 +344,7 @@ mod scenarios {
         let projected = privacy::project(&input, &snap, privacy::Policy::default());
         assert_eq!(
             projected.owners[0].verdict.action.as_deref(),
-            Some("sudo launchctl kickstart -k system/com.apple.fseventsd")
+            Some("sudo killall fseventsd")
         );
         let text = render::report(&projected, engine.catalog.all(), locale::Language::En);
         assert!(text.contains("Requires administrator privileges."));
@@ -448,6 +450,8 @@ mod scenarios {
             wired_bytes: 20,
             swap_used_bytes: 0,
             swap_total_bytes: None,
+            swap_in_bytes_per_s: None,
+            swap_out_bytes_per_s: None,
             pressure: Pressure::Normal,
         });
         let mut r = Report::from_snapshot(&snapshot);
@@ -697,6 +701,8 @@ mod scenarios {
             compressed_bytes: 300,
             swap_used_bytes: 400,
             swap_total_bytes: None,
+            swap_in_bytes_per_s: None,
+            swap_out_bytes_per_s: None,
             pressure: Pressure::Warn,
             kernel_zones: Some(KernelZones {
                 status: Freshness::Fresh,

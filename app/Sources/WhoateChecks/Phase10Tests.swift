@@ -79,11 +79,14 @@ enum Phase10Tests {
 
     static func systemServiceCardIsDisplayOnly() throws {
         let catalog = Advice.catalog
-        let id = try require(catalog.values.first { $0.system?.command != nil }?.id)
+        let id = "system.fseventsd"
+        expect(catalog[id]?.system?.command == "sudo killall fseventsd")
+        expect(catalog.values.first { $0.system?.restart == "spotlight" }?.system?.command
+            == "sudo launchctl kickstart -k system/com.apple.metadata.mds")
         let owner = try decodeValue(Owner.self, ownerJSON("system:1", mem: 1, rule: id, kind: "system"))
         let cards = Detail.cards(owner, history: [], catalog: catalog, language: .zh)
         guard case .system(let card) = try require(cards.first) else { return fail("system card") }
-        expect(card.command?.hasPrefix("sudo launchctl kickstart -k system/") == true)
+        expect(card.command == "sudo killall fseventsd")
         expect(card.permissions.contains("管理员") && card.launchd.contains("launchd") && !card.sideEffects.isEmpty)
         let actions = Detail.actions(owner)
         expect(actions.closeDisabled, "system processes: close is greyed")

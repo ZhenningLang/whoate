@@ -419,6 +419,8 @@ mod tests {
             wired_bytes: 2097152,
             swap_used_bytes: 3145728,
             swap_total_bytes: None,
+            swap_in_bytes_per_s: None,
+            swap_out_bytes_per_s: None,
             pressure: Pressure::Warn,
         });
         let mut report = Report::from_snapshot(&snap);
