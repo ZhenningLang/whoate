@@ -2,31 +2,28 @@
 //! batch. Real signals and real identity probes, on processes this test started and
 //! nothing else: every pid in a plan comes from `Spawned`. The helpers are this test
 //! binary re-run, because `/bin/sh` and `/bin/sleep` are Apple platform binaries and
-//! `kill::execute` refuses those. They exit by themselves after `HELPER_CEILING`.
+//! `kill::execute` refuses those.
+//!
+//! This file sends a signal only through `kill::execute`, to a helper held alive by its
+//! open stdin. Helpers end when that stdin closes, so ending one needs no pid, and a pid
+//! that has been reaped and reused cannot be hit from here. `HELPER_CEILING` is the
+//! backstop if a pipe stays open.
 #![cfg(target_os = "macos")]
 
-use std::io::{BufRead, BufReader};
-use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicI32, Ordering};
+use std::io::{BufRead, BufReader, Read};
+use std::process::{ChildStdin, Command, Stdio};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use whoate_core::kill::{Backend, Identity, KillPlan, KillStatus, MacBackend, PlannedPid, execute};
 
 const ROLE: &str = "WHOATE_KILL_TEST_ROLE";
 const HELPER_CEILING: Duration = Duration::from_secs(60);
-static CHILD_PID: AtomicI32 = AtomicI32::new(0);
-
-extern "C" fn end_child_then_exit(_: libc::c_int) {
-    unsafe {
-        libc::kill(CHILD_PID.load(Ordering::SeqCst), libc::SIGKILL);
-        libc::_exit(0);
-    }
-}
 
 fn helper_command() -> Command {
     let mut command = Command::new(std::env::current_exe().unwrap());
     command
         .args(["--exact", "kill_test_helper", "--ignored", "--nocapture"])
-        .stdin(Stdio::null())
+        .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
     command
@@ -59,34 +56,41 @@ fn kill_test_helper() {
             let mut child = helper_command().env(ROLE, "child").spawn().unwrap();
             let stdout = child.stdout.take().unwrap();
             read_marker(&mut BufReader::new(stdout).lines(), "READY");
-            CHILD_PID.store(child.id() as i32, Ordering::SeqCst);
             println!("CHILD_PID={}", child.id());
+            // The write end stays open for as long as this process lives, so the child
+            // exits when this process does. `wait` would close it, so it is taken first.
+            std::mem::forget(child.stdin.take());
             std::thread::spawn(move || child.wait());
-            unsafe {
-                libc::signal(libc::SIGTERM, end_child_then_exit as *const () as usize);
-            }
         }
         _ => {}
     }
     println!("READY");
-    std::thread::sleep(HELPER_CEILING);
+    std::thread::spawn(|| {
+        std::thread::sleep(HELPER_CEILING);
+        unsafe { libc::_exit(0) };
+    });
+    let _ = std::io::stdin().read(&mut [0_u8; 1]);
     unsafe { libc::_exit(0) };
 }
 
-/// A helper this test started. Its pid is only ever signalled while the start time
-/// still matches, so a reused pid cannot be hit, even when the test fails midway.
+/// A helper this test started. Dropping it closes its stdin, and it exits by itself.
+/// A parent's child has no stdin here: it exits when its parent does.
 struct Spawned {
     identity: Identity,
+    stdin: Mutex<Option<ChildStdin>>,
 }
 impl Spawned {
-    fn of(pid: i32) -> Self {
+    fn of(pid: i32, stdin: Option<ChildStdin>) -> Self {
         let identity = MacBackend
             .identity(pid)
             .unwrap()
             .expect("helper is running");
         assert_eq!(identity.pid, pid);
         assert!(identity.start_time.is_some());
-        Self { identity }
+        Self {
+            identity,
+            stdin: Mutex::new(stdin),
+        }
     }
     fn planned(&self) -> PlannedPid {
         PlannedPid {
@@ -97,28 +101,27 @@ impl Spawned {
     fn alive(&self) -> bool {
         MacBackend.identity(self.identity.pid).unwrap().as_ref() == Some(&self.identity)
     }
-}
-impl Drop for Spawned {
-    fn drop(&mut self) {
-        if self.alive() {
-            unsafe { libc::kill(self.identity.pid, libc::SIGKILL) };
-        }
+    /// Ends the helper without a signal, then waits until it is gone.
+    fn end(&self) {
+        self.stdin.lock().unwrap().take();
+        wait_until_gone(self);
     }
 }
 
-/// Starts a helper and reaps it from a thread, as launchd reaps a real session:
-/// an unreaped zombie still answers the identity probe.
+/// Starts a helper and reaps it from a thread, so it leaves no zombie behind. The reap is
+/// not what makes it gone: the identity probe answers ESRCH for a zombie as well.
 fn start(role: &str) -> (Spawned, Option<Spawned>) {
     let mut process = helper_command().env(ROLE, role).spawn().unwrap();
+    let stdin = process.stdin.take();
     let mut lines = BufReader::new(process.stdout.take().unwrap()).lines();
     let child = (role == "parent").then(|| read_marker(&mut lines, "CHILD_PID=").parse().unwrap());
     read_marker(&mut lines, "READY");
-    let spawned = Spawned::of(process.id() as i32);
+    let spawned = Spawned::of(process.id() as i32, stdin);
     std::thread::spawn(move || {
         let _keep_pipe_open = lines;
         let _ = process.wait();
     });
-    (spawned, child.map(Spawned::of))
+    (spawned, child.map(|pid| Spawned::of(pid, None)))
 }
 
 fn wait_until_gone(spawned: &Spawned) {
@@ -184,6 +187,7 @@ fn a_child_gone_before_its_turn_reports_process_missing_on_the_wire() {
     assert_eq!(report.results[0].status, KillStatus::Terminated);
     assert_eq!(report.results[1].status, KillStatus::Missing);
     assert_eq!(report.results[1].reason.as_deref(), Some("process_missing"));
+    assert_eq!(report.exit_code(), 3);
     assert_eq!(
         MacBackend.identity(child.identity.pid),
         Ok(None),
@@ -228,7 +232,9 @@ fn a_process_that_ignores_sigterm_is_never_reported_as_ended() {
     assert!(spawned.alive());
 }
 
-/// The real backend, ending its target just before one real step runs.
+/// The real backend, with its target ended just before one step runs. The probe is real.
+/// The signal is not sent: its pid has just been reaped and could already be someone
+/// else's, so the step returns what `MacBackend::signal` returns when kill(2) fails.
 struct GoneBefore<'a> {
     step: &'static str,
     target: &'a Spawned,
@@ -237,8 +243,7 @@ impl GoneBefore<'_> {
     fn end_before(&self, step: &str) {
         if step == self.step {
             assert!(self.target.alive());
-            unsafe { libc::kill(self.target.identity.pid, libc::SIGKILL) };
-            wait_until_gone(self.target);
+            self.target.end();
         }
     }
 }
@@ -253,15 +258,14 @@ impl Backend for GoneBefore<'_> {
         self.end_before("probe");
         MacBackend.platform_binary(pid)
     }
-    fn signal(&mut self, pid: i32, signal: i32) -> Result<(), &'static str> {
+    fn signal(&mut self, _: i32, _: i32) -> Result<(), &'static str> {
         self.end_before("signal");
-        MacBackend.signal(pid, signal)
+        Err("signal_failed")
     }
     fn wait(&mut self, _: Duration) {}
 }
 
 /// The same exit can land after the identity read: csops and kill then fail with ESRCH.
-/// A natural run hit the csops case once in 30 rounds.
 #[test]
 fn a_process_gone_during_a_later_step_is_process_missing_not_refused() {
     for step in ["probe", "signal"] {
@@ -289,6 +293,7 @@ fn a_process_gone_during_a_later_step_is_process_missing_not_refused() {
             Some("process_missing"),
             "{step}"
         );
+        assert_eq!(report.exit_code(), 3, "{step}");
     }
 }
 
@@ -321,5 +326,6 @@ fn a_refused_signal_on_a_running_process_stays_refused() {
     let report = execute(&plan, false, &mut SignalRefused);
     assert_eq!(report.results[0].status, KillStatus::Refused);
     assert_eq!(report.results[0].reason.as_deref(), Some("signal_failed"));
+    assert_eq!(report.exit_code(), 4);
     assert!(target.alive());
 }

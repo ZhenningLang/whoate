@@ -16,6 +16,10 @@ All notable changes to whoate are recorded here. The format follows
   `sudo killall fseventsd` and `sudo killall mds`. The old `launchctl` form is
   refused by System Integrity Protection. JSON fields are unchanged; only the
   value of `verdict.action` changes.
+- A process that exits while a close request is being checked or sent is now
+  reported as `missing process_missing` with exit code 3, not `refused` with
+  exit code 4. The close result page no longer counts a process that is already
+  gone as a failure.
 
 ### Added
 

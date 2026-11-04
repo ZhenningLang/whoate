@@ -79,7 +79,7 @@
       "id": "S6",
       "page": "mockups/main-close.html",
       "story": "作为要结束进程的人，我想要再看一眼会丢什么，以便不误关",
-      "source": "[U-BEH-7|c7dd]、[U-GATE-1|5958]",
+      "source": "[U-BEH-7|17d9]、[U-GATE-1|5958]",
       "focus": [
         "#close-card"
       ],

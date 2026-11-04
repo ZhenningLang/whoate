@@ -205,7 +205,9 @@ EOF or refusal never auto-escalates. `still_alive` is not proof of termination.
 - 1: act diagnosis (top/orphans/agents) **or a fatal runtime error**.
   With JSON, an `error` object distinguishes a fatal error from a report.
 - 2: invalid arguments.
-- 3: requested target does not exist.
+- 3: requested target does not exist. `missing process_missing` means the PID was
+  confirmed absent when its turn came; it does not prove this run's signal arrived.
+  `missing not_in_snapshot` does not prove the process exited.
 - 4: permission/safety refusal. For mixed termination outcomes, 4 takes precedence
   over 3, then 0. Read every per-PID result rather than treating 0 as all terminated.
 

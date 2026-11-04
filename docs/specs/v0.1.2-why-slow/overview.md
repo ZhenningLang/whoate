@@ -77,7 +77,7 @@ Planned at: ac69578 · 2026-11-03（分支 `fix/short-lived-cpu` 的 0.1.1 提�
 
 ## 有意行为变化
 
-[U-BEH-1|3633] JSON 新增三个可选数字，除 U-BEH-11 修正的重启命令外，命令行文本输出不变。`host.swap_in_bytes_per_s`、`host.swap_out_bytes_per_s`：两次采样间 swapins、swapouts 差值乘页大小除以间隔；首次采样、计数回退时省略。两条路径都要写：`MacSampler`（`Report.host`，诊断和命令行读这条，`crates/whoate-core/src/sample/libproc.rs:552`）和 `whoate_host_json`（隐藏时更新 `AppModel.host`）；`set_active(false)` 时 `SwapMeter` 与 `CpuMeter` 一起重置。`host.cpu.system_pct`：两次读数之间 system tick 占全部 tick 的百分比，分母与 `usage_pct` 相同，只在 `usage_pct` 有值时写。它是所有进程的内核态时间，不只是 kernel_task，界面文案写「花在系统内核」。
+[U-BEH-1|d030] JSON 新增三个可选数字，除 U-BEH-11 修正的重启命令和下面的关闭例外，命令行文本输出不变。例外：关闭时探测或发送失败，再查确认进程已消失，命令行从 `refused` 改报 `missing process_missing`，退出码从 4 变 3（`crates/whoate-core/src/kill.rs:288`）；JSON 的 status、reason 同样变化，字段不变。`host.swap_in_bytes_per_s`、`host.swap_out_bytes_per_s`：两次采样间 swapins、swapouts 差值乘页大小除以间隔；首次采样、计数回退时省略。两条路径都要写：`MacSampler`（`Report.host`，诊断和命令行读这条，`crates/whoate-core/src/sample/libproc.rs:552`）和 `whoate_host_json`（隐藏时更新 `AppModel.host`）；`set_active(false)` 时 `SwapMeter` 与 `CpuMeter` 一起重置。`host.cpu.system_pct`：两次读数之间 system tick 占全部 tick 的百分比，分母与 `usage_pct` 相同，只在 `usage_pct` 有值时写。它是所有进程的内核态时间，不只是 kernel_task，界面文案写「花在系统内核」。
 
 [U-BEH-2|d78d] 主窗口左栏最上面新增「为什么卡」，不属于「归属 · 占用」分组，不显示内存合计。判断不是「现在不卡」时带橙点，主窗口从菜单或面板打开（`open(nil)`）时默认落在这页；判断是「现在不卡」时不带橙点，默认仍是「全部」。默认落点只在第一份有效判断到达、且用户尚未手动选择时切换一次；抬起已有窗口不改选中。点某一行打开主窗口（`open(id)`）时落在那一行，不受影响。这页不分三栏，右边整页显示；工具栏照旧。
 
@@ -269,7 +269,7 @@ Premise collapse：If 平时也频繁来回换页（U-SPK-3 分不开），「�
 
 [U-ACC-6|3715] 完整检查：`cargo fmt --all -- --check`、`cargo test --workspace --locked`、`cargo clippy --workspace --all-targets --all-features --locked -- -D warnings`、`cargo build -p whoate-ffi --locked`、`swift build --package-path app` 与 WhoateChecks 全绿（`.github/workflows/ci.yml:46`；CI 不跑 WhoateChecks，本地必须跑）；冻结文件 `git diff --exit-code ac69578 -- tests/fixtures crates/whoate-core/src/lib.rs Cargo.toml Cargo.lock crates/whoate-core/src/verdict` 无输出。
 
-[U-ACC-7|e940] 人工（owner 同意后，先退出 `/Applications/whoate.app`）：debug 构建，同时设 `WHOATE_FFI_PROFILE=debug`、`WHOATE_UI_AUTOMATION=main-window,panel-window`、`WHOATE_UI_FIXTURE=<演示数据路径>`（release 包不能回放）。只设 `WHOATE_UI_FIXTURE` 不生效（`app/Sources/WhoateKit/Environment.swift:138`）：界面是本机真实数据，点关闭会给真实进程发信号。三个都设后，演示数据下看 ①②③ 三种页面、面板诊断块、详情四段、批量确认卡（替身，不发信号），深浅色都看；左栏切换不丢状态（U-SPK-7）；试一次 `sudo killall mds`，确认 Spotlight 能自动拉起（U-BEH-11）；关主窗口后台 CPU < 1%（`tests/gui/cpu_sample.py`，U-CTR-4）。
+[U-ACC-7|a153] 人工（owner 同意后，先退出 `/Applications/whoate.app`）：先用 `WHOATE_FFI_PROFILE=debug` 构建，这是构建时变量（`app/Package.swift:8`），启动时设不起作用；启动 debug 构建时同时设 `WHOATE_UI_AUTOMATION=main-window,panel-window`、`WHOATE_UI_FIXTURE=<演示数据路径>`（release 包不能回放）。只设 `WHOATE_UI_FIXTURE` 不生效（`app/Sources/WhoateKit/Environment.swift:138`）：界面是本机真实数据，点关闭会给真实进程发信号。三个都到位后，演示数据下看 ①②③ 三种页面、面板诊断块、详情四段、批量确认卡（替身，不发信号），深浅色都看；左栏切换不丢状态（U-SPK-7）；试一次 `sudo killall mds`，确认 Spotlight 能自动拉起（U-BEH-11）；关主窗口后台 CPU < 1%（`tests/gui/cpu_sample.py`，U-CTR-4）：这一步用 `dist/whoate.app`，它读真实数据、发真实信号，只测后台 CPU，不点任何关闭。
 
 [U-ACC-8|ab99] 文档：`app/DESIGN.md` 第 144、150、255 行修订并新增 R26–R28；`README.md` 中英界面说明（`README.md:77`、`README.md:188`）；`skills/whoate/SKILL.md` 写明三个新字段（`crates/whoate-cli/tests/phase04_guide.rs:13` 保持绿）；`CHANGELOG.md` 有本期条目。
 

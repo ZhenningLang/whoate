@@ -1473,6 +1473,9 @@ enum WhySlowUITests {
                 (["label": "main:10.1", "origin": ["tmux_pane": "%6", "pane_alive": true]], "tmux_pane", "main:10.1"),
                 (["label": "7-74", "agent": agent], "agent_session", "Refactor the parser"),
                 (["label": "wrangler"], "orphan", "wrangler"),
+                // Only a pane is called a pane: this name merely ends like a pane number.
+                (["label": "7-74", "agent": agent.merging(["title": "build:%50"]) { $1 }], "agent_session", "build:%50"),
+                (["label": "worker:%50"], "orphan", "worker:%50"),
             ]
             for (overrides, kind, name) in cases {
                 let report = try Why.report([ownerJSON("o", mem: gib, level: "act", kind: kind, overrides: overrides)], host: Why.host(pressure: "critical"))

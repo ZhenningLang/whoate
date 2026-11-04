@@ -283,7 +283,7 @@ pub fn platform_binary(pid: i32) -> Result<bool, &'static str> {
     }
     Ok(flags & 0x04000000 != 0)
 }
-/// A step can fail only because the target exited after the identity read. A fresh
+/// A step can fail because the target exited after the identity read. A fresh
 /// "no such pid" proves that; any other answer keeps the step's own failure.
 fn failed_step(
     pid: i32,

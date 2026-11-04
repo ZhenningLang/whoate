@@ -123,9 +123,11 @@ public enum RowNames {
 
     /// An owner's name in a sentence (U-BEH-14): its title, never a pane number. A redacted
     /// replay labels a pane "session:%6" (fixture.rs), which says nothing more than the number,
-    /// so such a pane is called what it is. A live pane's "main:10.1" is kept.
+    /// so such a pane is called what it is. A live pane's "main:10.1" is kept, and so is any
+    /// other owner's name that merely ends like a pane number.
     public static func spokenName(_ owner: Owner, _ language: Language) -> String {
         let name = title(owner, language)
+        guard owner.kind == .tmuxPane else { return name }
         let last = name.split(separator: ":").last.map(String.init) ?? name
         return TmuxJump.validPane(last) == nil ? name : L10n.text(.kindPane, language)
     }
