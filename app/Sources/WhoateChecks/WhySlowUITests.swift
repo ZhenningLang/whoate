@@ -296,7 +296,7 @@ enum WhySlowUITests {
                                    owner("system:w", mem: 9 * gib, kind: "system"), owner("pane:%1", mem: 3 * gib, kind: "tmux_pane")])
         let m = try require(WhyPage.memoryMeter(over, rows: rows(over), language: .zh))
         expect(m.head.contains("36.0G") && m.head.contains("占用"), m.head)
-        expect(m.trailing == "这台机器物理内存 24.0G", "\(String(describing: m.trailing))")
+        expect(m.trailing == "物理内存 24.0G", "\(String(describing: m.trailing))")
         expect(m.limitFraction == Double(24) / 36)
         expect(m.overNote?.contains("12.0G") == true && m.overNote?.contains("24.0G") == true)
         expect(m.segments.map(\.label) == ["应用", "系统", "AI & Agent", "其他"], "by size, other last: \(m.segments.map(\.label))")
@@ -325,8 +325,8 @@ enum WhySlowUITests {
         let diagnosis = Diagnosis.make(cpu, language: .zh)
         expect(diagnosis.state == .cpuBusy)
         let c = try require(WhyPage.cpuMeter(cpu, rows: rows(cpu), diagnosis: diagnosis, language: .zh))
-        expect(c.head == "CPU：整机 10 核，忙了 9.6 核", c.head)
-        expect(c.trailing == "其中 1.2 核花在系统内核", "\(String(describing: c.trailing))")
+        expect(c.head == "CPU：共 10 核，使用 9.6 核", c.head)
+        expect(c.trailing == "其中系统内核 1.2 核", "\(String(describing: c.trailing))")
         expect(c.segments.map(\.label) == ["这个会话", "其他 AI & Agent", "应用", "系统", "其他", "未归属"], "\(c.segments.map(\.label))")
         expect(c.segments[0].value == "6.2 核" && c.segments[0].focused, "first is the first suggestion's owner")
         expect(c.segments[1].label == "其他 AI & Agent", c.segments[1].label)
@@ -389,9 +389,9 @@ enum WhySlowUITests {
             expect(WhyPage.heading(count: count, state: .cpuBusy, language: .en)?.title == en[count])
         }
         expect(WhyPage.heading(count: 0, state: .memoryShort, language: .zh) == nil)
-        expect(WhyPage.heading(count: 3, state: .memoryShort, language: .zh)?.note?.contains("上限，实际常常少一些") == true)
-        expect(WhyPage.heading(count: 3, state: .memoryShort, language: .en)?.note?.contains("upper limits; actual savings are often lower") == true)
-        expect(WhyPage.heading(count: 1, state: .cpuBusy, language: .zh)?.note == "按能省下的 CPU 排")
+        expect(WhyPage.heading(count: 3, state: .memoryShort, language: .zh)?.note?.contains("数字是上限，实际通常更少") == true)
+        expect(WhyPage.heading(count: 3, state: .memoryShort, language: .en)?.note?.contains("upper limits; actual savings are usually lower") == true)
+        expect(WhyPage.heading(count: 1, state: .cpuBusy, language: .zh)?.note == "按 CPU 占用排序")
         let buttons: [(Suggestion.Kind, String, String)] = [
             (.restart(command: "x"), "看命令", "Show command"), (.browserTabs, "看明细", "Show breakdown"),
             (.idleSessions, "逐个看", "Review each"), (.closeOwner, "关闭", "Close"),
@@ -409,13 +409,13 @@ enum WhySlowUITests {
         expect(WhyPage.eyebrow(badTime, interval: 2, language: .zh) == "为什么卡")
 
         let page = try R3.source("WhySlowView.swift")
-        expect(page.contains(".font(.title)"), "the conclusion uses the title style")
+        expect(page.contains(".font(.largeTitle.weight(.bold))"), "the conclusion uses the large title style")
         expect(page.contains("model.profile.visible"), "the eyebrow follows the refresh setting")
         for field in ["diagnosis.headline", "diagnosis.explanation", "diagnosis.suggestions", "diagnosis.tail", "diagnosis.notes",
                       "s.title", "s.cost", "s.amount", "WhyPage.meters(", "WhyPage.heading(", "WhyPage.buttonTitle("] {
             expect(page.contains(field), "\(field) reaches the page")
         }
-        expect(page.contains("if let secondary = s.secondary"), "secondary is optional")
+        expect(page.contains("if let note = look.amountNote"), "the line under the number is optional")
         expect(!page.contains("s.secondary!"))
         expect(page.contains("L10n.text(.whyStillSlow, language)"))
         expect(page.contains("model.engineFailed && model.report == nil") && page.contains(".engineFailed") && page.contains(".engineRetrying"))
@@ -546,7 +546,7 @@ enum WhySlowUITests {
         let d = Diagnosis.make(memory, language: .zh)
         let sentence = try require(WhyPage.panelSentence(d, report: memory, rows: rows(memory), language: .zh))
         expect(sentence.contains("51.7G") && sentence.contains("24.0G"), sentence)
-        expect(sentence.contains("CPU 也被拖满（9.2 / 10 核）"), sentence)
+        expect(sentence.contains("CPU 也已满（9.2 / 10 核）"), sentence)
         expect(WhyPage.panelCaption(d, language: .zh)?.hasPrefix("先做这三件，占用最多减少 12.5G") == true, "\(String(describing: WhyPage.panelCaption(d, language: .zh)))")
         let en = Diagnosis.make(try scenario("memory", .en), language: .en)
         let enSentence = try require(WhyPage.panelSentence(en, report: try scenario("memory", .en), rows: rows(try scenario("memory", .en), .en), language: .en))
@@ -562,7 +562,7 @@ enum WhySlowUITests {
         expect(WhyPage.panelCaption(incomplete, language: .zh)?.contains("≥ ") == true, "unreadable savings are a lower bound")
         var noCores = memory
         noCores.host?.cpu?.logicalCores = nil
-        expect(WhyPage.panelSentence(d, report: noCores, rows: rows(memory), language: .zh)?.contains("拖满") == false)
+        expect(WhyPage.panelSentence(d, report: noCores, rows: rows(memory), language: .zh)?.contains("也已满") == false)
         expect(WhyPage.panelSentence(d, report: nil, rows: [], language: .zh) == nil)
 
         let panel = try R3.source("PanelView.swift")
@@ -715,14 +715,14 @@ enum WhySlowUITests {
         let survivor = try require(first.sessions.first { $0.failures.contains { $0.status == .stillAlive } })
         let refusedSession = try require(first.sessions.first { $0.failures.contains { $0.status == .refused } })
         expect(survivor.ownerID != refusedSession.ownerID, "\(first.sessions)")
-        expect(first.summary(.zh) == "成功 3 个会话，失败 2 个会话", first.summary(.zh))
+        expect(first.summary(.zh) == "成功 3 个，失败 2 个", first.summary(.zh))
         await partial.confirmBatchClose(force: true)
         guard case .result(let forced) = partial.batchClose else { return fail("\(partial.batchClose)") }
         expect(calls.all.count == 2 && calls.all[1].1 && calls.all[1].0 == first.outcome.stillAlive)
         expect(forced.forceAttempted && forced.outcome.stillAlive.isEmpty, "the survivor is gone; no second force")
         expect(forced.sessions.first { $0.ownerID == survivor.ownerID }?.succeeded == true, "the forced session became a success")
         expect(forced.sessions.first { $0.ownerID == refusedSession.ownerID }?.succeeded == false, "the refused one stays a failure")
-        expect(forced.summary(.zh) == "成功 4 个会话，失败 1 个会话", forced.summary(.zh))
+        expect(forced.summary(.zh) == "成功 4 个，失败 1 个", forced.summary(.zh))
         let (other, _) = try await run("anything else")
         defer { other.stop() }
         guard case .result(let refused) = other.batchClose else { return fail("\(other.batchClose)") }
@@ -851,7 +851,7 @@ enum WhySlowUITests {
     // MARK: QA14 static rules
 
     static func qa14_viewsUseBuiltInStyles() throws {
-        for file in ["WhySlowView.swift", "PanelView.swift", "CloseFlowView.swift", "MainWindowView.swift"] {
+        for file in ["WhySlowView.swift", "PanelView.swift", "CloseFlowView.swift", "MainWindowView.swift", "Style.swift", "DetailView.swift"] {
             let text = try code(file)
             for banned in [".font(.system(size:", "hex(0x", "NSColor(srgbRed", "Color(red:"] {
                 expect(!text.contains(banned), "\(file): \(banned)")
@@ -870,6 +870,253 @@ enum WhySlowUITests {
         try process.run()
         process.waitUntilExit()
         expect(process.terminationStatus == 0, "a frozen file differs from ac69578")
+    }
+
+    // MARK: Phase 06, direction A
+
+    /// U-BEH-13, U-ACC-9: every key of the approved copy, both languages, character for character.
+    static func styleA_copyMatchesJSON() throws {
+        let data = try repoFile("docs/specs/v0.1.2-why-slow/style-samples/copy.json")
+        let copy = try require(try JSONSerialization.jsonObject(with: data) as? [String: [String: String]])
+        expect(copy.count == 121, "\(copy.count) keys")
+        for (name, texts) in copy {
+            guard let key = L10nKey(rawValue: name), let entry = L10n.table[key] else { fail("\(name) is not in L10n"); continue }
+            expect(entry.zh == texts["zh"], "\(name) zh: \(entry.zh)")
+            expect(entry.en == texts["en"], "\(name) en: \(entry.en)")
+        }
+        expect(L10n.text(.whyTagRecoverable, .zh) == "可恢复" && L10n.text(.whyTagRecoverable, .en) == "Resumable", "the one new word")
+    }
+
+    static func styleA_exactNewCopy() throws {
+        let zh = try scenario("memory")
+        let d = Diagnosis.make(zh, language: .zh)
+        expect(d.headline == "内存不够（含物理内存和磁盘 SWAP 区）", d.headline)
+        expect(d.tail == "全部做完，占用最多减少 12.5G，剩 39.2G，仍超出物理内存 15.2G。", "\(String(describing: d.tail))")
+        let sentence = WhyPage.panelSentence(d, report: zh, rows: rows(zh), language: .zh)
+        expect(sentence == "程序共需 51.7G（占用），物理内存 24.0G。CPU 也已满（9.2 / 10 核）。", "\(String(describing: sentence))")
+        let en = try scenario("memory", .en)
+        let e = Diagnosis.make(en, language: .en)
+        expect(e.headline == "Not enough memory (physical memory and disk swap)", e.headline)
+        expect(e.tail == "After all of these, footprint falls by up to 12.5G to 39.2G, still 15.2G above physical memory.", "\(String(describing: e.tail))")
+        let enSentence = WhyPage.panelSentence(e, report: en, rows: rows(en, .en), language: .en)
+        expect(enSentence == "Programs need 51.7G (footprint); physical memory is 24.0G. CPU is also full (9.2 of 10 cores).", "\(String(describing: enSentence))")
+    }
+
+    static func styleA_meterCategories() throws {
+        let over = try Why.report([owner("app:a", mem: 18 * gib, kind: "app"), owner("s", mem: 6 * gib, kind: "agent_session"),
+                                   owner("system:w", mem: 9 * gib, kind: "system"), owner("pane:%1", mem: 3 * gib, kind: "tmux_pane")])
+        let memory = try require(WhyPage.memoryMeter(over, rows: rows(over), language: .zh))
+        expect(memory.segments.map(\.category) == [.apps, .system, .agents, nil], "\(memory.segments)")
+        expect(memory.segments.map(\.label) == ["应用", "系统", "AI & Agent", "其他"], "the order and words stay")
+        expect(memory.segments.map(\.value) == ["18.0G", "9.0G", "6.0G", "3.0G"], "\(memory.segments.map(\.value))")
+        expect(memory.limitFraction == Double(24) / 36, "the limit stays on the meter")
+
+        let cpu = try Why.report([owner("app:a", mem: gib, cpu: 90, kind: "app"), owner("s", mem: gib, cpu: 620, kind: "agent_session"),
+                                  owner("t", mem: gib, cpu: 140, kind: "agent_session"), owner("system:w", mem: gib, cpu: 30, kind: "system"),
+                                  owner("orphan:x", mem: gib, cpu: 20, kind: "orphan")],
+                                 host: Why.host(system: 12, usage: 96))
+        let busy = try require(WhyPage.cpuMeter(cpu, rows: rows(cpu), diagnosis: Diagnosis.make(cpu, language: .zh), language: .zh))
+        expect(busy.segments.map(\.label) == ["这个会话", "其他 AI & Agent", "应用", "系统", "其他", "未归属"], "\(busy.segments.map(\.label))")
+        expect(busy.segments.map(\.category) == [.agents, .agents, .apps, .system, nil, nil], "\(busy.segments.map(\.category))")
+        expect(busy.segments[0].focused && !busy.segments[1].focused)
+        // The focused segment takes its own kind, whatever it is.
+        let app = try Why.report([owner("app:busy", mem: gib, cpu: 620, kind: "app")], host: Why.host(usage: 96))
+        let named = try require(WhyPage.cpuMeter(app, rows: rows(app), diagnosis: Diagnosis.make(app, language: .zh), language: .zh))
+        expect(named.segments.first?.category == .apps && named.segments.first?.focused == true, "\(named.segments)")
+        // Lower bounds and dashes are still there (U-CTR-5), with their colours.
+        let partial = try Why.report([owner("app:a", mem: 6 * gib, kind: "app", unknown: 2), owner("system:z", mem: 0, kind: "system", unknown: 1)])
+        let p = try require(WhyPage.memoryMeter(partial, rows: rows(partial), language: .zh))
+        expect(p.segments.first { $0.category == .apps }?.value == "≥ 6.0G", "\(p.segments)")
+        expect(p.segments.first { $0.category == .system }?.value == "—", "\(p.segments)")
+    }
+
+    static func styleA_suggestionLook() throws {
+        for language in [Language.zh, .en] {
+            let note = L10n.text(.memFootprint, language), resumable = L10n.text(.whyTagRecoverable, language)
+            let report = try scenario("memory", language)
+            let list = rows(report, language)
+            let d = Diagnosis.make(report, language: language)
+            func look(_ s: Suggestion, _ from: Report? = nil) -> WhySuggestionLook {
+                WhyPage.look(s, report: from ?? report, rows: list, language: language)
+            }
+            let restart = try require(d.suggestions.first { if case .restart = $0.kind { true } else { false } })
+            let release = try require(restart.secondary)
+            expect(look(restart) == WhySuggestionLook(category: .system, name: "fseventsd", tags: [.release(release)], amountNote: note), "\(look(restart))")
+            var quiet = restart; quiet.secondary = nil
+            expect(look(quiet).tags.isEmpty, "no CPU figure, no tag")
+            let tabs = try require(d.suggestions.first { $0.kind == .browserTabs })
+            expect(look(tabs) == WhySuggestionLook(category: .apps, name: "Brave + Chrome", tags: [], amountNote: note), "\(look(tabs))")
+            let idle = try require(d.suggestions.first { $0.kind == .idleSessions })
+            expect(look(idle) == WhySuggestionLook(category: .agents, name: idle.secondary, tags: [.recoverable(resumable)], amountNote: note), "\(look(idle))")
+
+            let orphan = try Why.report([ownerJSON("orphan:x", mem: gib, level: "act", kind: "orphan", overrides: ["label": "wrangler"])], host: Why.host(pressure: "critical"))
+            let close = try require(Diagnosis.make(orphan, language: language).suggestions.first { $0.kind == .closeOwner })
+            let closeLook = WhyPage.look(close, report: orphan, rows: rows(orphan, language), language: language)
+            expect(closeLook == WhySuggestionLook(category: .orphans, name: "wrangler", tags: [], amountNote: note), "\(closeLook)")
+
+            let cpu = try Why.report([Why.cpuOwner(overrides: ["label": "busy session"])], host: Why.host(usage: 96))
+            let inspect = try require(Diagnosis.make(cpu, language: language).suggestions.first)
+            let inspectLook = WhyPage.look(inspect, report: cpu, rows: rows(cpu, language), language: language)
+            expect(inspect.secondary != nil && inspectLook == WhySuggestionLook(category: .agents, name: "busy session", tags: [], amountNote: inspect.secondary), "\(inspectLook)")
+
+            // The tag is the card's promise: every session recoverable, or none says so (U-SPK-6).
+            func sessions(_ owners: [[String: Any]], extraID: String? = nil) throws -> (Suggestion, Report) {
+                let from = try Why.report(owners)
+                var s = idle
+                s.ownerIDs = from.owners.map(\.id) + (extraID.map { [$0] } ?? [])
+                return (s, from)
+            }
+            func agent(_ id: String, tool: String = "claude", session: String? = "x") -> [String: Any] {
+                var json = Why.session(id)
+                var fields = json["agent"] as! [String: Any]
+                fields["tool"] = tool
+                fields["session_id"] = session
+                json["agent"] = fields
+                return json
+            }
+            for tool in ["claude", "kilo", "opencode"] {
+                let (s, from) = try sessions([agent("a", tool: tool), agent("b", tool: tool)])
+                expect(WhyPage.look(s, report: from, rows: [], language: language).tags == [.recoverable(resumable)], tool)
+            }
+            let never: [(String, (Suggestion, Report))] = [
+                ("one codex", try sessions([agent("a"), agent("b", tool: "codex")])),
+                ("one without an id", try sessions([agent("a"), agent("b", session: nil)])),
+                ("blank ids", try sessions([agent("a", session: " "), agent("b", session: "\n")])),
+                ("one gone from the report", try sessions([agent("a")], extraID: "gone")),
+            ]
+            for (why, (s, from)) in never {
+                expect(WhyPage.look(s, report: from, rows: [], language: language).tags.isEmpty, why)
+            }
+            let noReport = WhyPage.look(idle, report: nil, rows: [], language: language)
+            expect(noReport.tags.isEmpty && noReport.name == nil, "no report: \(noReport)")
+            expect(WhyPage.look(restart, report: nil, rows: [], language: language).name == nil, "no pill without a report")
+        }
+    }
+
+    static func styleA_styleFile() throws {
+        let style = try code("Style.swift")
+        let tint = try R3.slice(style, from: "static func tint", to: "static let cardRadius")
+        for line in ["case .system: .purple", "case .apps: .blue", "case .agents, .tmux: .teal", "case .orphans: .orange", "default: .secondary"] {
+            expect(tint.contains(line), line)
+        }
+        let rank = try R3.slice(style, from: "struct RankCircle", to: "struct SmallTag")
+        for line in ["case 1: AnyShapeStyle(.white)", "case 2: AnyShapeStyle(.orange)", "default: AnyShapeStyle(.secondary)",
+                     "case 1: AnyShapeStyle(.red)", "case 2: AnyShapeStyle(Color.orange.opacity(0.15))", "default: AnyShapeStyle(.quaternary)"] {
+            expect(rank.contains(line), line)
+        }
+        expect(rank.contains("Circle()"))
+        expect(style.contains("static let cardRadius: CGFloat = 12") && style.contains("Color(nsColor: .controlBackgroundColor)"))
+        let card = try R3.slice(style, from: "func styleCard", to: "func stylePrimaryButton")
+        expect(card.contains("Style.cardBackground") && card.contains("Style.cardRadius") && card.contains(".stroke(.separator)"))
+        let pill = try R3.slice(style, from: "struct CategoryPill", to: "struct RowName")
+        expect(pill.contains(".background(tint)") && pill.contains(".background(tint.opacity(0.15))"), "solid, then 15% of it")
+        expect(pill.contains(".foregroundStyle(.white)") && pill.contains(".lineLimit(1).truncationMode(.middle)"))
+        let name = try R3.slice(style, from: "struct RowName", to: "struct RankCircle")
+        expect(name.contains("if let category") && name.contains("Text(title).font(.headline).lineLimit(1).truncationMode(.middle)"), "a process group keeps plain text")
+        let tag = try R3.slice(style, from: "struct SmallTag", to: "struct StyleBox")
+        expect(tag.contains("(text, .orange)") && tag.contains("(text, .green)") && tag.contains(".background(tint.opacity(0.15)"))
+        expect(style.contains("buttonStyle(.borderedProminent).tint(.blue)"))
+        for file in ["WhySlowView.swift", "MainWindowView.swift", "DetailView.swift", "PanelView.swift", "CloseFlowView.swift"] {
+            let text = try code(file)
+            for banned in [".purple", ".teal", ".blue", "controlBackgroundColor"] { expect(!text.contains(banned), "\(file): \(banned)") }
+        }
+    }
+
+    static func styleA_pageWiring() throws {
+        let page = try code("WhySlowView.swift")
+        expect(page.contains("Text(headline).font(.largeTitle.weight(.bold))"), "the conclusion")
+        expect(page.contains("Text(s.title).font(.title2.weight(.semibold))"), "a suggestion's title")
+        expect(page.contains("Text(s.amount).font(.title.weight(.semibold)).monospacedDigit()"), "its number")
+        expect(page.contains("Style.pageBackground"))
+        let card = try R3.slice(page, from: "private func suggestion(", to: "private func expands(")
+        for element in ["RankCircle(number: number, size: 40", "CategoryPill(category: category, name: name", "SmallTag(tag: tag)", ".styleCard()",
+                        "WhyPage.look(s, report: model.report, rows: rows, language: language)", "if let category = look.category, let name = look.name"] {
+            expect(card.contains(element), element)
+        }
+        expect(card.contains("model.toggleSuggestion(s.id)") && card.contains("model.whyJumpNotice"), "the row's click and message stay")
+        let meters = try R3.slice(page, from: "let meters = WhyPage.meters(", to: "if let heading = WhyPage.heading(")
+        expect(meters.contains("WhyMeterView(meter: meter)") && meters.contains(".styleCard()"), "both bars in one card")
+        let actions = try R3.slice(page, from: "@ViewBuilder private func action", to: "@ViewBuilder private func expansion")
+        expect(actions.components(separatedBy: ".stylePrimaryButton()").count - 1 == 3, "every non-destructive button")
+        let close = try R3.slice(actions, from: "case .closeOwner:", to: "case .cpu(let pane?):")
+        expect(close.contains("role: .destructive") && close.contains(".buttonStyle(.borderedProminent).tint(.red)") && !close.contains(".foregroundStyle(.red)"), "red and filled, the title readable")
+        expect(!actions.contains(".keyboardShortcut"), "no default button")
+
+        let meter = try R3.slice(page, from: "struct WhyMeterView", to: "struct WhyBar")
+        expect(meter.contains("WhyBar(meter: meter, height: 26, showsLabels: true)"))
+        let bar = try R3.slice(page, from: "struct WhyBar", to: "struct WhyHatch")
+        expect(bar.contains("if let limit = meter.limitFraction"), "the band only past physical memory")
+        expect(bar.contains("meter.limitFraction == nil ? 0 : (height / 4)"), "a quarter of the bar")
+        expect(bar.contains(".padding(.bottom, hatchHeight)"), "the words stay above the band")
+        expect(bar.contains("Style.tint(segment.category)") && bar.contains(".quaternary"), "a kind's colour, or neutral")
+        expect(bar.contains("Color.red.frame(width: 2)") && bar.contains(".help(segment.text)"))
+        expect(!bar.contains("Color.yellow") && !bar.contains("ranks"), "the old overlay and grays are gone")
+        let hatch = try R3.slice(page, from: "struct WhyHatch", to: "\n}\n")
+        expect(hatch.contains("Path {") && hatch.contains(".stroke(Color.primary"), "stripes, no fixed colour")
+    }
+
+    static func styleA_listAndPanelWiring() throws {
+        let main = try code("MainWindowView.swift")
+        let row = try R3.slice(main, from: "struct MainRowView", to: "@MainActor func automationMainWindow")
+        expect(row.contains("RowName(category: MainWindowModel.category(of: row), title: row.title, language: language)"))
+        for kept in ["ValueText(row: row, sort: sort", "MemoryWording.parts(row)", "Pill(row: row)", "Sparkline(", "row.subtitle"] {
+            expect(row.contains(kept), kept)
+        }
+        let panel = try code("PanelView.swift")
+        let panelRow = try R3.slice(panel, from: "struct PanelRowView", to: "struct AdvicePill")
+        expect(panelRow.contains("RowName(category: MainWindowModel.category(of: row), title: row.title, language: language)"))
+        for kept in ["row.subtitle", "Sparkline(", "ValueText(row: row, sort: sort", "AdvicePill(", "onTapGesture(count: 2"] { expect(panelRow.contains(kept), kept) }
+        let block = try R3.slice(panel, from: "private var diagnosisBlock", to: "@ViewBuilder private var content")
+        expect(block.contains("RankCircle(number: index + 1, size: 24"), "the block has rank circles")
+        expect(block.contains("WhyBar(meter: meter, height: 10, showsLabels: false)"))
+        expect(block.components(separatedBy: "Button").count - 1 == 1, "still one action per row")
+        let open = try require(block.range(of: "openMain(nil)")), focus = try require(block.range(of: "model.focusSuggestion(s.id)"))
+        expect(open.lowerBound < focus.lowerBound, "open first")
+        // A process group has no kind, so its row keeps plain text.
+        let group = try Why.report(swarms: [swarmJSON("python", mem: 1 << 30, count: 4)])
+        let groups = rows(group).filter { $0.source == .swarm }
+        expect(!groups.isEmpty, "the check saw a process group")
+        for row in groups { expect(MainWindowModel.category(of: row) == nil, row.id) }
+    }
+
+    static func styleA_detailWiring() throws {
+        let detail = try R3.source("DetailView.swift")
+        expect(!detail.contains("GroupBox"), "no system group boxes left, comments included")
+        expect(detail.components(separatedBy: "L10n.text(.memCardSuffix, language)").count - 1 == 5)
+        expect(detail.contains("StyleBox(title, content: content)"), "every card goes through one box")
+        let fixed = try R3.slice(detail, from: "struct FixedCopyView", to: "struct AdviceItems")
+        let section = try R3.slice(fixed, from: "ForEach(Array(copy.sections.enumerated())", to: "DisclosureGroup(")
+        expect(section.contains(".styleCard(padding: 12)"), "a card for each part")
+        expect(section.contains(".font(.subheadline).foregroundStyle(.secondary)"), "with a quiet title")
+        expect(section.contains("Text(command)") && section.contains(".textSelection(.enabled)") && section.contains(".styleCommand()"))
+        expect(!fixed.contains("Button"), "the command is text, nothing runs it")
+        expect(fixed.contains("DisclosureGroup(copy.evidenceTitle)") && !fixed.contains("isExpanded"), "the evidence stays folded and outside the cards")
+        let header = try R3.slice(detail, from: "struct DetailHeaderView", to: "extension DetailHeaderView")
+        expect(header.contains("CategoryPill(category: category, name: header.kindLine, language: language)"))
+        expect(header.contains("Text(header.kindLine).font(.callout)"), "no kind: the old line")
+        expect(detail.contains(".background(Style.pageBackground)"))
+        let style = try R3.source("Style.swift")
+        let box = try R3.slice(style, from: "struct StyleBox", to: "extension View")
+        expect(box.contains(".styleCard(") && box.contains("Text(title).font(.headline)"))
+    }
+
+    static func styleA_closeCardWiring() throws {
+        let flow = try code("CloseFlowView.swift"), main = try code("MainWindowView.swift")
+        let confirm = try R3.slice(flow, from: "private func batchConfirm", to: "/// One of the two gray blocks")
+        let blocks = try R3.slice(confirm, from: "HStack(alignment: .top, spacing: 8)", to: "if let recovery = c.recovery")
+        expect(blocks.contains("numberBlock(Text(c.footprint)") && blocks.contains("numberBlock(Text(c.estimate)"), "side by side, both from the confirmation")
+        let block = try R3.slice(flow, from: "private func numberBlock", to: "private func sessionList")
+        expect(block.contains(".frame(maxWidth: .infinity") && block.contains(".background(.quaternary"), "equal width, gray")
+        expect(block.contains(".fixedSize(horizontal: false, vertical: true)"), "the words wrap")
+        let box = try R3.slice(flow, from: "private func listBox", to: "private func buttons")
+        expect(box.contains("Divider()") && !box.contains(".quinary"), "a line, no box")
+        expect(box.contains("count > Self.visibleRows"), "it still scrolls")
+        let panel = try R3.slice(flow, from: "struct CloseFlowView", to: "struct CloseDim")
+        expect(panel.contains(".styleCard(padding: 0)") && !panel.contains(".regularMaterial") && panel.contains(".shadow("), "the shared card, keeping its shadow")
+        expect(panel.contains("CloseDim()"), "the 40% veil stays")
+        expect(main.contains("CloseCard(model: model).frame(width: 440)"))
+        expect(flow.components(separatedBy: ".keyboardShortcut(.cancelAction)").count - 1 == 3)
+        expect(!flow.contains(".defaultAction") && !flow.contains(".keyboardShortcut(.return"))
     }
 
     static func qa13_singleLayoutSwitch() throws {

@@ -25,27 +25,38 @@ struct WhySlowView: View {
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .background(Style.pageBackground)
     }
 
     @ViewBuilder private func conclusion(_ headline: String, _ detail: String) -> some View {
-        Text(headline).font(.title)
-        Text(detail).font(.body).fixedSize(horizontal: false, vertical: true)
+        Text(headline).font(.largeTitle.weight(.bold)).fixedSize(horizontal: false, vertical: true)
+        Text(detail).font(.body).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder private func page(_ diagnosis: Diagnosis) -> some View {
         conclusion(diagnosis.headline, diagnosis.explanation)
         let rows = model.rows(limit: .max)
-        ForEach(Array(WhyPage.meters(model.report, rows: rows, diagnosis: diagnosis, language: language).enumerated()), id: \.offset) { _, meter in
-            WhyMeterView(meter: meter)
+        let meters = WhyPage.meters(model.report, rows: rows, diagnosis: diagnosis, language: language)
+        if !meters.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(Array(meters.enumerated()), id: \.offset) { _, meter in
+                    WhyMeterView(meter: meter)
+                }
+            }
+            .styleCard()
         }
         if let heading = WhyPage.heading(count: diagnosis.suggestions.count, state: diagnosis.state, language: language) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(heading.title).font(.title3.weight(.semibold))
-                if let note = heading.note { Text(note).font(.callout).foregroundStyle(.secondary) }
+            HStack(alignment: .firstTextBaseline, spacing: 16) {
+                Text(heading.title).font(.title3.weight(.semibold)).fixedSize()
+                Spacer(minLength: 0)
+                if let note = heading.note {
+                    Text(note).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
         ForEach(Array(diagnosis.suggestions.enumerated()), id: \.element.id) { index, s in
-            suggestion(s, number: index + 1)
+            suggestion(s, number: index + 1, rows: rows)
         }
         if let tail = diagnosis.tail {
             Text(tail).font(.body.weight(.medium)).fixedSize(horizontal: false, vertical: true)
@@ -58,23 +69,33 @@ struct WhySlowView: View {
         }
     }
 
-    private func suggestion(_ s: Suggestion, number: Int) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text("\(number)").font(.headline).monospacedDigit().foregroundStyle(.secondary)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(s.title).font(.headline).fixedSize(horizontal: false, vertical: true)
+    private func suggestion(_ s: Suggestion, number: Int, rows: [PanelRow]) -> some View {
+        let look = WhyPage.look(s, report: model.report, rows: rows, language: language)
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 16) {
+                RankCircle(number: number, size: 40, font: .title3.weight(.bold))
+                VStack(alignment: .leading, spacing: 4) {
+                    if let category = look.category, let name = look.name {
+                        CategoryPill(category: category, name: name, language: language).padding(.bottom, 4)
+                    }
+                    Text(s.title).font(.title2.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
                     Text(s.cost).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 12)
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(s.amount).font(.headline).monospacedDigit()
-                    if let secondary = s.secondary {
-                        Text(secondary).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                    if !look.tags.isEmpty {
+                        HStack(spacing: 8) {
+                            ForEach(Array(look.tags.enumerated()), id: \.offset) { _, tag in SmallTag(tag: tag) }
+                        }
+                        .padding(.top, 4)
                     }
                 }
+                Spacer(minLength: 12)
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text(s.amount).font(.title.weight(.semibold)).monospacedDigit()
+                    if let note = look.amountNote {
+                        Text(note).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                    }
+                    action(s).padding(.top, 4)
+                }
                 .fixedSize()
-                action(s).fixedSize()
             }
             .contentShape(Rectangle())
             .onTapGesture { if expands(s) { model.toggleSuggestion(s.id) } }
@@ -83,9 +104,7 @@ struct WhySlowView: View {
                 Text(notice.text).font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.quinary, in: RoundedRectangle(cornerRadius: 8))
+        .styleCard()
     }
 
     private func expands(_ s: Suggestion) -> Bool {
@@ -99,21 +118,24 @@ struct WhySlowView: View {
         let title = WhyPage.buttonTitle(s.kind, language)
         switch s.kind {
         case .closeOwner:
-            // A bordered button ignores tint on macOS: the title itself is red, and never the default (R2).
+            // Red and filled like the details' close, and never the default (R2).
             Button(role: .destructive) {
                 if let id = s.ownerIDs.first { model.requestClose(id, from: .main) }
             } label: {
-                Text(title).foregroundStyle(.red)
+                Text(title)
             }
-            .tint(.red)
+            .buttonStyle(.borderedProminent).tint(.red)
         case .cpu(let pane?):
             Button(title) {
                 Task { model.finishWhyJump(await TmuxJump.perform(pane: pane, language: language), for: s.id) }
             }
+            .stylePrimaryButton()
         case .cpu(nil):
             Button(title) { if let id = s.ownerIDs.first { model.select(id) } }
+                .stylePrimaryButton()
         case .restart, .browserTabs, .idleSessions:
             Button(title) { model.toggleSuggestion(s.id) }
+                .stylePrimaryButton()
         }
     }
 
@@ -121,7 +143,7 @@ struct WhySlowView: View {
         switch s.kind {
         case .restart(let command):
             Text(L10n.text(.whyRestartNote, language)).font(.callout).foregroundStyle(.secondary)
-            Text(command).font(.body.monospaced()).textSelection(.enabled)
+            Text(command).font(.body.monospaced()).textSelection(.enabled).styleCommand()
         case .browserTabs:
             detailRows(WhyPage.browserParts(s, report: model.report, language: language))
             Text(L10n.text(.whyTabsNote, language)).font(.callout).foregroundStyle(.secondary)
@@ -186,7 +208,7 @@ struct WhyMeterView: View {
                     Text(trailing).font(.callout).monospacedDigit().foregroundStyle(.secondary)
                 }
             }
-            if !meter.segments.isEmpty { WhyBar(meter: meter, height: 22, showsLabels: true) }
+            if !meter.segments.isEmpty { WhyBar(meter: meter, height: 26, showsLabels: true) }
             if let note = meter.overNote {
                 Text(note).font(.caption).monospacedDigit().foregroundStyle(.secondary)
             }
@@ -194,24 +216,25 @@ struct WhyMeterView: View {
     }
 }
 
-/// The bar itself; the panel draws the same one small and without words. System colours
-/// only: grays by rank, orange for the one thing to look at, yellow past physical memory.
+/// The bar itself; the panel draws the same one small and without words. Segments take
+/// their kind's colour (Style.tint); past physical memory only a band along the bottom is
+/// hatched, so the words stay clear (U-BEH-12).
 struct WhyBar: View {
     let meter: WhyMeter
     let height: CGFloat
     let showsLabels: Bool
-    private static let ranks = [0.6, 0.42, 0.28, 0.18]
+    private var hatchHeight: CGFloat { meter.limitFraction == nil ? 0 : (height / 4).rounded(.up) }
 
     var body: some View {
         GeometryReader { geo in
             HStack(spacing: 0) {
-                ForEach(Array(meter.segments.enumerated()), id: \.offset) { index, segment in
-                    let tint = segment.focused ? Color.orange.opacity(0.5)
-                        : Color(nsColor: .systemGray).opacity(Self.ranks[min(index, Self.ranks.count - 1)])
-                    tint
+                ForEach(Array(meter.segments.enumerated()), id: \.offset) { _, segment in
+                    fill(segment)
                         .overlay(alignment: .leading) {
                             if showsLabels && segment.showsLabel {
-                                Text(segment.text).font(.caption).monospacedDigit().lineLimit(1).padding(.horizontal, 6)
+                                Text(segment.text).font(.caption.weight(.semibold)).monospacedDigit().lineLimit(1)
+                                    .foregroundStyle(segment.category == nil ? Color.secondary : Color.white)
+                                    .padding(.horizontal, 6).padding(.bottom, hatchHeight)
                             }
                         }
                         .clipped()
@@ -220,16 +243,43 @@ struct WhyBar: View {
                 }
                 Spacer(minLength: 0)
             }
-            .overlay(alignment: .leading) {
+            .overlay(alignment: .bottomLeading) {
                 if let limit = meter.limitFraction {
                     // Past this line programs live on compression and swap (U-DEC-4).
-                    Color.yellow.opacity(0.22).frame(width: geo.size.width * (1 - limit)).offset(x: geo.size.width * limit)
-                    Color.yellow.frame(width: 2).offset(x: geo.size.width * limit)
+                    WhyHatch().frame(width: geo.size.width * (1 - limit), height: hatchHeight).offset(x: geo.size.width * limit)
+                    Color.red.frame(width: 2).offset(x: geo.size.width * limit)
                 }
             }
         }
         .frame(height: height)
         .background(.quaternary)
-        .clipShape(RoundedRectangle(cornerRadius: min(height / 2, 4)))
+        .clipShape(RoundedRectangle(cornerRadius: min(height / 2, 8)))
+    }
+
+    /// A focused segment stands out from its neighbours, which may share its colour.
+    private func fill(_ segment: WhyMeter.Segment) -> some View {
+        let dimmed = !segment.focused && meter.segments.contains(where: \.focused)
+        return Rectangle()
+            .fill(segment.category == nil ? AnyShapeStyle(.quaternary) : AnyShapeStyle(Style.tint(segment.category)))
+            .opacity(dimmed ? 0.55 : 1)
+    }
+}
+
+/// Diagonal stripes, clipped to their own box.
+struct WhyHatch: View {
+    var body: some View {
+        GeometryReader { geo in
+            Path { path in
+                let height = geo.size.height
+                var x = -height
+                while x < geo.size.width {
+                    path.move(to: CGPoint(x: x, y: height))
+                    path.addLine(to: CGPoint(x: x + height, y: 0))
+                    x += 6
+                }
+            }
+            .stroke(Color.primary.opacity(0.5), lineWidth: 2)
+        }
+        .clipped()
     }
 }

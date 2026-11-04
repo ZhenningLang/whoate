@@ -17,12 +17,21 @@
 | 面板头部结论（「内存偏紧」「整机 CPU 37%」） | `.title3.weight(.semibold)` | 15 |
 | 面板头部数字、CPU 负载行、底栏状态文字 | `.callout` | 12 |
 | 面板图例、胶囊 | `.subheadline` | 11 |
-| 行标题、行内数值 | `.headline` | 13 粗 |
+| 行内数值、进程群的行标题 | `.headline` | 13 粗 |
+| 有类别的行标题、详情种类行（两段胶囊，R29） | `.subheadline.weight(.semibold)` | 11 |
 | 行副标题 | `.callout`，次要色 | 12 |
 | 「采样不足」 | `.caption` | 10 |
 | 主窗口侧栏条目 | 系统侧栏默认（`.body`） | 13 |
 | 主窗口中栏表头 | `.subheadline`，次要色 | 11 |
 | 详情标题 | `.title2.weight(.semibold)` | 17 |
+| 「为什么卡」结论（R29） | `.largeTitle.weight(.bold)` | 26 |
+| 「为什么卡」建议标题（R29） | `.title2.weight(.semibold)` | 17 |
+| 「为什么卡」建议数字（R29） | `.title.weight(.semibold)`，等宽数字 | 22 |
+| 序号圆数字（R29）：页面 / 面板 | `.title3.weight(.bold)` / `.callout.weight(.bold)` | 15 / 12 |
+| 面板诊断块的建议数字（R29） | `.title3.weight(.bold)`，等宽数字 | 15 |
+| 条形段上的文字（R29） | `.caption.weight(.semibold)`，等宽数字 | 10 |
+| 小标签（R29） | `.subheadline.weight(.medium)` | 11 |
+| 批量确认框的两个灰块（R29）：最多减少占用 / 预计腾出 | `.body.weight(.medium)` / `.callout`，等宽数字 | 13 / 12 |
 | 详情卡标题 | `.headline` | 13 粗 |
 | 详情卡正文、键值 | `.callout` | 12 |
 | 菜单栏项文字 | 系统菜单栏字体，不设字号 | 系统决定 |
@@ -48,7 +57,7 @@
 | 中栏行：三行之间 | 4，行上下各 4（另加系统列表行距） |
 | 详情区内边距 | 20 |
 | 详情卡之间 | 16 |
-| 详情卡内边距 | 8（GroupBox 自带的内边距之外） |
+| 详情卡内边距 | 12 |
 | 详情卡键值：列间 / 行间 | 16 / 8 |
 | 底部按钮之间 | 8；破坏性按钮与其他按钮之间至少 16 |
 
@@ -67,9 +76,16 @@
 | 破坏性按钮（关闭、强制结束、关闭 N 个进程） | 系统红（`role: .destructive`） | 按钮文字 |
 | 正文、标题 | `.primary` / `.secondary` / `.tertiary` | — |
 | 分隔线、卡片描边 | `Divider()`、`.separator` | — |
-| 内存条：已用 / 压缩 / swap / 底槽 | `.systemGray` / `.systemGray` 45% / 系统黄 / `.quaternary` | 图例文字 |
+| 面板头部内存条：已用 / 压缩 / swap / 底槽 | `.systemGray` / `.systemGray` 45% / 系统黄 / `.quaternary` | 图例文字 |
+| 类别（R29）：系统 / 应用 / AI 与 tmux 窗格 / 孤儿 | `.purple` / `.blue` / `.teal` / `.orange` | 胶囊左段的类别名 |
+| 进程群、条形的「其他」「未归属」 | 没有类别色：胶囊退回纯文字，条形用 `.quaternary` 底、`.secondary` 字 | 文字 |
+| 序号圆（R29）：第 1 件 / 第 2 件 / 第 3 件 | `.red` 实心白字 / `.orange` 15% 底橙字 / `.quaternary` 底 `.secondary` 字 | 数字 |
+| 小标签（R29）：还可释放 / 可恢复 | `.orange` / `.green`，同色文字加 15% 底 | 文字 |
+| 「为什么卡」条形（R29） | 各段用类别色，有色段白字；超出物理内存的部分只在条底画 `.primary` 半透明斜线带，分界线 `.red`；有焦点段时其余段 55% 不透明度 | 段上文字、悬停 |
+| 主按钮（R29） | `.borderedProminent` + `.tint(.blue)` | 按钮文字 |
+| 卡片底色 / 页面底色（R29） | `.controlBackgroundColor` / `.windowBackgroundColor` | 描边 `.separator` |
 
-胶囊文字用 `.primary`（act、watch）或 `.secondary`（ok），不用黄色文字：黄色字在浅色背景上看不清。颜色只上符号和 15% 的底色。
+风险胶囊（第 8 节）的文字用 `.primary`（act、watch）或 `.secondary`（ok），不用黄色文字：黄色字在浅色背景上看不清。风险胶囊的颜色只上符号和 15% 的底色。类别胶囊、序号圆和小标签按上表（R29）。
 
 依据：HIG Color「Avoid hard-coding system color values in your app」「Avoid redefining the semantic meanings of dynamic system colors」「Avoid relying solely on color to differentiate between objects」。
 
@@ -80,12 +96,28 @@
 | 面板 | `MenuBarExtra(.window)` 的系统窗口材质，视图本身不铺背景 |
 | 主窗口侧栏 | `List` + `.listStyle(.sidebar)`，系统侧栏材质 |
 | 中栏 | `List` + `.listStyle(.inset)`，系统内容背景 |
-| 详情区 | 窗口背景 |
-| 详情卡 | `GroupBox`（系统分组背景），不用自绘圆角卡片 |
-| 关闭确认（R16，owner 2026-10-25） | 主窗口：系统 sheet，macOS 负责居中与键盘焦点，宽 440；后面整窗（三栏）盖一层 40% 黑。面板：同一张卡片（`CloseCard`）放在面板正中，`.regularMaterial` 圆角 12，描边 `.separator`，阴影，后面同样 40% 黑。两处各管自己发起的关闭，不互相弹出 |
+| 详情区、「为什么卡」页面 | 窗口背景 `.windowBackgroundColor` |
+| 详情卡、「为什么卡」卡片（R29） | `Style.swift` 的卡片：底色 `.controlBackgroundColor`，描边 `.separator`，圆角 12，不加阴影 |
+| 关闭确认（R16，owner 2026-10-25） | 主窗口：系统 sheet，macOS 负责居中与键盘焦点，宽 440；后面整窗（三栏）盖一层 40% 黑。面板：同一张卡片（`CloseCard`）放在面板正中，底色 `.controlBackgroundColor`（R29），圆角 12，描边 `.separator`，阴影，后面同样 40% 黑。两处各管自己发起的关闭，不互相弹出 |
 | 内容层 | 不用 Liquid Glass |
 
 依据：HIG Materials「Don't use Liquid Glass in the content layer」；侧栏、弹出面板这类组件交给系统材质。HIG Sidebars（侧栏用系统样式）。
+
+### R29 方向 A 观感（owner 2026-11-04，U-BEH-12、U-DEC-6、U-DEC-7）
+
+「为什么卡」、中栏列表、详情、面板、确认框统一用五种元素，全部定义在 `app/Sources/Whoate/Style.swift`，别处只引用，不另写颜色。样子以 `docs/specs/v0.1.2-why-slow/style-samples/` 为准，文字以同目录的 `copy.json` 为准。设置窗口、菜单栏图标、曲线画法、侧栏不换。
+
+| 元素 | 代码 | 规则 |
+|---|---|---|
+| 两段胶囊 | `CategoryPill`、`RowName` | 左段类别名，类别色实心白字；右段名字，同色 15% 底；单行，名字过长从中间省略。进程群没有类别，`RowName` 退回 `.headline` 纯文字 |
+| 序号圆 | `RankCircle` | 三档见第 3 节。页面直径 40，面板直径 24 |
+| 卡片 | `.styleCard()`、`StyleBox` | 见第 4 节。`StyleBox` 带标题，给详情用 |
+| 小标签 | `SmallTag` | 只有还可释放、可恢复两种；代价写在说明行，不做标签 |
+| 主按钮 | `.stylePrimaryButton()` | 不设默认按钮。破坏性按钮仍是红色填充，不用这一种 |
+
+胶囊右段的取法：中栏和面板是行标题；详情是现有种类行（如「后台服务 · 1 个进程」）；建议卡按 `WhyPage.look`。可恢复标签和确认卡的恢复说明是同一个承诺：全部会话都有 `session_id`，工具是 claude、kilo、opencode，且都还在最新报告里，才显示。
+
+样张没有登记「可恢复」的颜色，取系统 `.green`。样张和实现的逐条差异及理由见第 6 期 `research.md`「样子和实现的差异」。
 
 ## 5. 按钮
 

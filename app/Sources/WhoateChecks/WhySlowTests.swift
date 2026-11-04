@@ -57,14 +57,14 @@ enum WhySlowTests {
         expect(diagnosis.suggestions.map(\.amountBytes) == [5_798_205_850, 5_476_083_302, 2_147_483_650])
         expect(diagnosis.tail?.contains("12.5G") == true)
         expect(diagnosis.tail?.contains("39.2G") == true)
-        expect(diagnosis.tail?.contains("仍比机器多 15.2G") == true)
+        expect(diagnosis.tail?.contains("仍超出物理内存 15.2G") == true)
         for language in [Language.zh, .en] {
             let d = Diagnosis.make(try memoryScenario(), language: language)
             expect(d.suggestions.map(\.secondary) == (language == .zh
-                ? ["还能省 0.9 核", "Brave + Chrome", "共 5 个"]
+                ? ["还可释放 0.9 核 CPU", "Brave + Chrome", "共 5 个"]
                 : ["May also free 0.9 cores", "Brave + Chrome", "5 sessions in total"]))
-            expect(d.suggestions[1].cost.contains(language == .zh ? "没保存的网页内容会丢" : "unsaved webpage content will be lost"))
-            expect(d.suggestions[2].cost.contains(language == .zh ? "可以之后恢复" : "resumed later"))
+            expect(d.suggestions[1].cost.contains(language == .zh ? "未保存的网页内容会丢失" : "Unsaved webpage content will be lost"))
+            expect(d.suggestions[2].cost.contains(language == .zh ? "之后可恢复" : "resumed later"))
             var unknownCPU = try memoryScenario()
             unknownCPU.owners[0].cpuPct = nil
             expect(Diagnosis.make(unknownCPU, language: language).suggestions.first?.secondary == nil)
@@ -134,13 +134,13 @@ enum WhySlowTests {
         let h = host(usage: 96)
         let d = Diagnosis.make(try report([cpuOwner()], host: h), language: .zh)
         expect(d.state == .cpuBusy)
-        expect(d.headline == "CPU 被占满了，主要是 session")
-        try expect(Diagnosis.make(report([cpuOwner()], host: h), language: .en).headline == "CPU is saturated, mainly by session")
+        expect(d.headline == "CPU 已满，主要来自 session")
+        try expect(Diagnosis.make(report([cpuOwner()], host: h), language: .en).headline == "CPU is full, mainly from session")
         expect(d.explanation.contains("9.6"))
         let s = try require(d.suggestions.first)
         expect(s.kind == .cpu(pane: "%1581") && s.amountBytes == nil && s.amount == "6.2 核")
         expect(s.secondary?.contains("62%") == true)
-        expect(d.notes.contains { $0.contains("5.8") && $0.contains("已包含") })
+        expect(d.notes.contains { $0.contains("5.8") && $0.contains("已计入") })
         for pct in [287.9, 288, 400, 620] {
             let value = Diagnosis.make(try report([cpuOwner(cpu: pct)], host: h), language: .en)
             expect(value.suggestions.count == (pct >= 288 ? 1 : 0), "30% busy threshold \(pct)")
@@ -159,12 +159,12 @@ enum WhySlowTests {
         expect(lower.suggestions.first?.secondary?.contains("≥") == true)
         for system in [47.9, 48.0] {
             let value = Diagnosis.make(try report([cpuOwner()], host: host(system: system, usage: 96)), language: .zh)
-            expect(value.headline.contains("主要花在系统内核") == (system >= 48))
+            expect(value.headline.contains("主要在系统内核") == (system >= 48))
         }
         let none = Diagnosis.make(try report([cpuOwner(cpu: 100)], host: h), language: .zh)
-        expect(none.headline == "CPU 被占满了")
-        try expect(Diagnosis.make(report([cpuOwner(cpu: 100)], host: h), language: .en).headline == "CPU is saturated")
-        expect(none.tail?.contains("没有单一元凶") == true)
+        expect(none.headline == "CPU 已满")
+        try expect(Diagnosis.make(report([cpuOwner(cpu: 100)], host: h), language: .en).headline == "CPU is full")
+        expect(none.tail?.contains("没有单个程序占用特别高") == true)
         let many = (1...5).map { cpuOwner("c\($0)", cpu: Double(700 - $0 * 10)) }
         try expect(Diagnosis.make(report(many, host: h), language: .en).suggestions.map(\.ownerIDs) == [["c1"], ["c2"], ["c3"]])
         var systemOwner = cpuOwner(); systemOwner["kind"] = "system"
@@ -174,7 +174,7 @@ enum WhySlowTests {
         var noCores = h; noCores["cpu"] = ["status": "fresh", "usage_pct": 96]
         let unknown = Diagnosis.make(try report([cpuOwner()], host: noCores), language: .en)
         expect(unknown.suggestions.isEmpty && unknown.explanation.contains("unavailable"))
-        expect(unknown.tail?.contains("Cannot identify") == true && unknown.tail?.contains("No single culprit") == false)
+        expect(unknown.tail?.contains("Without the core count") == true && unknown.tail?.contains("No single program stands out") == false)
         var service = cpuOwner("user-background-service"); service["kind"] = "service"
         let background = Diagnosis.make(try report([service], host: h), language: .en)
         expect(background.suggestions.first?.ownerIDs == ["user-background-service"])
@@ -211,13 +211,13 @@ enum WhySlowTests {
         let ties = ["d", "b", "a", "c"].map { ownerJSON($0, mem: gib, level: "act", kind: "orphan") }
         try expect(Diagnosis.make(report(ties, host: h), language: .en).suggestions.map(\.id) == ["close:a", "close:b", "close:c"])
         let noAction = Diagnosis.make(try report([], host: h), language: .zh)
-        expect(noAction.suggestions.isEmpty && noAction.tail?.contains("没有单项值得做") == true)
+        expect(noAction.suggestions.isEmpty && noAction.tail?.contains("没有明显可做的单项") == true)
         let service = ownerJSON("service", mem: gib, level: "act", rule: "system.fseventsd", kind: "system")
         let command = Diagnosis.make(try report([service], host: h), language: .en).suggestions.first?.kind
         expect(command == .restart(command: "sudo killall fseventsd"))
         let kernel = ownerJSON("kernel", mem: gib, cpu: 100, level: "act", rule: "system.kernel_task", kind: "system")
         let kd = Diagnosis.make(try report([kernel], host: h), language: .zh)
-        expect(kd.suggestions.isEmpty && kd.notes.contains { $0.contains("不用管 kernel_task") })
+        expect(kd.suggestions.isEmpty && kd.notes.contains { $0.contains("kernel_task") && $0.contains("不需要处理") })
         var below = kernel; below["cpu_pct"] = 99.9
         try expect(Diagnosis.make(report([below], host: h), language: .en).notes.isEmpty)
         for (count, bytes, want) in [(9, 100 * mib, false), (10, 100 * mib, true), (1, 6 * gib - 1, false), (1, 6 * gib, true)] {
@@ -235,7 +235,7 @@ enum WhySlowTests {
         for usage in [20.0, 96.0] {
             for rate in [0.0, 500_000, 19_999_999, 20_000_000, 200_000_000] {
                 let paging = Diagnosis.make(try report(host: host(pressure: "critical", swapIn: rate, usage: usage)), language: .en)
-                expect(paging.explanation.contains("explain the busy CPU") == (usage >= 80 && rate >= 20_000_000),
+                expect(paging.explanation.contains("High CPU may be related") == (usage >= 80 && rate >= 20_000_000),
                        "paging CPU attribution requires both busy CPU and substantial paging")
             }
         }
@@ -253,15 +253,15 @@ enum WhySlowTests {
             let value = Diagnosis.make(try report([owner], host: h), language: .zh)
             expect(value.suggestions.first?.readIncomplete == true)
             expect(value.suggestions.first?.amount.hasPrefix("≥") == true)
-            expect(value.tail?.contains("≥") == true && value.tail?.contains("不能确定") == true)
-            expect(!((value.tail ?? "").contains("做完就够了")))
+            expect(value.tail?.contains("≥") == true && value.tail?.contains("无法算出剩余占用") == true)
+            expect(!((value.tail ?? "").contains("不超过物理内存")))
         }
         let unread = ownerJSON("unread", mem: 0, overrides: ["unknown_mem_count": 1])
         let all = Diagnosis.make(try report([unread], host: h), language: .en)
         expect(all.explanation.hasPrefix("Programs need —"), "unknown demand is not a zero; known zero swap rate is valid")
         expect(([all.tail].compactMap { $0 } + all.notes).contains { $0.contains("No single action stands out") })
         let known = Diagnosis.make(try report([ownerJSON("a", mem: gib, level: "act", kind: "orphan")], host: h), language: .zh)
-        expect(known.tail?.contains("做完就够了") == true)
+        expect(known.tail?.contains("不超过物理内存") == true)
         var largeSession = session("large", mem: 6 * gib); largeSession["unknown_mem_count"] = 1
         let sessions = Diagnosis.make(try report([largeSession], host: h), language: .en)
         expect(sessions.notes.contains { $0.contains("agent sessions") && $0.contains("≥") })
@@ -273,15 +273,15 @@ enum WhySlowTests {
             expect(lower.suggestions.allSatisfy { !$0.readIncomplete })
             expect(lower.tail?.contains("≥ 39.2G") == true)
             expect(lower.tail?.contains("≥ 15.2G") == true)
-            expect(lower.tail?.contains(language == .zh ? "仍比机器多" : "still") == true,
+            expect(lower.tail?.contains(language == .zh ? "仍超出物理内存" : "still") == true,
                    "unknown unrelated owner cannot erase a proven shortfall")
             for unknown in [0, 1] {
                 let noAction = Diagnosis.make(try report([ownerJSON("large-app", mem: 30 * gib,
                     overrides: ["unknown_mem_count": unknown])], host: h), language: language)
                 let tail = try require(noAction.tail)
                 expect(noAction.suggestions.isEmpty)
-                expect(tail.contains(language == .zh ? "没有单项值得做" : "No single action stands out"))
-                expect(!tail.contains("做完") && !tail.contains("0B") && !tail.contains("Reduce footprint"))
+                expect(tail.contains(language == .zh ? "没有明显可做的单项" : "No single action stands out"))
+                expect(!tail.contains("做完") && !tail.contains("0B") && !tail.contains("After all of these"))
             }
             let uncertain = Diagnosis.make(try report([
                 ownerJSON("unknown-saving", mem: 30 * gib, level: "act", kind: "orphan", overrides: ["unknown_mem_count": 1]),
@@ -290,8 +290,8 @@ enum WhySlowTests {
             let tail = try require(uncertain.tail)
             expect(uncertain.suggestions.count == 1 && uncertain.suggestions[0].readIncomplete)
             expect(tail.contains("≥ 60.0G") && tail.contains("≥ 30.0G"))
-            expect(tail.contains(language == .zh ? "不能确定" : "uncertain"))
-            expect(!tail.contains("仍比机器多") && !tail.contains("more than this Mac") && !tail.contains("做完就够了"),
+            expect(tail.contains(language == .zh ? "无法算出剩余占用" : "remaining footprint is unknown"))
+            expect(!tail.contains("仍超出物理内存") && !tail.contains("above physical memory") && !tail.contains("不超过物理内存") && !tail.contains("within physical memory"),
                    "unknown savings do not prove a shortfall even when the readable remainder exceeds physical memory")
         }
     }
@@ -503,23 +503,23 @@ enum WhySlowTests {
             expect(calm.notes.contains { $0.contains(language == .zh ? "30 分钟曲线" : "30-minute curves") })
             let cpu = Diagnosis.make(try report([cpuOwner()], host: host(usage: 96)), language: language)
             expect(cpu.explanation.contains(language == .zh ? "内存够用。" : "Memory pressure is normal."))
-            expect(cpu.explanation.contains(language == .zh ? "主要看看窗格 %1581" : "Check what is running in pane %1581."))
-            expect(cpu.notes.contains(language == .zh ? "只有一项值得做。" : "Only one action stands out."))
+            expect(cpu.explanation.contains(language == .zh ? "可查看窗格 %1581 在运行什么。" : "Check what is running in pane %1581."))
+            expect(cpu.notes.contains(language == .zh ? "只有一项建议。" : "Only one suggestion."))
             let noOwner = Diagnosis.make(try report(host: host(usage: 96)), language: language)
-            expect(!noOwner.notes.contains(language == .zh ? "只有一项值得做。" : "Only one action stands out."))
+            expect(!noOwner.notes.contains(language == .zh ? "只有一项建议。" : "Only one suggestion."))
             let kernel = ownerJSON("kernel", mem: gib, cpu: 240, rule: "system.kernel_task", kind: "system")
             let memoryNotes = Diagnosis.make(try report([session("large", mem: 6 * gib), kernel], host: host(pressure: "critical")), language: language)
-            expect(memoryNotes.notes.contains { $0.contains(language == .zh ? "想明显缓解，还要少开一些" : "For noticeable relief, run fewer sessions") })
-            expect(memoryNotes.notes.contains { $0.contains(language == .zh ? "kernel_task（2.4 核）" : "kernel_task alone (2.4 cores)") })
+            expect(memoryNotes.notes.contains { $0.contains(language == .zh ? "关掉一部分效果更明显" : "Closing some has a larger effect") })
+            expect(memoryNotes.notes.contains { $0.contains(language == .zh ? "kernel_task（2.4 核）" : "kernel_task (2.4 cores)") })
             for (input, output, usage): (Double?, Double?, Double) in [(0, 0, 20), (0, 0, 96), (20_000_000, 0, 96), (nil, nil, 96)] {
                 let memory = Diagnosis.make(try report(host: host(pressure: "critical", swapIn: input, swapOut: output, usage: usage)), language: language)
                 expect(memory.explanation == memory.explanation.trimmingCharacters(in: .whitespacesAndNewlines))
                 if language == .en {
-                    expect(memory.explanation.contains(input == nil ? "compressed. Paging rate unavailable" : "compressed. About "))
-                    expect(!memory.explanation.contains(".About") && !memory.explanation.contains(".Paging"))
+                    expect(memory.explanation.contains(input == nil ? "compressed. Paging rate unavailable" : "compressed. Disk paging: about "))
+                    expect(!memory.explanation.contains(".Disk") && !memory.explanation.contains(".Paging"))
                     expect(!memory.explanation.contains("  "))
                     if input == 20_000_000 {
-                        expect(memory.explanation.contains("second. This may also explain the busy CPU."), "second English sentence join must remain explicit")
+                        expect(memory.explanation.contains("second. High CPU may be related."), "second English sentence join must remain explicit")
                     }
                 }
             }
@@ -540,7 +540,7 @@ enum WhySlowTests {
             let before = publications, hostsBefore = hostPublications
             feed.load(transient)
             m.language = .en
-            expect(m.diagnosis?.headline == "CPU and memory look fine right now")
+            expect(m.diagnosis?.headline == "CPU and memory are normal")
             await RefreshTests.wait { publications > before }
             expect(m.report == transient && m.host == transient.host && m.lastError == nil)
             expect(hostPublications == hostsBefore + (transient.host == nil ? 0 : 1))

@@ -144,7 +144,7 @@ enum BatchCloseTests {
         await m.confirmBatchClose()
         expect(feed.ticks == before + 1, "double confirm must not launch another recheck")
         feed.gate.signal(); await first.value
-        expect(m.batchRemovedCount == 1 && m.batchRemovalNotice?.contains("剔除了 1") == true)
+        expect(m.batchRemovedCount == 1 && m.batchRemovalNotice?.contains("已移除 1 个") == true)
         expect(spy.calls.count == 1 && spy.calls.first?.pids == [102, 104, 111, 112] && spy.calls.first?.force == false)
         for scenario in ["disappeared", "all-busy", "refresh-failure"] {
             feed.load(old); await m.refresh(); m.requestBatchClose(ownerIDs: ["b"])
@@ -183,7 +183,7 @@ enum BatchCloseTests {
         guard case .result(let result) = m.batchClose else { fail("expected batch result"); return }
         expect(result.sessions.filter(\.succeeded).map(\.ownerID) == ["ok"])
         expect(result.sessions.filter { !$0.succeeded }.count == 5)
-        expect(result.summary(.zh).contains("成功 1 个会话，失败 5 个会话"))
+        expect(result.summary(.zh).contains("成功 1 个，失败 5 个"))
         expect(result.summary(.en) == "Sessions succeeded: 1; failed: 5")
         for (id, status) in [("refused", KillStatus.refused), ("missing", .missing), ("unknown", .unknown), ("omitted", .unknown), ("alive", .stillAlive)] {
             expect(result.sessions.first { $0.ownerID == id }?.failures.first?.status == status, id)

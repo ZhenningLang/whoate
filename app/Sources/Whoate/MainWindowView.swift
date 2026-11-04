@@ -287,7 +287,7 @@ struct MainRowView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(row.title).font(.headline).lineLimit(1).truncationMode(.middle)
+                RowName(category: MainWindowModel.category(of: row), title: row.title, language: language)
                 Spacer(minLength: 8)
                 ValueText(row: row, sort: sort, language: language)
                 // Owner 2026-10-28: "total (physical + compressed/swap)", as the list header defines.

@@ -1,5 +1,5 @@
 // Main window right column: one owner's details, a process group, or the
-// system overview when nothing is selected. Cards are GroupBoxes on the
+// system overview when nothing is selected. Cards are StyleBoxes on the
 // window background (content layer, no glass: app/DESIGN.md §4). Which cards
 // exist and what they say comes from WhoateKit's Detail.
 import AppKit
@@ -44,6 +44,7 @@ struct DetailView: View {
                     .rowFrame("detail", "buttons")
             }
         }
+        .background(Style.pageBackground)
     }
 }
 
@@ -61,7 +62,11 @@ struct DetailHeaderView: View {
     let language: Language
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(header.kindLine).font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+            if let category = MainWindowModel.category(of: row) {
+                CategoryPill(category: category, name: header.kindLine, language: language)
+            } else {
+                Text(header.kindLine).font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+            }
             Text(header.title).font(.title2.weight(.semibold)).lineLimit(2)
             Text(header.subtitle).font(.callout).foregroundStyle(.secondary).lineLimit(2)
             // Review 10-29: the split stays on one line; where the column is too narrow it moves under the numbers.
@@ -155,9 +160,7 @@ struct OwnerDetail: View {
     }
 
     private func box<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
-        GroupBox {
-            content().padding(8).frame(maxWidth: .infinity, alignment: .leading)
-        } label: { Text(title).font(.headline) }
+        StyleBox(title, content: content)
     }
 
     private func sessionCard(_ session: SessionCard) -> some View {
@@ -413,7 +416,7 @@ struct SwarmDetail: View {
             let summary = Spread.summary(swarm, users: users, language: language)
             Text(summary).font(.body).fixedSize(horizontal: false, vertical: true)
         }
-        GroupBox {
+        StyleBox(L10n.text(.spreadUsers, language) + L10n.text(.memCardSuffix, language)) {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(users.enumerated()), id: \.offset) { index, user in
                     if index > 0 { Divider() }
@@ -424,8 +427,7 @@ struct SwarmDetail: View {
                     }
                 }
             }
-            .padding(.horizontal, 8)
-        } label: { Text(L10n.text(.spreadUsers, language) + L10n.text(.memCardSuffix, language)).font(.headline) }
+        }
         if plain {
             let advice = Spread.advice(users, owners: byID, language: language)
             Text(advice).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -448,7 +450,7 @@ struct SwarmDetail: View {
 
     /// A burst group: how many copies each owner started.
     private var distribution: some View {
-        GroupBox {
+        StyleBox(L10n.text(.swarmOwners, language)) {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(swarm.owners.sorted { $0.count > $1.count }.enumerated()), id: \.offset) { index, member in
                     if index > 0 { Divider() }
@@ -461,8 +463,7 @@ struct SwarmDetail: View {
                     .font(.callout).padding(.vertical, 6)
                 }
             }
-            .padding(.horizontal, 8)
-        } label: { Text(L10n.text(.swarmOwners, language)).font(.headline) }
+        }
     }
 }
 
@@ -480,8 +481,11 @@ struct FixedCopyView: View {
                     if let command = section.command {
                         Text(command).font(.callout.monospaced()).textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
+                            .styleCommand()
+                            .padding(.top, 4)
                     }
                 }
+                .styleCard(padding: 12)
             }
             DisclosureGroup(copy.evidenceTitle) {
                 VStack(alignment: .leading, spacing: 12) {
@@ -524,31 +528,26 @@ struct OverviewDetail: View {
         Text(L10n.text(.noSelection, language)).font(.callout).foregroundStyle(.secondary)
         if let host {
             let overview = Detail.overview(host, language: language)
-            GroupBox {
+            StyleBox(Panel.headline(host, language)) {
                 VStack(alignment: .leading, spacing: 8) {
                     PressureBar(host: host)
                     grid(overview.memory)
                 }
-                .padding(8)
-            } label: { Text(Panel.headline(host, language)).font(.headline) }
+            }
             if let title = overview.zonesTitle {
-                GroupBox { grid(overview.zones).padding(8).frame(maxWidth: .infinity, alignment: .leading) }
-                    label: { Text(title).font(.headline) }
+                StyleBox(title) { grid(overview.zones) }
             }
             if let gpu = overview.gpu {
-                GroupBox {
-                    Text(gpu).font(.callout).padding(8).frame(maxWidth: .infinity, alignment: .leading)
-                } label: { Text(L10n.text(.gpuMemory, language)).font(.headline) }
+                StyleBox(L10n.text(.gpuMemory, language)) { Text(gpu).font(.callout) }
             }
             if !overview.diagnostics.isEmpty {
-                GroupBox {
+                StyleBox(L10n.text(.diagnostics, language)) {
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(Array(overview.diagnostics.enumerated()), id: \.offset) { _, text in
                             Text(text).font(.callout).fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    .padding(8).frame(maxWidth: .infinity, alignment: .leading)
-                } label: { Text(L10n.text(.diagnostics, language)).font(.headline) }
+                }
             }
         }
     }

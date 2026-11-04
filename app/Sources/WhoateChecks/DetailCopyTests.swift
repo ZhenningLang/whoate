@@ -141,7 +141,7 @@ enum DetailCopyTests {
         let impact = try part(rule, 1, .zh), action = try part(rule, 2, .zh)
         for level in ["act", "watch"] {
             let high = try parts(rule, level: level, cpu: 90)
-            expect(high[1].text == "占用偏高，还在吃 0.9 核。" + impact, high[1].text)
+            expect(high[1].text == "占用偏高，正在使用 0.9 核。" + impact, high[1].text)
             expect(high[2].text == action && high[2].command == "sudo killall fseventsd", high[2].text)
         }
         let enHigh = try parts(rule, level: "act", cpu: 90, .en)
@@ -149,17 +149,17 @@ enum DetailCopyTests {
 
         for level in ["ok", "unknown"] {
             let calm = try parts(rule, level: level, cpu: 90)
-            expect(calm[1].text == "这个服务还没到它自己的提醒条件，现在用着 0.9 核。提醒看占用，多数服务还要看运行了多久，所以占用大也可能没到。", calm[1].text)
+            expect(calm[1].text == "未达到这个服务的提醒条件，正在使用 0.9 核。条件包括占用，多数服务还包括运行时长，所以占用高也可能不提醒。", calm[1].text)
             expect(!calm[1].text.contains("偏高") && !calm[1].text.contains(impact), calm[1].text)
-            expect(calm[2].text == "到了提醒条件，或电脑卡、要腾内存时，看下面：" + action && calm[2].command == "sudo killall fseventsd", calm[2].text)
+            expect(calm[2].text == "达到提醒条件，或需要释放内存时，可以：" + action && calm[2].command == "sudo killall fseventsd", calm[2].text)
         }
         let enCalm = try parts(rule, level: "ok", cpu: nil, .en)
         expect(enCalm[1].text == "This service has not reached its own alert level. Alerts look at footprint and, for most services, how long it has run, so a large footprint may not reach them.", enCalm[1].text)
-        try expect(enCalm[2].text == "When it reaches the alert level, or the machine is slow and you need memory, see below: " + (try part(rule, 2, .en)), enCalm[2].text)
+        try expect(enCalm[2].text == "When it reaches the alert level, or you need to free memory: " + (try part(rule, 2, .en)), enCalm[2].text)
 
         // U-CTR-5: partly unreadable is a lower bound; nothing readable or a rounded 0 says no number.
         let partial = try parts(rule, level: "act", cpu: nil, extra: ["cpu_pct_readable": 50.0, "unknown_cpu_count": 2])
-        expect(partial[1].text.hasPrefix("占用偏高，还在吃 ≥ 0.5 核。"), partial[1].text)
+        expect(partial[1].text.hasPrefix("占用偏高，正在使用 ≥ 0.5 核。"), partial[1].text)
         let notCounted = try parts(rule, level: "act", cpu: nil, extra: ["cpu_pct_readable": 50.0, "unknown_cpu_count": 0])
         expect(notCounted[1].text == "占用偏高。" + impact, notCounted[1].text)
         let dark = try parts(rule, level: "act", cpu: nil, extra: ["unknown_cpu_count": 3])
@@ -181,8 +181,8 @@ enum DetailCopyTests {
 
         // An unread footprint never reaches a gate (level ok): "below the alert level" would be a guess.
         let unreadable = try parts(rule, level: "ok", cpu: 90, extra: ["unknown_mem_count": 1])
-        expect(unreadable[1].text == "有进程读不到占用，判断不了有没有到提醒条件。现在用着 0.9 核。", unreadable[1].text)
-        expect(unreadable[2].text == "whoate 判断不了要不要处理。电脑卡、要腾内存，或你觉得它有问题时，看下面：" + action, unreadable[2].text)
+        expect(unreadable[1].text == "部分进程读不到占用，无法判断是否达到提醒条件。正在使用 0.9 核。", unreadable[1].text)
+        expect(unreadable[2].text == "无法判断是否需要处理。需要释放内存，或你认为它有问题时，可以：" + action, unreadable[2].text)
         let unreadableEn = try parts(rule, level: "ok", cpu: nil, .en, extra: ["unknown_mem_count": 1])
         expect(unreadableEn[1].text == "Some processes' footprint is unreadable, so whoate cannot tell whether it is at the alert level.", unreadableEn[1].text)
         let unreadableHigh = try parts(rule, level: "act", cpu: nil, extra: ["unknown_mem_count": 1])
@@ -190,7 +190,7 @@ enum DetailCopyTests {
 
         // kernel_task is always ok and its text is its own.
         let busy = try parts(kernel, level: "ok", cpu: 150)
-        try expect(busy[1].text == "现在用着 1.5 核。" + (try part(kernel, 1, .zh)), busy[1].text)
+        try expect(busy[1].text == "正在使用 1.5 核。" + (try part(kernel, 1, .zh)), busy[1].text)
         try expect(busy[2].text == (try part(kernel, 2, .zh)) && busy[2].command == nil, busy[2].text)
         let quiet = try parts(kernel, level: "ok", cpu: nil)
         try expect(quiet[1].text == (try part(kernel, 1, .zh)), quiet[1].text)
@@ -204,7 +204,7 @@ enum DetailCopyTests {
     /// Claims no sentence may make: a level says nothing about the footprint's size, and the
     /// details cannot see the whole machine, so they never rule out what the diagnosis suggests.
     /// In lower case: compare against `text.lowercased()`, or a capital at the start of a sentence hides them.
-    static let falseClaims = ["占用还没到", "涨上去", "不用处理", "不用动", "现在不用", "below the alert", "grows later", "nothing to do", "no action needed"]
+    static let falseClaims = ["占用还没到", "涨上去", "不用处理", "不需要处理", "不用动", "现在不用", "below the alert", "grows later", "nothing to do", "no action needed"]
 
     /// One report, two views: the diagnosis suggests a restart whatever the service's level (U-BEH-4),
     /// and may suggest closing tabs of a growing browser. The details must not say the opposite.
@@ -220,7 +220,7 @@ enum DetailCopyTests {
                     guard case .restart(let command)? = diagnosis.suggestions.first?.kind else { fail("\(rule): no restart suggestion"); continue }
                     let sections = try copy(report.owners[0], language).sections
                     expect(sections[2].command == command, "both name the same command")
-                    let room = language == .zh ? "要腾内存" : "you need memory"
+                    let room = language == .zh ? "需要释放内存" : "you need to free memory"
                     expect(sections[2].text.contains(room), "the restart is open when memory is short: \(sections[2].text)")
                     for section in sections {
                         for claim in falseClaims { expect(!section.text.lowercased().contains(claim), "\(rule) \(mem): \(section.text)") }
@@ -235,7 +235,7 @@ enum DetailCopyTests {
             let diagnosis = Diagnosis.make(report, language: language)
             expect(diagnosis.suggestions.first?.kind == .browserTabs, "\(diagnosis.suggestions.map(\.id))")
             let sections = try copy(report.owners[0], language).sections
-            expect(sections[2].text.contains(language == .zh ? "电脑已经卡了" : "the machine is already slow"), sections[2].text)
+            expect(sections[2].text.contains(language == .zh ? "电脑已经变卡" : "the machine is already slow"), sections[2].text)
             for section in sections {
                 for claim in ["没有代价", "costs nothing", "才值得处理", "only matters"] { expect(!section.text.contains(claim), section.text) }
             }
@@ -348,7 +348,7 @@ enum DetailCopyTests {
         try expect(try require(DetailCopy.make(swarm, owners: [:], language: .zh)).evidence.contains("合计 104M（占用）"))
         // The list below names who the copies belong to, not what started them (swarm.rs keeps their owners).
         let burstZh = try part("swarm-burst", 2, .zh), burstEn = try part("swarm-burst", 2, .en)
-        expect(burstZh.contains("归在谁名下") && !burstZh.contains("谁启动"), burstZh)
+        expect(burstZh.contains("属于哪个程序") && !burstZh.contains("谁启动"), burstZh)
         expect(burstEn.contains("belong to") && !burstEn.contains("started them"), burstEn)
         expect(DetailCopy.covers(swarm))
 
@@ -490,10 +490,13 @@ enum DetailCopyTests {
         for (rule, language, text) in shown {
             for word in internalWords { expect(!text.lowercased().contains(word), "\(rule): \(word) in \(text)") }
             expect(Phase10Round7Tests.unlabelled([("", text)], language).isEmpty, "\(rule): \(text)")
-            for claim in falseClaims { expect(!text.lowercased().contains(claim), "\(rule): \(text)") }
-            // kernel_task alone costs nothing to leave: it cannot be quit (the diagnosis says the same).
+            let forKernelTaskOnly = ["no action needed", "不需要处理"]
+            for claim in falseClaims where !forKernelTaskOnly.contains(claim) { expect(!text.lowercased().contains(claim), "\(rule): \(text)") }
+            // kernel_task alone costs nothing to leave and needs nothing done: it cannot be quit
+            // (the diagnosis says the same). A service that can be restarted never gets these words.
             if !rule.contains("kernel") && !rule.contains("KernelTask") {
                 for claim in ["没有代价", "costs nothing"] { expect(!text.contains(claim), "\(rule): \(text)") }
+                for claim in forKernelTaskOnly { expect(!text.lowercased().contains(claim), "\(rule): \(text)") }
             }
         }
         for index in 0..<4 {

@@ -16,8 +16,7 @@ struct CloseFlowView: View {
             ZStack {
                 CloseDim()
                 CloseCard(model: model)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(.separator))
+                    .styleCard(padding: 0)
                     .shadow(color: .black.opacity(0.3), radius: 18, y: 8)
                     .padding(14)
             }
@@ -112,23 +111,22 @@ struct CloseCard: View {
                         .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 }
                 .font(.callout)
-                .padding(.horizontal, 10)
                 .frame(height: Self.rowHeight)
             }
         }
         return listBox(count: lines.count) { rows }
     }
 
-    /// The lists' box: it scrolls past `visibleRows`, half a row showing that there is more.
+    /// The lists' box: a line above, and it scrolls past `visibleRows`, half a row showing that there is more.
     private func listBox<Rows: View>(count: Int, @ViewBuilder _ rows: () -> Rows) -> some View {
-        Group {
+        VStack(spacing: 0) {
+            Divider()
             if count > Self.visibleRows {
                 ScrollView { rows() }.frame(height: Self.rowHeight * (CGFloat(Self.visibleRows) + 0.5))
             } else {
                 rows()
             }
         }
-        .background(.quinary, in: RoundedRectangle(cornerRadius: 8))
     }
 
     private func buttons<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
@@ -167,10 +165,11 @@ struct CloseCard: View {
     @ViewBuilder private func batchConfirm(_ c: BatchKillConfirmation) -> some View {
         Text(c.title).font(.title3.weight(.semibold)).lineLimit(2)
         Text(c.warning).font(.body).fixedSize(horizontal: false, vertical: true)
-        VStack(alignment: .leading, spacing: 2) {
-            Text(c.footprint).font(.body.weight(.medium)).monospacedDigit()
-            Text(c.estimate).font(.callout).monospacedDigit().fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .top, spacing: 8) {
+            numberBlock(Text(c.footprint).font(.body.weight(.medium)).monospacedDigit())
+            numberBlock(Text(c.estimate).font(.callout).monospacedDigit())
         }
+        .fixedSize(horizontal: false, vertical: true)
         if let recovery = c.recovery {
             Text(recovery).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
@@ -180,6 +179,14 @@ struct CloseCard: View {
             destructive(title: L10n.format(.whyEndSessions, language, "\(c.owners.count)")) { await model.confirmBatchClose() }
                 .disabled(!c.canSend)
         }
+    }
+
+    /// One of the two gray blocks, equally wide and tall, its words wrapping.
+    private func numberBlock<Number: View>(_ number: Number) -> some View {
+        number.fixedSize(horizontal: false, vertical: true)
+            .padding(12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
     }
 
     /// One line per session (a session has many pids, so the process list's `Line` does not fit).
@@ -196,7 +203,7 @@ struct CloseCard: View {
                         .help(row.value)
                 }
                 .font(.callout)
-                .padding(.horizontal, 10).padding(.vertical, 5)
+                .padding(.vertical, 5)
                 .frame(minHeight: Self.rowHeight)
             }
         }

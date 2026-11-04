@@ -162,6 +162,8 @@ public struct WhyMeter: Equatable, Sendable {
     public struct Segment: Equatable, Sendable {
         public var label: String
         public var value: String
+        /// Which kind's colour it takes; nil for "other" and "unattributed", which have none.
+        public var category: MainCategory? = nil
         public var fraction: Double
         /// Wide enough to carry its words; a narrower one keeps them in its hover.
         public var showsLabel: Bool
@@ -180,6 +182,18 @@ public struct WhyMeter: Equatable, Sendable {
 public struct WhyHeading: Equatable, Sendable {
     public var title: String
     public var note: String?
+}
+
+/// What a suggestion's card shows around its title (U-BEH-12). Read from what Diagnosis
+/// and the report already say; nothing is judged here.
+public struct WhySuggestionLook: Equatable, Sendable {
+    public enum Tag: Equatable, Sendable { case release(String), recoverable(String) }
+    public var category: MainCategory?
+    /// The pill's right half; without one there is no pill.
+    public var name: String?
+    public var tags: [Tag] = []
+    /// The small line under the number: what the number measures.
+    public var amountNote: String?
 }
 
 /// A line in an expanded suggestion or the batch close card.
@@ -209,6 +223,7 @@ public enum WhyPage {
         var amount: Double
         var value: String
         var focused = false
+        var category: MainCategory? = nil
     }
 
     private static func biggestFirst(_ a: Piece, _ b: Piece) -> Bool {
@@ -218,7 +233,7 @@ public enum WhyPage {
     private static func segments(_ pieces: [Piece], whole: Double) -> [WhyMeter.Segment] {
         pieces.map { piece in
             let fraction = whole > 0 ? piece.amount / whole : 0
-            return WhyMeter.Segment(label: piece.label, value: piece.value, fraction: fraction,
+            return WhyMeter.Segment(label: piece.label, value: piece.value, category: piece.category, fraction: fraction,
                                     showsLabel: fraction >= labelFraction, focused: piece.focused)
         }
     }
@@ -244,7 +259,7 @@ public enum WhyPage {
         let total = footprint(owners, language)
         var pieces = groups.named.filter { !$0.1.isEmpty }.map { category, rows -> Piece in
             let sum = footprint(rows, language)
-            return Piece(label: category.title(language), amount: Double(sum.bytes), value: sum.value)
+            return Piece(label: category.title(language), amount: Double(sum.bytes), value: sum.value, category: category)
         }.sorted(by: biggestFirst)
         if !groups.other.isEmpty {
             let sum = footprint(groups.other, language)
@@ -284,7 +299,7 @@ public enum WhyPage {
             let sum = read(rows)
             let inFocus = focus.flatMap { MainWindowModel.category(of: $0) } == category
             let label = category.title(language)
-            return Piece(label: inFocus ? L10n.format(.whyMeterOtherOf, language, label) : label, amount: sum.cores, value: sum.value)
+            return Piece(label: inFocus ? L10n.format(.whyMeterOtherOf, language, label) : label, amount: sum.cores, value: sum.value, category: category)
         }.sorted(by: biggestFirst)
         if !groups.other.isEmpty {
             let sum = read(groups.other)
@@ -294,7 +309,7 @@ public enum WhyPage {
             let sum = read([focus])
             let name = report?.owners.first { $0.id == focus.id }?.label ?? focus.title
             let label = focus.kind == .agentSession ? L10n.text(.whyMeterThisSession, language) : name
-            pieces.insert(Piece(label: label, amount: sum.cores, value: sum.value, focused: true), at: 0)
+            pieces.insert(Piece(label: label, amount: sum.cores, value: sum.value, focused: true, category: MainWindowModel.category(of: focus)), at: 0)
         }
         let busy = usage / 100 * Double(count)
         let attributed = pieces.reduce(0) { $0 + $1.amount }
@@ -342,6 +357,34 @@ public enum WhyPage {
         case .closeOwner: L10n.text(.close, language)
         case .cpu(let pane): L10n.text(pane == nil ? .whyButtonDetails : .whyButtonJump, language)
         }
+    }
+
+    /// `secondary` means something else per kind: CPU it may also free (restart), the browsers'
+    /// names (tabs), how many sessions (idle), the share of the machine (CPU).
+    public static func look(_ s: Suggestion, report: Report?, rows: [PanelRow], language: Language) -> WhySuggestionLook {
+        // A kept diagnosis can name owners the latest report no longer has (DiagnosisTracker).
+        let owners = s.ownerIDs.compactMap { id in report?.owners.first { $0.id == id } }
+        let first = s.ownerIDs.first.flatMap { id in report?.owners.first { $0.id == id } }
+        let category = s.ownerIDs.first.flatMap { id in rows.first { $0.id == id } }.flatMap { MainWindowModel.category(of: $0) }
+        let footprint = L10n.text(.memFootprint, language)
+        var look: WhySuggestionLook
+        switch s.kind {
+        case .restart:
+            look = WhySuggestionLook(category: .system, name: first?.label, tags: s.secondary.map { [.release($0)] } ?? [], amountNote: footprint)
+        case .browserTabs:
+            look = WhySuggestionLook(category: .apps, name: s.secondary, amountNote: footprint)
+        case .idleSessions:
+            // The same promise as the card's recovery line: every session, or none (U-BEH-7, U-SPK-6).
+            let recoverable = owners.count == s.ownerIDs.count && BatchKillConfirmation.supportsRecovery(owners)
+            look = WhySuggestionLook(category: .agents, name: s.secondary,
+                                     tags: recoverable ? [.recoverable(L10n.text(.whyTagRecoverable, language))] : [], amountNote: footprint)
+        case .closeOwner:
+            look = WhySuggestionLook(category: category, name: first?.label, amountNote: footprint)
+        case .cpu:
+            look = WhySuggestionLook(category: category, name: first?.label, amountNote: s.secondary)
+        }
+        if report == nil { look.name = nil }
+        return look
     }
 
     /// Diagnosis keeps these two lists as local constants and the judging layer is not

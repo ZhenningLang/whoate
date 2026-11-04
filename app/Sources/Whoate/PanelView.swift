@@ -95,24 +95,25 @@ struct PanelView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let meter = WhyPage.memoryMeter(model.report, rows: rows, language: language), !meter.segments.isEmpty {
-                    WhyBar(meter: meter, height: 8, showsLabels: false)
+                    WhyBar(meter: meter, height: 10, showsLabels: false)
                 }
                 if let caption = WhyPage.panelCaption(diagnosis, language: language) {
                     Text(caption).font(.caption).monospacedDigit().foregroundStyle(.secondary)
                 }
-                ForEach(diagnosis.suggestions) { s in
+                ForEach(Array(diagnosis.suggestions.enumerated()), id: \.element.id) { index, s in
                     Button {
                         // Open first: a new window's landing would otherwise replace this page (research F11).
                         openMain(nil)
                         model.focusSuggestion(s.id)
                     } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        HStack(alignment: .center, spacing: 8) {
+                            RankCircle(number: index + 1, size: 24, font: .callout.weight(.bold))
+                            VStack(alignment: .leading, spacing: 2) {
                                 Text(s.title).font(.callout.weight(.medium)).lineLimit(1).truncationMode(.middle)
-                                Spacer(minLength: 8)
-                                Text(s.amount).font(.callout).monospacedDigit()
+                                Text(s.cost).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                             }
-                            Text(s.cost).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            Spacer(minLength: 8)
+                            Text(s.amount).font(.title3.weight(.bold)).monospacedDigit()
                         }
                         .contentShape(Rectangle())
                     }
@@ -237,7 +238,7 @@ struct PanelRowView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: 8) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(row.title).font(.headline).lineLimit(1).truncationMode(.middle)
+                    RowName(category: MainWindowModel.category(of: row), title: row.title, language: language)
                     Text(row.subtitle).font(.callout).foregroundStyle(.secondary)
                         .lineLimit(1).truncationMode(row.source == .swarm ? .tail : .middle)
                 }
