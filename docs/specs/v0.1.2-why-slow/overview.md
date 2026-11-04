@@ -97,13 +97,13 @@ Planned at: ac69578 · 2026-11-03（分支 `fix/short-lived-cpu` 的 0.1.1 提�
 
 [U-BEH-10|520b] 新文案定义的新词要写进 `app/DESIGN.md`：页面标题用 `.title`（22 pt），「最多减少占用」的口径进第 255 行那张表，新页面定 R26、面板诊断块定 R27、详情固定结构定 R28。
 
-[U-BEH-11|3a3b] fseventsd 的重启命令从 `sudo launchctl kickstart -k system/com.apple.fseventsd` 改成 `sudo killall fseventsd`。owner 2026-11-03 实测：前者报错，后者生效；launchd 随后自动拉起（`runs = 2`，新进程 RSS 4.8 MiB）。[推断：依据是本机 SIP 开启，owner 未贴错误原文] 报错来自系统完整性保护。这是 0.1.0 已发布命令的缺陷修复，改 `crates/whoate-core/src/insights/system_policy.rs:33` 与 `app/Sources/WhoateKit/Models.swift:432` 两处副本，`crates/whoate-cli/src/main.rs:345`、`crates/whoate-core/tests/phase07_system.rs:55`、`app/Sources/WhoateChecks/Phase10Tests.swift:86` 同步。JSON 字段不变，只有 `verdict.action` 的值变。Spotlight 的命令未实测，本期不改，列入 U-ACC-7 由 owner 试一次。
+[U-BEH-11|e04b] fseventsd 的重启命令从 `sudo launchctl kickstart -k system/com.apple.fseventsd` 改成 `sudo killall fseventsd`。owner 2026-11-03 实测：前者报错，后者生效；launchd 随后自动拉起（`runs = 2`，新进程 RSS 4.8 MiB）。报错来自系统完整性保护：owner 2026-11-04 实测 Spotlight 同形命令返回 `150: Operation not permitted while System Integrity Protection is engaged`。这是 0.1.0 已发布命令的缺陷修复，改 `crates/whoate-core/src/insights/system_policy.rs:33` 与 `app/Sources/WhoateKit/Models.swift:432` 两处副本，`crates/whoate-cli/src/main.rs:345`、`crates/whoate-core/tests/phase07_system.rs:55`、`app/Sources/WhoateChecks/Phase10Tests.swift:86` 同步。JSON 字段不变，只有 `verdict.action` 的值变。Spotlight 的命令同样改成 `sudo killall mds`，改 `crates/whoate-core/src/insights/system_policy.rs:34`、`app/Sources/WhoateKit/Models.swift:433`、`crates/whoate-cli/src/main.rs:314` 及测试；`sudo killall mds` 本身还没实测，列入 U-ACC-7 由 owner 试一次。
 
-[U-BEH-12|4b03] 全窗口换成方向 A「看板卡片」观感，样子以 `docs/specs/v0.1.2-why-slow/style-samples/` 为准，范围是「为什么卡」、中栏列表、详情、面板、确认框。元素有五种：两段胶囊（左边类别、右边名字，类别底色实心，名字底色是同色 15%）；序号圆（第 1 件 `.red` 实心，第 2 件 `.orange` 15%，第 3 件 `.quaternary`）；卡片（窗口背景上放 `controlBackgroundColor`，描边 `.separator`，圆角 12）；小标签（还可释放、可恢复两种，同色 15% 底；代价写在说明行，不重复做标签）；主按钮（`.borderedProminent` 蓝）。类别色：系统 `.purple`，应用 `.blue`，AI 与窗格 `.teal`，孤儿 `.orange`。条形按同一组类别上色，超出机器内存的部分只在条底画一条斜线带，文字不被盖住。字号：页面标题 `.largeTitle`，建议标题 `.title2`，数字 `.title`。侧栏仍用系统样式和系统选中态。修订 `app/DESIGN.md` 第 3、4 节（详情卡从 GroupBox 改成上述卡片），新增 R29。只改外观：现有文案、判断逻辑、数据、按钮行为都不变，文案按 U-BEH-13 改，此外只新增小标签的短文字（可恢复，中英一组）。
+[U-BEH-12|de50] 全窗口换成方向 A「看板卡片」观感，样子以 `docs/specs/v0.1.2-why-slow/style-samples/` 为准，范围是「为什么卡」、中栏列表、详情、面板、确认框。元素有五种：两段胶囊（左边类别、右边名字，类别底色实心，名字底色是同色 15%）；序号圆（第 1 件 `.red` 实心，第 2 件 `.orange` 15%，第 3 件 `.quaternary`）；卡片（窗口背景上放 `controlBackgroundColor`，描边 `.separator`，圆角 12）；青色、绿色和橙色实心块上的文字用深色，其余用白色；小标签（还可释放、可恢复两种，同色 15% 底；代价写在说明行，不重复做标签）；主按钮（`.borderedProminent` 蓝）。类别色：系统 `.indigo`（owner 看真实界面后从 `.purple` 换掉，后者深色下偏粉），应用 `.blue`，AI `.teal`，窗格 `.green`，孤儿 `.orange`。CPU 条按同一组类别上色。字号：页面标题 `.largeTitle`，建议标题 `.title2`，数字 `.title`。侧栏仍用系统样式和系统选中态。修订 `app/DESIGN.md` 第 3、4 节（详情卡从 GroupBox 改成上述卡片），新增 R29。只改外观：现有文案、判断逻辑、数据、按钮行为都不变，文案按 U-BEH-13 改，此外只新增小标签的短文字（可恢复，中英一组）。
 
 [U-BEH-13|d207] 文案去掉比喻和拟人，用准确的技术词。本期新增的文字以 `docs/specs/v0.1.2-why-slow/style-samples/copy.json` 为准（owner 2026-11-04 给的样例：「内存不够（含物理内存和磁盘 SWAP 区）」），其中的写法覆盖本文和原型里的旧文字，含义和判断不变。判语原文冻结，不在范围内；「预计腾出」和「最多减少占用」两个既定词不改。
 
-[U-BEH-14|609a] owner 2026-11-04 看真实界面后的修改。条形去掉斜线带，只留物理内存分界线和下方说明，面板同样。按钮文字改成命令、明细、明细、详情（见 copy.json）。界面不再显示窗格编号（如 %6）：会话列表和确认框只写会话名，CPU 建议写程序名不写窗格号。第 2、3 件展开后的每一行都能点，点了在 whoate 内部切到「全部」并选中那个归属，显示它的详情，不跳到 tmux；勾选框仍然只管勾选。CPU 建议的「跳到窗格」不变。面板和主窗口头部在有诊断时显示诊断结论，不再和下面矛盾（修订 U-BEH-8 的「头部不动」，无诊断时不变）。
+[U-BEH-14|611f] owner 2026-11-04 看真实界面后的修改。内存画两条，都按左栏分类分色，没有分界线和斜线。第一条物理内存（已用 / 总量）：各类的物理内存估算，加压缩和其他。第二条压缩和 SWAP：各类的占用减物理内存估算，按压缩前大小，物理内存读不到的归属计入其他并带「≥」；标题右侧写本地 SWAP 已用 / 当前文件大小，写明文件会按需扩大。whoate 读不到单个程序用了多少 SWAP，所以没有纯 SWAP 分类条（owner 2026-11-05 裁决）。面板头部已有这两条，诊断块不再画条。CPU 条不变。按钮文字改成命令、明细、明细、详情（见 copy.json）。界面不再显示窗格编号（如 %6）：会话列表和确认框只写会话名，CPU 建议写程序名不写窗格号。第 2、3 件展开后的每一行都能点，点了在 whoate 内部切到「全部」并选中那个归属，显示它的详情，不跳到 tmux；勾选框仍然只管勾选。CPU 建议的「跳到窗格」不变。面板和主窗口头部在有诊断时显示诊断结论，不再和下面矛盾（修订 U-BEH-8 的「头部不动」，无诊断时不变）；面板里结论只写一次，头部只留内存数字。条里不写字，CPU 条的段名和数值放在条外。建议卡大数字下面写「最多减少」，不写「占用」。
 
 ## 单向门
 
@@ -239,7 +239,7 @@ ceiling：防抖只记上一个判断和连续次数，不存历史。
 
 [U-SPK-2|56d1] 假设「重启 fseventsd 真能把内存要回来」。处置：已验证——本机四次：09-29 从 23G 到 4M，swap 从 26.7G 到 11G；10-16 从 5.8G 到 5M；11-01 从 5.7G 到 0.6G；11-03 从 21.0G 到 4.8M，swap 从 28.8G 到 12.4G。代价也属实：10-16 那次有 18 个旧命令行会话的文件监听没有重连。它还会再涨：11-03 这一天从 5.3G 涨到 21.0G。If 系统策略拒绝重启，命令报错，页面文案已写「系统也可能拒绝」。
 
-[U-SPK-3|8cb4] 假设「压力 warn 且每秒换页 ≥ 20 MB 能区分卡与不卡」。处置：需 spike，时间盒 24 小时墙钟，不占开发时间，发版前必须有结论：写一个只读采样脚本，每分钟记压力、换入换出、system_pct、usage_pct，跑满 24 小时。判据：真卡样本（11-03 实测 139–266 MB/s）和平时样本能分开；按新门槛回放，平时样本判为内存不够的比例 ≤ 10%。分不开就把门槛提到中间值并再采一轮，结论写进 `app/DESIGN.md` R26。If 不成立，页面会常亮橙点，用户很快不再看它。
+[U-SPK-3|1d83] 假设「压力 warn 且每秒换页 ≥ 20 MB 能区分卡与不卡」。处置：需 spike，时间盒 24 小时墙钟，不占开发时间，发版前必须有结论：写一个只读采样脚本，每分钟记压力、换入换出、system_pct、usage_pct，跑满 24 小时。判据：真卡样本（11-03 实测 139–266 MB/s）和平时样本能分开；按新门槛回放，平时样本判为内存不够的比例 ≤ 10%。分不开就把门槛提到中间值并再采一轮，结论写进 `app/DESIGN.md` R26。结果（2026-11-04）：约 20 小时有效样本，判内存不够 3.7%，防抖后 2.0%，这一问通过；门槛保持 20 MB/s。owner 不记得采样期间的真卡时段，「能否分开」未结，要 owner 下次觉得卡时当场标一段并读速率，通过前不发版。If 不成立，页面会常亮橙点，用户很快不再看它。
 
 [U-SPK-4|3a37] 假设「kernel_task 高是在替内存压力干活」。处置：接受风险——60 秒实测里内核占比和来回换页同时高，但没抓调用栈（要 sudo）。文案只写「多半」。后果：极少数情况下说法不准，但「关不掉」这句仍然成立。
 
@@ -269,7 +269,7 @@ Premise collapse：If 平时也频繁来回换页（U-SPK-3 分不开），「�
 
 [U-ACC-6|3715] 完整检查：`cargo fmt --all -- --check`、`cargo test --workspace --locked`、`cargo clippy --workspace --all-targets --all-features --locked -- -D warnings`、`cargo build -p whoate-ffi --locked`、`swift build --package-path app` 与 WhoateChecks 全绿（`.github/workflows/ci.yml:46`；CI 不跑 WhoateChecks，本地必须跑）；冻结文件 `git diff --exit-code ac69578 -- tests/fixtures crates/whoate-core/src/lib.rs Cargo.toml Cargo.lock crates/whoate-core/src/verdict` 无输出。
 
-[U-ACC-7|38e3] 人工（owner 同意后，先退出 `/Applications/whoate.app`）：debug 构建加 `WHOATE_FFI_PROFILE=debug` 和 `WHOATE_UI_FIXTURE`（release 包不能回放），演示数据下看 ①②③ 三种页面、面板诊断块、详情四段、批量确认卡（替身，不发信号），深浅色都看；左栏切换不丢状态（U-SPK-7）；试一次 `sudo launchctl kickstart -k system/com.apple.metadata.mds`，报错就改成 `sudo killall mds`（U-BEH-11）；关主窗口后台 CPU < 1%（`tests/gui/cpu_sample.py`，U-CTR-4）。
+[U-ACC-7|fc1a] 人工（owner 同意后，先退出 `/Applications/whoate.app`）：debug 构建加 `WHOATE_FFI_PROFILE=debug` 和 `WHOATE_UI_FIXTURE`（release 包不能回放），演示数据下看 ①②③ 三种页面、面板诊断块、详情四段、批量确认卡（替身，不发信号），深浅色都看；左栏切换不丢状态（U-SPK-7）；试一次 `sudo killall mds`，确认 Spotlight 能自动拉起（U-BEH-11）；关主窗口后台 CPU < 1%（`tests/gui/cpu_sample.py`，U-CTR-4）。
 
 [U-ACC-8|ab99] 文档：`app/DESIGN.md` 第 144、150、255 行修订并新增 R26–R28；`README.md` 中英界面说明（`README.md:77`、`README.md:188`）；`skills/whoate/SKILL.md` 写明三个新字段（`crates/whoate-cli/tests/phase04_guide.rs:13` 保持绿）；`CHANGELOG.md` 有本期条目。
 
