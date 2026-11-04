@@ -66,7 +66,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <span class="badge">plan</span>
 <h1>whoate 0.1.2 · 审批投影</h1>
 <div class="meta">Source: /Users/zhenninglang/Projects/whoate-v012-why-slow/docs/specs/v0.1.2-why-slow/approval.md</div>
-<div class="meta">Generated: 2026-11-04T09:10:06+00:00</div>
+<div class="meta">Generated: 2026-11-04T09:42:40+00:00</div>
 </header>
 <section>
 <p>Audience:   P1 审批 owner Scope:      whoate 0.1.2 的审批投影：电脑卡时直接告诉你为什么卡、先做什么；已拍定的决定、会变的东西与验收 / Non-scope: 实现细节（见 overview.md） State:      approved Genre:      G-APPROVAL Code-Root:  /Users/zhenninglang/Projects/whoate-v012-why-slow Prefixes:   U-DEC, U-BEH, U-GATE, U-SPK, U-ACC, U-NG, U-CTR, U-DIAG</p>
@@ -121,7 +121,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <p>查证时发现两件事，决定了方案的做法。第一，「swap 快满」不能说明卡：这台机器 30 天里有 76% 的时间都是这样（<sup class="regid" title="登记单元 U-DIAG-3 · 指纹 3a17">U-DIAG-3</sup>）。swap 是换到磁盘上的内存。第二，真正说明卡的是内存在磁盘上来回搬动的速度：11-03 21:48 实测每秒换入和换出各约 139–266 MB，处理器六成多的忙碌时间花在系统内核（<sup class="regid" title="登记单元 U-DIAG-4 · 指纹 5fee">U-DIAG-4</sup>）。whoate 现在不读这个数，所以本期加上。</p>
 <p>现有的「预计腾出」也排不出顺序。5 个空闲会话占用 2.0G，它只算出约 140M；fseventsd 和 Chrome 它算不出（<sup class="regid" title="登记单元 U-DIAG-5 · 指纹 fc63">U-DIAG-5</sup>）。关闭流程目前也只能一个一个关（<sup class="regid" title="登记单元 U-DIAG-6 · 指纹 6e25">U-DIAG-6</sup>）。</p>
 <h3 id="核心概念">核心概念</h3>
-<ul><li><strong>整机判断</strong>：whoate 对「现在卡不卡、因为什么」给的一句结论，只有内存不够、处理器占满、现在不卡三种。例：「内存不够，系统在拿磁盘顶」。</li><li><strong>建议</strong>：一件你可以做的事，写清能减少多少占用、有什么代价。例：「重启 fseventsd，5.4G，要管理员密码，部分工具的文件监听要重开」。</li></ul>
+<ul><li><strong>整机判断</strong>：whoate 对「现在卡不卡、因为什么」给的一句结论，只有内存不够、处理器占满、现在不卡三种。例：「内存不够（含物理内存和磁盘 SWAP 区）」。</li><li><strong>建议</strong>：一件你可以做的事，写清能减少多少占用、有什么代价。例：「重启 fseventsd，5.4G，要管理员密码，部分工具的文件监听要重开」。</li></ul>
 <h3 id="状态流转">状态流转</h3>
 <figure class="diagram-figure"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" data-d2-version="v0.9.0" preserveAspectRatio="xMinYMin meet" viewBox="0 0 1559 288" width="1559" height="288"><svg class="d2-3080756466 d2-svg" width="1559" height="288" viewBox="-5 -5 1559 288"><rect x="-5" y="-5" width="1559" height="288" rx="0" fill="#FFFFFF" class=" fill-N7" stroke-width="0" /><style type="text/css"><![CDATA[
 .d2-3080756466 .text-bold {
@@ -182,7 +182,8 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <p>只有状态明确是空闲、超过 2 小时、处理器不超过 5% 的会话才算候选。kilo 和 opencode 的会话这次都看不出是否空闲，不算进来，页面明写「看不出」，所以它们不会进一键关闭（<sup class="regid" title="登记单元 U-BEH-6 · 指纹 9775">U-BEH-6</sup>、<sup class="regid" title="登记单元 U-SPK-5 · 指纹 21e9">U-SPK-5</sup>）。批量确认框确认时再查一遍，全部一次结束，结果逐个汇报（<sup class="regid" title="登记单元 U-BEH-7 · 指纹 c7dd">U-BEH-7</sup>）。</p>
 <p>面板有问题时多一块诊断，没问题时和现在一样（<sup class="regid" title="登记单元 U-BEH-8 · 指纹 7daf">U-BEH-8</sup>）。详情改成四段，原文收进「依据」（<sup class="regid" title="登记单元 U-BEH-9 · 指纹 3050">U-BEH-9</sup>）。设计文档跟着改三处，新增三条规矩（<sup class="regid" title="登记单元 U-BEH-10 · 指纹 520b">U-BEH-10</sup>）。</p>
 <p>第十一处是你实测后提的修正：fseventsd 的重启命令改成 <code>sudo killall fseventsd</code>，原命令会报错。Spotlight 的命令你验收时试一次，报错就同样改（<sup class="regid" title="登记单元 U-BEH-11 · 指纹 3a3b">U-BEH-11</sup>）。</p>
-<p>第十二处是观感：全窗口换成你选的方向 A，两段胶囊、序号圆、白卡片、实心蓝按钮，深浅色跟随系统。只改外观，文字、判断和按钮行为都不变，只多几个小标签（<sup class="regid" title="登记单元 U-BEH-12 · 指纹 76c5">U-BEH-12</sup>）。</p>
+<p>第十二处是观感：全窗口换成你选的方向 A，两段胶囊、序号圆、白卡片、实心蓝按钮，深浅色跟随系统。只改外观，判断和按钮行为都不变，只多几个小标签（<sup class="regid" title="登记单元 U-BEH-12 · 指纹 4b03">U-BEH-12</sup>）。</p>
+<p>文字也一起改：去掉比喻和拟人，用准确的技术词，判语原文不动。逐条对照见 <code>style-samples/copy.html</code>（<sup class="regid" title="登记单元 U-BEH-13 · 指纹 d207">U-BEH-13</sup>）。</p>
 <h3 id="页面示意">页面示意</h3>
 <figure class="image-figure"><img src="style-samples/a.png" alt="" loading="lazy"></figure>
 <p>上图是方向 A 的样子，其余界面的浅色和深色见 <code>style-samples/index.html</code>。页面会怎样做：上面是结论和说明句，中间两根条画出占用和处理器，下面是三件事，末尾写做完还差多少。点一行展开，看到命令或可勾选的列表。处理器占满、现在不卡、面板、详情和确认框的样子都在 walkthrough 里。</p>
@@ -190,7 +191,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <p>没有新增依赖，也不多读系统：新数字来自已有的两次系统调用（<sup class="regid" title="登记单元 U-CTR-4 · 指纹 e4ec">U-CTR-4</sup>）。比不做贵在哪：这一期界面改动最大，要写 14 组中英文说明，还要一段 24 小时的后台采样来校准门槛。比只加横幅贵约一倍 [推断：依据是改动文件数，没有实际计时]，但横幅放不下代价和总账。</p>
 <h2 id="5.-分几期、多久、每期拿到什么、怎么算做完">5. 分几期、多久、每期拿到什么、怎么算做完</h2>
 <p>一期做完。开发约几小时，加 24 小时后台采样，它不占开发时间。算做完要满足这几条：</p>
-<ul><li>用 11-02 的数字构造数据，判为内存不够，三件事依次是 fseventsd、浏览器标签、5 个会话，合计 12.5G，「仍比机器多 15.2G」（<sup class="regid" title="登记单元 U-ACC-1 · 指纹 79c3">U-ACC-1</sup>）。</li><li>三个新数字首次为空，第二次算对，旧数据格式不变（<sup class="regid" title="登记单元 U-ACC-2 · 指纹 2b36">U-ACC-2</sup>）。</li><li>忙碌、活动时间未知、处理器超过 5% 的会话都不进候选；确认时变忙的会话被剔除；全部进程一次结束（<sup class="regid" title="登记单元 U-ACC-3 · 指纹 884e">U-ACC-3</sup>）。</li><li>14 组详情文字中英齐全，命令行和 JSON 的判语一字不变（<sup class="regid" title="登记单元 U-ACC-4 · 指纹 7c21">U-ACC-4</sup>）。</li><li>用这台机器的真实数据走一遍，不开界面，结论和当时情况一致（<sup class="regid" title="登记单元 U-ACC-5 · 指纹 e617">U-ACC-5</sup>）。</li><li>全部自动检查通过，冻结文件没有改动（<sup class="regid" title="登记单元 U-ACC-6 · 指纹 3715">U-ACC-6</sup>）。</li><li>最后要你同意后看一次界面：三种页面、面板、详情、确认框（不会真的结束进程），关主窗口后 whoate 自己不到 1% 处理器（<sup class="regid" title="登记单元 U-ACC-7 · 指纹 38e3">U-ACC-7</sup>）。</li><li>观感：没有写死的字号和颜色，已有文案和逻辑的检查一条不放松（<sup class="regid" title="登记单元 U-ACC-9 · 指纹 9580">U-ACC-9</sup>）。</li><li>设计文档、README、技能说明和更新记录都写好（<sup class="regid" title="登记单元 U-ACC-8 · 指纹 ab99">U-ACC-8</sup>）。</li></ul>
+<ul><li>用 11-02 的数字构造数据，判为内存不够，三件事依次是 fseventsd、浏览器标签、5 个会话，合计 12.5G，「仍比机器多 15.2G」（<sup class="regid" title="登记单元 U-ACC-1 · 指纹 79c3">U-ACC-1</sup>）。</li><li>三个新数字首次为空，第二次算对，旧数据格式不变（<sup class="regid" title="登记单元 U-ACC-2 · 指纹 2b36">U-ACC-2</sup>）。</li><li>忙碌、活动时间未知、处理器超过 5% 的会话都不进候选；确认时变忙的会话被剔除；全部进程一次结束（<sup class="regid" title="登记单元 U-ACC-3 · 指纹 884e">U-ACC-3</sup>）。</li><li>14 组详情文字中英齐全，命令行和 JSON 的判语一字不变（<sup class="regid" title="登记单元 U-ACC-4 · 指纹 7c21">U-ACC-4</sup>）。</li><li>用这台机器的真实数据走一遍，不开界面，结论和当时情况一致（<sup class="regid" title="登记单元 U-ACC-5 · 指纹 e617">U-ACC-5</sup>）。</li><li>全部自动检查通过，冻结文件没有改动（<sup class="regid" title="登记单元 U-ACC-6 · 指纹 3715">U-ACC-6</sup>）。</li><li>最后要你同意后看一次界面：三种页面、面板、详情、确认框（不会真的结束进程），关主窗口后 whoate 自己不到 1% 处理器（<sup class="regid" title="登记单元 U-ACC-7 · 指纹 38e3">U-ACC-7</sup>）。</li><li>观感：没有写死的字号和颜色，文案和 <code>copy.json</code> 逐条一致，逻辑检查一条不放松（<sup class="regid" title="登记单元 U-ACC-9 · 指纹 ec8d">U-ACC-9</sup>）。</li><li>设计文档、README、技能说明和更新记录都写好（<sup class="regid" title="登记单元 U-ACC-8 · 指纹 ab99">U-ACC-8</sup>）。</li></ul>
 <h2 id="6.-最可能翻车的假设">6. 最可能翻车的假设</h2>
 <p>最大的风险是门槛定不准：平时也常来回换页的话，橙点会一直亮。需要先做：只读采样 24 小时，平时被判成内存不够的比例要 ≤ 10%，不然调门槛再采一轮。没有结论不发版（<sup class="regid" title="登记单元 U-SPK-3 · 指纹 8cb4">U-SPK-3</sup>）。</p>
 <p>两栏和三栏来回切换可能丢状态。需要你同意后开界面试 30 分钟；不行就改成三栏、把中栏收起（<sup class="regid" title="登记单元 U-SPK-7 · 指纹 9f30">U-SPK-7</sup>）。</p>

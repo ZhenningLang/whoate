@@ -99,7 +99,9 @@ Planned at: ac69578 · 2026-11-03（分支 `fix/short-lived-cpu` 的 0.1.1 提�
 
 [U-BEH-11|3a3b] fseventsd 的重启命令从 `sudo launchctl kickstart -k system/com.apple.fseventsd` 改成 `sudo killall fseventsd`。owner 2026-11-03 实测：前者报错，后者生效；launchd 随后自动拉起（`runs = 2`，新进程 RSS 4.8 MiB）。[推断：依据是本机 SIP 开启，owner 未贴错误原文] 报错来自系统完整性保护。这是 0.1.0 已发布命令的缺陷修复，改 `crates/whoate-core/src/insights/system_policy.rs:33` 与 `app/Sources/WhoateKit/Models.swift:432` 两处副本，`crates/whoate-cli/src/main.rs:345`、`crates/whoate-core/tests/phase07_system.rs:55`、`app/Sources/WhoateChecks/Phase10Tests.swift:86` 同步。JSON 字段不变，只有 `verdict.action` 的值变。Spotlight 的命令未实测，本期不改，列入 U-ACC-7 由 owner 试一次。
 
-[U-BEH-12|76c5] 全窗口换成方向 A「看板卡片」观感，样子以 `docs/specs/v0.1.2-why-slow/style-samples/` 为准，范围是「为什么卡」、中栏列表、详情、面板、确认框。元素有五种：两段胶囊（左边类别、右边名字，类别底色实心，名字底色是同色 15%）；序号圆（第 1 件 `.red` 实心，第 2 件 `.orange` 15%，第 3 件 `.quaternary`）；卡片（窗口背景上放 `controlBackgroundColor`，描边 `.separator`，圆角 12）；小标签（还能省、代价、可恢复三种，同色 15% 底）；主按钮（`.borderedProminent` 蓝）。类别色：系统 `.purple`，应用 `.blue`，AI 与窗格 `.teal`，孤儿 `.orange`。条形按同一组类别上色，超出机器内存的部分只在条底画一条斜线带，文字不被盖住。字号：页面标题 `.largeTitle`，建议标题 `.title2`，数字 `.title`。侧栏仍用系统样式和系统选中态。修订 `app/DESIGN.md` 第 3、4 节（详情卡从 GroupBox 改成上述卡片），新增 R29。只改外观：现有文案、判断逻辑、数据、按钮行为都不变，只新增小标签的短文字（代价、可恢复各中英一组）。
+[U-BEH-12|4b03] 全窗口换成方向 A「看板卡片」观感，样子以 `docs/specs/v0.1.2-why-slow/style-samples/` 为准，范围是「为什么卡」、中栏列表、详情、面板、确认框。元素有五种：两段胶囊（左边类别、右边名字，类别底色实心，名字底色是同色 15%）；序号圆（第 1 件 `.red` 实心，第 2 件 `.orange` 15%，第 3 件 `.quaternary`）；卡片（窗口背景上放 `controlBackgroundColor`，描边 `.separator`，圆角 12）；小标签（还可释放、可恢复两种，同色 15% 底；代价写在说明行，不重复做标签）；主按钮（`.borderedProminent` 蓝）。类别色：系统 `.purple`，应用 `.blue`，AI 与窗格 `.teal`，孤儿 `.orange`。条形按同一组类别上色，超出机器内存的部分只在条底画一条斜线带，文字不被盖住。字号：页面标题 `.largeTitle`，建议标题 `.title2`，数字 `.title`。侧栏仍用系统样式和系统选中态。修订 `app/DESIGN.md` 第 3、4 节（详情卡从 GroupBox 改成上述卡片），新增 R29。只改外观：现有文案、判断逻辑、数据、按钮行为都不变，文案按 U-BEH-13 改，此外只新增小标签的短文字（可恢复，中英一组）。
+
+[U-BEH-13|d207] 文案去掉比喻和拟人，用准确的技术词。本期新增的文字以 `docs/specs/v0.1.2-why-slow/style-samples/copy.json` 为准（owner 2026-11-04 给的样例：「内存不够（含物理内存和磁盘 SWAP 区）」），其中的写法覆盖本文和原型里的旧文字，含义和判断不变。判语原文冻结，不在范围内；「预计腾出」和「最多减少占用」两个既定词不改。
 
 ## 单向门
 
@@ -269,7 +271,7 @@ Premise collapse：If 平时也频繁来回换页（U-SPK-3 分不开），「�
 
 [U-ACC-8|ab99] 文档：`app/DESIGN.md` 第 144、150、255 行修订并新增 R26–R28；`README.md` 中英界面说明（`README.md:77`、`README.md:188`）；`skills/whoate/SKILL.md` 写明三个新字段（`crates/whoate-cli/tests/phase04_guide.rs:13` 保持绿）；`CHANGELOG.md` 有本期条目。
 
-[U-ACC-9|9580] 观感：静态扫描没有写死的字号和颜色值（`app/DESIGN.md` 例外表为空）；WhoateChecks 全绿，只调整断言界面形状的用例，不调整文案、判断和发送逻辑的用例；`L10n.swift` 只新增、不改已有文案。人工并入 U-ACC-7：深浅色各看一遍，和 `style-samples/` 对照。
+[U-ACC-9|ec8d] 观感：静态扫描没有写死的字号和颜色值（`app/DESIGN.md` 例外表为空）；WhoateChecks 全绿，只调整断言界面形状的用例，不调整文案、判断和发送逻辑的用例；`L10n.swift` 与 `copy.json` 逐条一致，除此之外不改已有文案。人工并入 U-ACC-7：深浅色各看一遍，和 `style-samples/` 对照。
 
 ## 实施步骤
 
