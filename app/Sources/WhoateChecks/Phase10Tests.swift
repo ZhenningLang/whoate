@@ -85,7 +85,7 @@ enum Phase10Tests {
         let id = "system.fseventsd"
         expect(catalog[id]?.system?.command == "sudo killall fseventsd")
         expect(catalog.values.first { $0.system?.restart == "spotlight" }?.system?.command
-            == "sudo launchctl kickstart -k system/com.apple.metadata.mds")
+            == "sudo killall mds")
         let owner = try decodeValue(Owner.self, ownerJSON("system:1", mem: 1, rule: id, kind: "system"))
         // A rule with copy shows its command in the parts (U-BEH-9); a future rule keeps the card (plan D3).
         let cards = Detail.cards(owner, history: [], catalog: catalog, language: .zh)
@@ -153,7 +153,7 @@ enum Phase10Tests {
     // QA12
     static func toolbarUsesThePanelHeader() throws {
         let source = String(decoding: try repoFile("app/Sources/Whoate/MainWindowView.swift"), as: UTF8.self)
-        expect(source.contains("Panel.header(model.report?.host, sort: model.sort, language)"))
+        expect(source.contains("WhyPage.header(model.report?.host, sort: model.sort, diagnosis: model.diagnosis, language)"))
         let host = try require(try designReport().host)
         let cpu = Panel.header(host, sort: .cpu, .zh)
         expect(cpu.headline.contains("整机 CPU") && cpu.detail?.contains("1 分钟负载 6.20 / 12 核") == true)

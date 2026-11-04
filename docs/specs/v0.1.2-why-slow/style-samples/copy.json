@@ -20,16 +20,12 @@
   "en": "Paging rate unavailable; based on memory pressure."
  },
  "whyMeterMemory": {
-  "zh": "内存占用：各程序合计 %@",
-  "en": "Memory footprint: %@ across programs"
+  "zh": "物理内存 %@ / %@ · %@",
+  "en": "Physical memory %@ / %@ · %@"
  },
  "whyMeterPhysical": {
   "zh": "物理内存 %@",
   "en": "Physical memory: %@"
- },
- "whyMeterOver": {
-  "zh": "物理内存 %@，超出的 %@ 在压缩内存和 SWAP 中",
-  "en": "Physical memory is %@; the other %@ is in compressed memory and swap"
  },
  "whyMeterCPU": {
   "zh": "CPU：共 %@ 核，使用 %@ 核",
@@ -172,16 +168,12 @@
   "en": "Memory is tight; paging rate is unavailable."
  },
  "whyCPUPane": {
-  "zh": "可查看窗格 %@ 在运行什么。",
-  "en": " Check what is running in pane %@."
+  "zh": "可查看 %@ 在运行什么。",
+  "en": " Check what %@ is running."
  },
  "whyOnlyOne": {
   "zh": "只有一项建议。",
   "en": "Only one suggestion."
- },
- "whyInspectPane": {
-  "zh": "查看窗格 %@ 在运行什么",
-  "en": "See what is running in pane %@"
  },
  "whyInspectOwner": {
   "zh": "查看 %@ 在运行什么",
@@ -498,5 +490,29 @@
  "whyButtonDetails": {
   "zh": "详情",
   "en": "Details"
+ },
+ "whyAmountCaption": {
+  "zh": "最多减少",
+  "en": "Up to"
+ },
+ "whyMeterSwap": {
+  "zh": "本地 SWAP %@ / %@ · %@",
+  "en": "Local swap %@ / %@ · %@"
+ },
+ "whyMeterSwapNote": {
+  "zh": "SWAP 文件会按需扩大，占比高不代表已满",
+  "en": "The swap file grows as needed, so a high share does not mean it is full"
+ },
+ "whyMeterPaged": {
+  "zh": "压缩和 SWAP · 按程序，共 %@（压缩前）",
+  "en": "Compressed and swap by program: %@ in total (before compression)"
+ },
+ "whyMeterCompressed": {
+  "zh": "压缩",
+  "en": "Compressed"
+ },
+ "whyMeterAbout": {
+  "zh": "约 %@",
+  "en": "~%@"
  }
 }

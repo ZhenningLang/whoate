@@ -31,7 +31,7 @@ impl Restart {
         match self {
             Self::None => None,
             Self::Fseventsd => Some("sudo killall fseventsd"),
-            Self::Spotlight => Some("sudo launchctl kickstart -k system/com.apple.metadata.mds"),
+            Self::Spotlight => Some("sudo killall mds"),
         }
     }
 }

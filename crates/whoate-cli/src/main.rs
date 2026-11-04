@@ -313,7 +313,7 @@ mod scenarios {
         let (view, _) = public_view(&report, &snap, &cli).unwrap();
         assert_eq!(
             view.owners[0].verdict.action.as_deref(),
-            Some("sudo launchctl kickstart -k system/com.apple.metadata.mds")
+            Some("sudo killall mds")
         );
         // Exported strings alone must not grant the trusted-action exemption.
         let untrusted: Report =

@@ -37,11 +37,13 @@ struct PanelView: View {
     }
 
     private var header: some View {
-        let header = Panel.header(model.report?.host, sort: model.sort, language)
+        let header = WhyPage.panelHeader(model.report?.host, sort: model.sort, diagnosis: model.diagnosis, language)
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                Text(header.headline).font(.title3.weight(.semibold))
-                    .help(header.help ?? "")
+                if let header {
+                    Text(header.headline).font(.title3.weight(.semibold))
+                        .help(header.help ?? "")
+                }
                 Spacer(minLength: 8)
                 // Owner 2026-10-28: the version, top right.
                 Text(AboutInfo.make(info: AboutInfo.bundleInfo(), language: language).short)
@@ -56,7 +58,7 @@ struct PanelView: View {
                 .font(.callout).monospacedDigit().foregroundStyle(.secondary)
                 .help(MemoryWording.hostHelp(language))
             }
-            if let detail = header.detail {
+            if let detail = header?.detail {
                 Text(detail).font(.callout).foregroundStyle(.secondary).monospacedDigit()
             }
             if let host = model.report?.host { PressureBar(host: host) }
@@ -93,9 +95,6 @@ struct PanelView: View {
                 if let sentence = WhyPage.panelSentence(diagnosis, report: model.report, rows: rows, language: language) {
                     Text(sentence).font(.callout).monospacedDigit().foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                }
-                if let meter = WhyPage.memoryMeter(model.report, rows: rows, language: language), !meter.segments.isEmpty {
-                    WhyBar(meter: meter, height: 10, showsLabels: false)
                 }
                 if let caption = WhyPage.panelCaption(diagnosis, language: language) {
                     Text(caption).font(.caption).monospacedDigit().foregroundStyle(.secondary)

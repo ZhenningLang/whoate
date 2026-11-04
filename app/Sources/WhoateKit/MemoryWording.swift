@@ -84,6 +84,12 @@ public enum MemoryWording {
         return L10n.format(.memSplit, language, Format.bytes(physical), Format.bytes(row.memBytes - physical))
     }
 
+    /// A row's estimated part in physical memory; nil when it cannot be split.
+    public static func physicalPart(_ row: PanelRow) -> UInt64? {
+        guard row.unknownMemCount == 0, let physical = row.physicalBytes else { return nil }
+        return min(physical, row.memBytes)
+    }
+
     /// A kind's hover: its owners' parts added up, only when every owner's split is known.
     public static func hover(_ owners: [PanelRow], _ language: Language) -> String? {
         guard !owners.isEmpty, owners.allSatisfy({ $0.unknownMemCount == 0 && $0.physicalBytes != nil }) else { return nil }

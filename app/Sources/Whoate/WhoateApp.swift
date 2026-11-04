@@ -151,6 +151,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Opt-in safe event log; no process, argv or session source content.
             appendLine("\(Date().timeIntervalSince1970)\t\(mode)\n", to: path, failure: "schedule_log_failed")
         })
+        model.useStandInWhenReplaying(automation)
         model.profile = settings.refreshProfile
         settingsModel = Self.makeSettingsModel(settings, automation: automation)
         firstLaunch = FirstLaunch.shouldRun(store: store, automation: automation.isActive, environment: environment)

@@ -156,8 +156,7 @@ extension MachineState {
     }
 }
 
-/// One bar of the page: a sentence above it, sized segments, and for memory the line
-/// where physical memory ends.
+/// One bar of the page: a sentence above it, sized segments, and a line under it if it needs one.
 public struct WhyMeter: Equatable, Sendable {
     public struct Segment: Equatable, Sendable {
         public var label: String
@@ -165,18 +164,17 @@ public struct WhyMeter: Equatable, Sendable {
         /// Which kind's colour it takes; nil for "other" and "unattributed", which have none.
         public var category: MainCategory? = nil
         public var fraction: Double
-        /// Wide enough to carry its words; a narrower one keeps them in its hover.
-        public var showsLabel: Bool
         /// The first suggestion's own segment, when the machine's CPU is busy.
         public var focused = false
+        /// Memory's two grays, the panel header's: nil for the quiet "other" of the CPU bar.
+        public var gray: Gray? = nil
         public var text: String { label + " " + value }
     }
+    public enum Gray: Equatable, Sendable { case used, compressed }
     public var head: String
     public var trailing: String?
     public var segments: [Segment]
-    /// Physical memory as a fraction of the bar; nil when programs fit inside it.
-    public var limitFraction: Double?
-    public var overNote: String?
+    public var note: String? = nil
 }
 
 public struct WhyHeading: Equatable, Sendable {
@@ -209,8 +207,6 @@ public struct WhyDetailRow: Identifiable, Equatable, Sendable {
 /// The "why slow" page's logic, kept here because views cannot be tested (research F2).
 /// Everything reads what Diagnosis and the rows already decided; nothing is judged again.
 public enum WhyPage {
-    /// Below this a segment is too narrow for its words.
-    private static let labelFraction = 0.12
     /// A gap smaller than this is rounding between two samples, not unattributed CPU.
     private static let minimumUnattributedCores = 0.05
     /// Same value as Diagnosis' CPU-busy test, a literal there: `panelSentence` only uses
@@ -224,6 +220,7 @@ public enum WhyPage {
         var value: String
         var focused = false
         var category: MainCategory? = nil
+        var gray: WhyMeter.Gray? = nil
     }
 
     private static func biggestFirst(_ a: Piece, _ b: Piece) -> Bool {
@@ -232,9 +229,8 @@ public enum WhyPage {
 
     private static func segments(_ pieces: [Piece], whole: Double) -> [WhyMeter.Segment] {
         pieces.map { piece in
-            let fraction = whole > 0 ? piece.amount / whole : 0
-            return WhyMeter.Segment(label: piece.label, value: piece.value, category: piece.category, fraction: fraction,
-                                    showsLabel: fraction >= labelFraction, focused: piece.focused)
+            WhyMeter.Segment(label: piece.label, value: piece.value, category: piece.category,
+                             fraction: whole > 0 ? piece.amount / whole : 0, focused: piece.focused, gray: piece.gray)
         }
     }
 
@@ -252,29 +248,79 @@ public enum WhyPage {
         return (bytes, Diagnosis.memory(bytes, incomplete: rows.contains { $0.unknownMemCount > 0 }, language))
     }
 
-    public static func memoryMeter(_ report: Report?, rows: [PanelRow], language: Language) -> WhyMeter? {
-        guard let host = report?.host else { return nil }
-        let groups = grouped(rows)
-        let owners = groups.named.flatMap(\.1) + groups.other
-        let total = footprint(owners, language)
-        var pieces = groups.named.filter { !$0.1.isEmpty }.map { category, rows -> Piece in
-            let sum = footprint(rows, language)
-            return Piece(label: category.title(language), amount: Double(sum.bytes), value: sum.value, category: category)
-        }.sorted(by: biggestFirst)
-        if !groups.other.isEmpty {
-            let sum = footprint(groups.other, language)
-            pieces.append(Piece(label: L10n.text(.other, language), amount: Double(sum.bytes), value: sum.value))
+    /// Memory's kinds, the sidebar's order: the two bars read side by side, and a kind keeps its
+    /// place from one refresh to the next.
+    private static let memoryKinds: [MainCategory] = [.tmux, .agents, .apps, .orphans, .system]
+
+    private static func ofKind(_ category: MainCategory, _ rows: [PanelRow]) -> [PanelRow] {
+        rows.filter { $0.source == .owner && MainWindowModel.matches($0, category) }
+    }
+
+    /// Scales `sizes` down to add up to exactly `room`; the rounding goes to the largest.
+    private static func shrink(_ sizes: [UInt64], to room: UInt64) -> [UInt64] {
+        let sum = sizes.reduce(0, +)
+        guard sum > 0 else { return sizes }
+        var scaled = sizes.map { sum.dividingFullWidth($0.multipliedFullWidth(by: room)).quotient }
+        if let largest = scaled.indices.max(by: { scaled[$0] < scaled[$1] }) {
+            scaled[largest] += room - scaled.reduce(0, +)
         }
-        let physical = host.memTotalBytes
-        var meter = WhyMeter(head: L10n.format(.whyMeterMemory, language, total.value),
-                             trailing: L10n.format(.whyMeterPhysical, language, Format.bytes(physical)),
-                             segments: segments(pieces, whole: Double(max(total.bytes, physical))))
-        if total.bytes > physical && physical > 0 {
-            let excess = Diagnosis.memory(total.bytes - physical, incomplete: owners.contains { $0.unknownMemCount > 0 }, language)
-            meter.limitFraction = Double(physical) / Double(total.bytes)
-            meter.overNote = L10n.format(.whyMeterOver, language, Format.bytes(physical), excess)
+        return scaled
+    }
+
+    /// Physical memory, as a share of the machine: each kind's estimate, the compressor's part,
+    /// and the rest of what is used. Estimates count shared pages, so they can add up past the
+    /// room left beside the compressor: they then shrink in proportion and say "about".
+    public static func physicalMeter(_ host: Host?, rows: [PanelRow], language: Language) -> WhyMeter {
+        guard let host, host.memTotalBytes > 0 else {
+            return WhyMeter(head: L10n.format(.whyMeterMemory, language, "—", "—", "—"), segments: [])
         }
-        return meter
+        let head = L10n.format(.whyMeterMemory, language, Format.bytes(host.memUsedBytes), Format.bytes(host.memTotalBytes),
+                               MemoryWording.percent(host.memUsedBytes, of: host.memTotalBytes))
+        let compressed = min(host.compressedBytes, host.memUsedBytes)
+        let room = host.memUsedBytes - compressed
+        let kinds = memoryKinds.map { category -> (category: MainCategory, bytes: UInt64, unread: Bool) in
+            let members = ofKind(category, rows)
+            return (category, members.reduce(0) { $0 + (MemoryWording.physicalPart($1) ?? 0) }, members.contains { MemoryWording.physicalPart($0) == nil })
+        }
+        let estimated = kinds.reduce(UInt64(0)) { $0 + $1.bytes }
+        let shrunk = estimated > room
+        let sizes = shrunk ? shrink(kinds.map(\.bytes), to: room) : kinds.map(\.bytes)
+        var pieces = zip(kinds, sizes).compactMap { kind, size -> Piece? in
+            guard size > 0 || kind.unread else { return nil }
+            let value = shrunk && size > 0 ? L10n.format(.whyMeterAbout, language, Format.bytes(size)) : Diagnosis.memory(size, incomplete: kind.unread, language)
+            return Piece(label: kind.category.title(language), amount: Double(size), value: value, category: kind.category)
+        }
+        if compressed > 0 {
+            pieces.append(Piece(label: L10n.text(.whyMeterCompressed, language), amount: Double(compressed), value: Format.bytes(compressed), gray: .compressed))
+        }
+        if room > estimated {
+            pieces.append(Piece(label: L10n.text(.other, language), amount: Double(room - estimated), value: Format.bytes(room - estimated), gray: .used))
+        }
+        return WhyMeter(head: head, segments: segments(pieces, whole: Double(max(host.memTotalBytes, host.memUsedBytes))))
+    }
+
+    /// What lies outside physical memory, by program and before compression: footprint minus
+    /// the physical estimate. The bar's whole is its own total, not a capacity. Swap per program
+    /// cannot be read, so no part claims to be swap; the machine's swap sits beside the title.
+    public static func pagedMeter(_ host: Host?, rows: [PanelRow], language: Language) -> WhyMeter {
+        let owners = rows.filter { $0.source == .owner }
+        func outside(_ row: PanelRow) -> UInt64 { MemoryWording.physicalPart(row).map { row.memBytes - $0 } ?? 0 }
+        let kinds = memoryKinds.map { category in (category: category, bytes: ofKind(category, rows).reduce(UInt64(0)) { $0 + outside($1) }) }
+        let total = owners.reduce(UInt64(0)) { $0 + (MemoryWording.physicalPart($1) == nil ? $1.memBytes : outside($1)) }
+        let other = total - kinds.reduce(0) { $0 + $1.bytes }
+        let incomplete = owners.contains { MemoryWording.physicalPart($0) == nil }
+        var pieces = kinds.filter { $0.bytes > 0 }.map {
+            Piece(label: $0.category.title(language), amount: Double($0.bytes), value: Format.bytes($0.bytes), category: $0.category)
+        }
+        if other > 0 || incomplete {
+            pieces.append(Piece(label: L10n.text(.other, language), amount: Double(other), value: Diagnosis.memory(other, incomplete: incomplete, language), gray: .used))
+        }
+        let swapTotal = host?.swapTotalBytes
+        let swap = L10n.format(.whyMeterSwap, language, host.map { Format.bytes($0.swapUsedBytes) } ?? "—", swapTotal.map(Format.bytes) ?? "—",
+                               host.flatMap { host in swapTotal.map { MemoryWording.percent(host.swapUsedBytes, of: $0) } } ?? "—")
+        return WhyMeter(head: L10n.format(.whyMeterPaged, language, Diagnosis.memory(total, incomplete: incomplete, language)), trailing: swap,
+                        segments: segments(pieces, whole: Double(total)),
+                        note: host.flatMap(Panel.swapFraction) == nil ? nil : L10n.text(.whyMeterSwapNote, language))
     }
 
     private static func cores(_ value: Double) -> String { String(format: "%.1f", value) }
@@ -307,7 +353,7 @@ public enum WhyPage {
         }
         if let focus {
             let sum = read([focus])
-            let name = report?.owners.first { $0.id == focus.id }?.label ?? focus.title
+            let name = report?.owners.first { $0.id == focus.id }.map { RowNames.spokenName($0, language) } ?? focus.title
             let label = focus.kind == .agentSession ? L10n.text(.whyMeterThisSession, language) : name
             pieces.insert(Piece(label: label, amount: sum.cores, value: sum.value, focused: true, category: MainWindowModel.category(of: focus)), at: 0)
         }
@@ -325,12 +371,12 @@ public enum WhyPage {
                         segments: segments(pieces, whole: whole))
     }
 
-    /// The page's bars, the one that explains the conclusion first. None while judging.
+    /// The page's bars, those that explain the conclusion first. None while judging.
     public static func meters(_ report: Report?, rows: [PanelRow], diagnosis: Diagnosis?, language: Language) -> [WhyMeter] {
         guard let diagnosis, diagnosis.state != .judging else { return [] }
-        let memory = memoryMeter(report, rows: rows, language: language)
-        let cpu = cpuMeter(report, rows: rows, diagnosis: diagnosis, language: language)
-        return (diagnosis.state == .cpuBusy ? [cpu, memory] : [memory, cpu]).compactMap { $0 }
+        let memory = [physicalMeter(report?.host, rows: rows, language: language), pagedMeter(report?.host, rows: rows, language: language)]
+        let cpu = cpuMeter(report, rows: rows, diagnosis: diagnosis, language: language).map { [$0] } ?? []
+        return diagnosis.state == .cpuBusy ? cpu + memory : memory + cpu
     }
 
     public static func heading(count: Int, state: MachineState, language: Language) -> WhyHeading? {
@@ -366,22 +412,22 @@ public enum WhyPage {
         let owners = s.ownerIDs.compactMap { id in report?.owners.first { $0.id == id } }
         let first = s.ownerIDs.first.flatMap { id in report?.owners.first { $0.id == id } }
         let category = s.ownerIDs.first.flatMap { id in rows.first { $0.id == id } }.flatMap { MainWindowModel.category(of: $0) }
-        let footprint = L10n.text(.memFootprint, language)
+        let upTo = L10n.text(.whyAmountCaption, language)
         var look: WhySuggestionLook
         switch s.kind {
         case .restart:
-            look = WhySuggestionLook(category: .system, name: first?.label, tags: s.secondary.map { [.release($0)] } ?? [], amountNote: footprint)
+            look = WhySuggestionLook(category: .system, name: first?.label, tags: s.secondary.map { [.release($0)] } ?? [], amountNote: upTo)
         case .browserTabs:
-            look = WhySuggestionLook(category: .apps, name: s.secondary, amountNote: footprint)
+            look = WhySuggestionLook(category: .apps, name: s.secondary, amountNote: upTo)
         case .idleSessions:
             // The same promise as the card's recovery line: every session, or none (U-BEH-7, U-SPK-6).
             let recoverable = owners.count == s.ownerIDs.count && BatchKillConfirmation.supportsRecovery(owners)
             look = WhySuggestionLook(category: .agents, name: s.secondary,
-                                     tags: recoverable ? [.recoverable(L10n.text(.whyTagRecoverable, language))] : [], amountNote: footprint)
+                                     tags: recoverable ? [.recoverable(L10n.text(.whyTagRecoverable, language))] : [], amountNote: upTo)
         case .closeOwner:
-            look = WhySuggestionLook(category: category, name: first?.label, amountNote: footprint)
+            look = WhySuggestionLook(category: category, name: first?.label, amountNote: upTo)
         case .cpu:
-            look = WhySuggestionLook(category: category, name: first?.label, amountNote: s.secondary)
+            look = WhySuggestionLook(category: category, name: first.map { RowNames.spokenName($0, language) }, amountNote: s.secondary)
         }
         if report == nil { look.name = nil }
         return look
@@ -405,35 +451,65 @@ public enum WhyPage {
         }.sorted { $0.bytes == $1.bytes ? $0.id < $1.id : $0.bytes > $1.bytes }
     }
 
-    /// A session's name in a list: its title, then the pane that tells two alike apart.
-    private static func sessionName(_ owner: Owner, _ language: Language) -> String {
-        let title = RowNames.title(owner, language)
-        return owner.origin?.tmuxPane.map { title + " · " + $0 } ?? title
-    }
-
-    private static func sessionRow(_ owner: Owner, detail: String?, _ language: Language) -> WhyDetailRow {
-        WhyDetailRow(id: owner.id, name: sessionName(owner, language), detail: detail,
+    private static func sessionRow(_ owner: Owner, name: String, detail: String?, _ language: Language) -> WhyDetailRow {
+        WhyDetailRow(id: owner.id, name: name, detail: detail,
                      value: Diagnosis.memory(owner.memBytes, incomplete: owner.unknownMemCount > 0, language), bytes: owner.memBytes)
     }
 
     public static func idleRows(_ candidates: [Owner], language: Language) -> [WhyDetailRow] {
-        candidates.map { owner in
-            sessionRow(owner, detail: owner.agent?.idleSeconds.map { L10n.format(.idleFor, language, Format.duration($0, language)) }, language)
+        zip(candidates, RowNames.uniqueTitles(candidates, language)).map { owner, name in
+            sessionRow(owner, name: name, detail: owner.agent?.idleSeconds.map { L10n.format(.idleFor, language, Format.duration($0, language)) }, language)
         }
     }
 
     public static func batchRows(_ confirmation: BatchKillConfirmation, language: Language) -> [WhyDetailRow] {
-        confirmation.owners.map { sessionRow($0, detail: nil, language) }
+        zip(confirmation.owners, RowNames.uniqueTitles(confirmation.owners, language)).map {
+            sessionRow($0, name: $1, detail: nil, language)
+        }
     }
 
     /// One line per session: ended, or what each process that did not end answered.
     public static func batchResultRows(_ result: BatchKillOutcome, language: Language) -> [WhyDetailRow] {
         // `sessions` is built from `confirmation.owners`, one to one and in order.
-        zip(result.confirmation.owners, result.sessions).map { owner, session in
+        zip(batchRows(result.confirmation, language: language), result.sessions).map { row, session in
             let lines: [String] = session.failures.map { L10n.format(.processNumber, language, String($0.pid)) + " " + $0.text }
             let reason = lines.isEmpty ? L10n.text(.unknownStatus, language) : lines.joined(separator: " · ")
-            let value = session.succeeded ? L10n.text(.terminated, language) : reason
-            return WhyDetailRow(id: owner.id, name: sessionName(owner, language), value: value, bytes: owner.memBytes, warn: !session.succeeded)
+            var row = row
+            row.value = session.succeeded ? L10n.text(.terminated, language) : reason
+            row.warn = !session.succeeded
+            return row
+        }
+    }
+
+    /// The panel's and the toolbar's header: one conclusion with the page below it (U-BEH-14);
+    /// without a diagnosis, or when it says "not slow", the same header as before. In CPU
+    /// order the figure it replaces moves into the line under it, so it is not lost. The
+    /// hover carries the conclusion whole, because the toolbar's pill can cut a long name.
+    public static func header(_ host: Host?, sort: SortKey, diagnosis: Diagnosis?, _ language: Language) -> Header {
+        var header = Panel.header(host, sort: sort, language)
+        guard let diagnosis, headerLevel(diagnosis) != nil else { return header }
+        if sort == .cpu { header.detail = [header.headline, header.detail].compactMap { $0 }.joined(separator: " · ") }
+        header.headline = diagnosis.headline
+        header.help = [diagnosis.headline, header.help].compactMap { $0 }.joined(separator: "\n")
+        return header
+    }
+
+    /// The panel says a problem once, in its diagnosis block (U-BEH-14). So the header has no
+    /// first line in memory order, only its numbers; in CPU order that line is a figure. While
+    /// checking there is no block, and the header says so itself.
+    public static func panelHeader(_ host: Host?, sort: SortKey, diagnosis: Diagnosis?, _ language: Language) -> Header? {
+        guard diagnosis?.state.isProblem == true else { return header(host, sort: sort, diagnosis: diagnosis, language) }
+        return sort == .cpu ? Panel.header(host, sort: .cpu, language) : nil
+    }
+
+    /// The toolbar pill's level for that conclusion; nil when it keeps today's. Still
+    /// checking raises no flag (plan D1).
+    public static func headerLevel(_ diagnosis: Diagnosis?) -> Level? {
+        switch diagnosis?.state {
+        case .memoryShort: .act
+        case .cpuBusy: .watch
+        case .judging: .ok
+        case .calm, nil: nil
         }
     }
 

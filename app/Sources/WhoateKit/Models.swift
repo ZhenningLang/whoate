@@ -438,7 +438,7 @@ public struct Insight: Decodable, Sendable, Equatable, Identifiable {
         public var command: String? {
             switch restart {
             case "fseventsd": "sudo killall fseventsd"
-            case "spotlight": "sudo launchctl kickstart -k system/com.apple.metadata.mds"
+            case "spotlight": "sudo killall mds"
             default: nil
             }
         }

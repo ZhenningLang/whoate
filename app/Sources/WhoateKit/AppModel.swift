@@ -182,7 +182,8 @@ public final class AppModel {
         if batchClose != .idle { cancelBatchClose() } else { cancelClose() }
     }
 
-    /// Automation only (WHOATE_UI_CONFIRM=batch): answers like the core and sends nothing.
+    /// Automation and replays only (WHOATE_UI_CONFIRM=batch, WHOATE_UI_FIXTURE): answers like
+    /// the core and sends nothing.
     /// `partial`: first pid still alive, third refused, the rest ended; force ends the survivor.
     /// The demo sessions have two pids each, so these land on two sessions: one turns
     /// into a success after the force, the other stays a failure.
@@ -212,6 +213,13 @@ public final class AppModel {
             }
             return (result.results.allSatisfy { $0.status == .terminated } ? 0 : 1, .value(result))
         }
+    }
+
+    /// Replayed data names whatever pids the fixture has, and a real process can hold one of
+    /// them, so a replay never sends a signal: a close by hand gets the same result pages
+    /// from the stand-in. Called as the model is made, before any window or click exists.
+    public func useStandInWhenReplaying(_ automation: Automation) {
+        if automation.replaysFixture { kill = Self.automationBatchKill(step: automation.closeStep) }
     }
 
     /// The interface language; the engine is told on its next tick (Phase 11: 立即生效).
@@ -413,8 +421,16 @@ public final class AppModel {
     /// window share this one selection path: the row's category, then a scroll to it (R9).
     /// A click in the list sets `selectedOwnerID` directly and never scrolls.
     public func select(_ value: String) {
-        markMainSelection()
         let (category, id) = MainWindowModel.select(value, rows: rows(limit: .max))
+        show(category, id)
+    }
+
+    /// A line of an expanded suggestion (U-BEH-14): the owner's details under "all",
+    /// whatever its kind. Stays inside whoate, and leaves the checkboxes and the open card alone.
+    public func showOwner(_ id: String) { show(.all, id) }
+
+    private func show(_ category: MainCategory, _ id: String?) {
+        markMainSelection()
         self.category = category
         selectedOwnerID = id
         if let id { scrollRequest = ScrollRequest(id: id, serial: (scrollRequest?.serial ?? 0) + 1) }

@@ -109,29 +109,52 @@ public enum RowNames {
             }
             return row
         }
-        // Pass 1 adds a readable word; pass 2 adds the id tail (the pid for orphans)
-        // to whatever still collides; pass 3 the whole id. Ids are unique, so titles end unique.
+        let titles = unique(named.map { (id: $0.id, title: $0.title) }, owners: owners, language: language)
+        for index in named.indices { named[index].title = titles[index] }
+        return named
+    }
+
+    /// The owners' titles in a list of their own (the "why slow" page, the close card), in
+    /// its order, with the same words telling two alike apart as in the full list.
+    public static func uniqueTitles(_ list: [Owner], _ language: Language) -> [String] {
+        let owners = Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        return unique(list.map { (id: $0.id, title: title($0, language)) }, owners: owners, language: language)
+    }
+
+    /// An owner's name in a sentence (U-BEH-14): its title, never a pane number. A redacted
+    /// replay labels a pane "session:%6" (fixture.rs), which says nothing more than the number,
+    /// so such a pane is called what it is. A live pane's "main:10.1" is kept.
+    public static func spokenName(_ owner: Owner, _ language: Language) -> String {
+        let name = title(owner, language)
+        let last = name.split(separator: ":").last.map(String.init) ?? name
+        return TmuxJump.validPane(last) == nil ? name : L10n.text(.kindPane, language)
+    }
+
+    /// Pass 1 adds a readable word; pass 2 adds the id tail (the pid for orphans)
+    /// to whatever still collides; pass 3 the whole id. Ids are unique, so titles end unique.
+    private static func unique(_ items: [(id: String, title: String)], owners: [String: Owner], language: Language) -> [String] {
+        var titles = items.map(\.title)
         for pass in 1...3 {
-            for (_, indices) in Dictionary(grouping: named.indices, by: { named[$0].title }) where indices.count > 1 {
+            for (_, indices) in Dictionary(grouping: titles.indices, by: { titles[$0] }) where indices.count > 1 {
                 // The shortest id (com.openai.codex before com.openai.codex.cli) keeps the plain title.
-                let sorted = indices.sorted { (named[$0].id.count, named[$0].id) < (named[$1].id.count, named[$1].id) }
+                let sorted = indices.sorted { (items[$0].id.count, items[$0].id) < (items[$1].id.count, items[$1].id) }
                 for (offset, index) in sorted.dropFirst().enumerated() {
-                    let row = named[index]
+                    let id = items[index].id
                     // R25: a session's id ("agent:kilo:pid:86021") is never shown.
-                    let session = owners[row.id]?.kind == .agentSession ? owners[row.id]?.agent : nil
+                    let session = owners[id]?.kind == .agentSession ? owners[id]?.agent : nil
                     let extra = switch (pass, session) {
-                    case (1, _): suffix(row, owner: owners[row.id], language: language)
+                    case (1, _): suffix(id: id, title: titles[index], owner: owners[id], language: language)
                     case (2, let agent?): agent.sessionId.map { String($0.prefix(8)) }
-                        ?? "pid " + String(row.id.split(separator: ":").last ?? "")
-                    case (2, nil): String(row.id.split(separator: ":").last ?? Substring(row.id))
+                        ?? "pid " + String(id.split(separator: ":").last ?? "")
+                    case (2, nil): String(id.split(separator: ":").last ?? Substring(id))
                     case (_, _?): "\(offset + 2)"
-                    default: row.id
+                    default: id
                     }
-                    named[index].title += " · " + extra
+                    titles[index] += " · " + extra
                 }
             }
         }
-        return named
+        return titles
     }
 
     /// Kind word · the largest part · process count: one part only, and without the
@@ -149,17 +172,17 @@ public enum RowNames {
     }
 
     /// Largest part name when it says something new, else the kind word, else the id tail.
-    static func suffix(_ row: PanelRow, owner: Owner?, language: Language) -> String {
+    static func suffix(id: String, title: String, owner: Owner?, language: Language) -> String {
         if let owner, owner.kind == .app,
            let part = owner.parts.max(by: { $0.memBytes < $1.memBytes })?.name,
-           part.lowercased() != row.title.lowercased() {
+           part.lowercased() != title.lowercased() {
             return part
         }
         if let owner, owner.kind != .app, let word = kindWord(owner.kind, language) { return word }
         if let owner, owner.kind == .agentSession, let agent = owner.agent {
             return launch(owner, language) ?? tool(agent.tool)
         }
-        return String(row.id.split(separator: ".").last ?? Substring(row.id))
+        return String(id.split(separator: ".").last ?? Substring(id))
     }
 
     /// "分属 22 个归属：Claude Code 会话 15、opencode 会话 4、孤儿 2…" — at most three groups.

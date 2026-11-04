@@ -69,18 +69,18 @@ public struct Diagnosis: Equatable, Sendable {
                         origin.paneAlive == true ? origin.tmuxPane.flatMap(TmuxJump.validPane) : nil
                     }
                     return Suggestion(id: "cpu:\(owner.id)", kind: .cpu(pane: pane),
-                                      title: pane.map { fmt(.whyInspectPane, $0) } ?? fmt(.whyInspectOwner, owner.label),
+                                      title: fmt(.whyInspectOwner, RowNames.spokenName(owner, language)),
                                       cost: text(.whyCPUCost), amountBytes: nil,
                                       amount: prefix + fmt(.whyCores, String(format: "%.1f", pct / 100)),
                                       secondary: cores.map { fmt(.whyMachineShare, prefix + Format.cpu(pct / Double($0))) },
                                       ownerIDs: [owner.id], readIncomplete: lower)
                 }
                 let headline = host.cpu?.systemPct.map { $0 / usage >= 0.5 } == true ? text(.whyCPUKernel)
-                    : candidates.first.map { fmt(.whyCPUOwner, $0.label) } ?? text(.whyCPU)
+                    : candidates.first.map { fmt(.whyCPUOwner, RowNames.spokenName($0, language)) } ?? text(.whyCPU)
                 var explanation = cores.flatMap { count in busy.map { fmt(.whyCPUDetail, "\(count)", String(format: "%.1f", $0)) } }
                     ?? fmt(.whyCPUUnknownCores, Format.cpu(usage))
                 if host.pressure == .normal { explanation += text(.whyMemoryOK) }
-                if case .cpu(let pane)? = suggestions.first?.kind, let pane { explanation += fmt(.whyCPUPane, pane) }
+                if case .cpu(_?)? = suggestions.first?.kind, let first = candidates.first { explanation += fmt(.whyCPUPane, RowNames.spokenName(first, language)) }
                 var notes = candidates.compactMap { owner in owner.cpuChildrenPct.map { fmt(.whyChildren, String(format: "%.1f", $0 / 100)) } }
                 if suggestions.count == 1 { notes.append(text(.whyOnlyOne)) }
                 return Diagnosis(state: .cpuBusy, headline: headline, explanation: explanation, suggestions: suggestions,

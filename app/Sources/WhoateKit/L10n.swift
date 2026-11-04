@@ -49,7 +49,7 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case whyRestart, whyRestartCost, whyTabs, whyTabsCost, whySessions, whySaveWork, whyCloseOwner, whyCloseCost
     case whyRemaining, whyEnough, whyIncompleteTail, whyNoAction, whySessionTotal, whyKernel
     case whyCPU, whyCPUOwner, whyCPUKernel, whyNoCulprit, whyCPUDetail, whyCPUUnknownCores
-    case whyInspectPane, whyInspectOwner, whyCPUCost, whyCores, whyMachineShare, whyChildren
+    case whyInspectOwner, whyCPUCost, whyCores, whyMachineShare, whyChildren
     case whyCalm, whyCalmDetail, whyTight, whyScope
     case whyAlsoCPU, whySessionCount, whySaveAndRecover
     case whySessionOne, whySessionCountOne
@@ -58,7 +58,7 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case whyHeadingMemoryNote, whyHeadingCPUNote, whyStillSlow
     case whyButtonCommand, whyButtonParts, whyButtonSessions, whyButtonJump, whyButtonDetails
     case whyRestartNote, whyTabParts, whyTabsNote, whyListCaption, whyCloseSelected, whyEndSessions, whyRechecking
-    case whyMeterMemory, whyMeterPhysical, whyMeterOver, whyMeterCPU, whyMeterCPUUnknown, whyMeterKernel
+    case whyMeterMemory, whyMeterPhysical, whyMeterSwap, whyMeterSwapNote, whyMeterPaged, whyMeterCompressed, whyMeterAbout, whyAmountCaption, whyMeterCPU, whyMeterCPUUnknown, whyMeterKernel
     case whyMeterUnattributed, whyMeterThisSession, whyMeterOtherOf
     case whyPanelMemory, whyPanelCPUAlso, whyPanelCaption
     case whyTagRecoverable
@@ -203,11 +203,11 @@ public enum L10n {
         .whyHeadingMemoryNote: ("按可减少的占用排序。数字是上限，实际通常更少", "Sorted by footprint each can reduce. These are upper limits; actual savings are usually lower."),
         .whyHeadingCPUNote: ("按 CPU 占用排序", "Sorted by CPU use"),
         .whyStillSlow: ("还是卡的话", "If it is still slow"),
-        .whyButtonCommand: ("看命令", "Show command"),
-        .whyButtonParts: ("看明细", "Show breakdown"),
-        .whyButtonSessions: ("逐个看", "Review each"),
+        .whyButtonCommand: ("命令", "Command"),
+        .whyButtonParts: ("明细", "Details"),
+        .whyButtonSessions: ("明细", "Details"),
         .whyButtonJump: ("跳到窗格", "Jump to pane"),
-        .whyButtonDetails: ("看详情", "View details"),
+        .whyButtonDetails: ("详情", "Details"),
         .whyRestartNote: ("在终端运行这条命令，whoate 不会替你执行：", "Run this in a terminal. whoate will not run it for you:"),
         .whyTabParts: ("%@ · %@ 个标签进程", "%@ tab processes: %@"),
         .whyTabsNote: ("whoate 无法对应进程和标签页。可在浏览器任务管理器查看（Shift + Esc）。", "whoate cannot match processes to tabs. Use the browser task manager (Shift + Esc)."),
@@ -215,9 +215,14 @@ public enum L10n {
         .whyCloseSelected: ("关闭选中的会话…", "Close selected sessions…"),
         .whyEndSessions: ("结束 %@ 个会话", "End sessions: %@"),
         .whyRechecking: ("正在重新检查…", "Checking again…"),
-        .whyMeterMemory: ("内存占用：各程序合计 %@", "Memory footprint: %@ across programs"),
+        .whyMeterMemory: ("物理内存 %@ / %@ · %@", "Physical memory %@ / %@ · %@"),
         .whyMeterPhysical: ("物理内存 %@", "Physical memory: %@"),
-        .whyMeterOver: ("物理内存 %@，超出的 %@ 在压缩内存和 SWAP 中", "Physical memory is %@; the other %@ is in compressed memory and swap"),
+        .whyMeterSwap: ("本地 SWAP %@ / %@ · %@", "Local swap %@ / %@ · %@"),
+        .whyMeterSwapNote: ("SWAP 文件会按需扩大，占比高不代表已满", "The swap file grows as needed, so a high share does not mean it is full"),
+        .whyMeterPaged: ("压缩和 SWAP · 按程序，共 %@（压缩前）", "Compressed and swap by program: %@ in total (before compression)"),
+        .whyMeterCompressed: ("压缩", "Compressed"),
+        .whyMeterAbout: ("约 %@", "~%@"),
+        .whyAmountCaption: ("最多减少", "Up to"),
         .whyMeterCPU: ("CPU：共 %@ 核，使用 %@ 核", "CPU: %@ cores, %@ in use"),
         .whyMeterCPUUnknown: ("CPU：使用率 %@，读不到核数", "CPU: %@ in use; core count unavailable"),
         .whyMeterKernel: ("其中系统内核 %@ 核", "%@ cores in the system kernel"),
@@ -273,10 +278,9 @@ public enum L10n {
         .whyCulpritUnknown: ("读不到核数，无法判断是否集中在单个程序。", "Without the core count, whoate cannot tell whether one program stands out."),
         .whyTightUnknownPaging: ("内存偏紧；读不到换页速率。", "Memory is tight; paging rate is unavailable."),
         .whyMemoryOK: ("内存够用。", " Memory pressure is normal."),
-        .whyCPUPane: ("可查看窗格 %@ 在运行什么。", " Check what is running in pane %@."),
+        .whyCPUPane: ("可查看 %@ 在运行什么。", " Check what %@ is running."),
         .whyOnlyOne: ("只有一项建议。", "Only one suggestion."),
         .whyNoPaging: ("没有明显的换页。", " No noticeable paging."),
-        .whyInspectPane: ("查看窗格 %@ 在运行什么", "See what is running in pane %@"),
         .whyInspectOwner: ("查看 %@ 在运行什么", "See what %@ is running"),
         .whyCPUCost: ("测试或构建停掉后要重跑；不急可以等它结束", "Stopping a test or build means running it again; if it is not urgent, you can let it finish"),
         .whyCores: ("%@ 核", "%@ cores"),

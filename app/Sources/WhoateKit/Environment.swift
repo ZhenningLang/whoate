@@ -59,6 +59,15 @@ public struct Automation: Equatable, Sendable {
     public var windowFile: String?
     /// Debug Rust library only: fixture replayed instead of the live engine.
     public var fixture: String?
+    /// The data on screen comes from `fixture`, not this Mac: Main.makeEngine replays it
+    /// and never falls back to the live engine. A release build ignores the variable.
+    public var replaysFixture: Bool {
+        #if WHOATE_FIXTURE
+        fixture != nil
+        #else
+        false
+        #endif
+    }
     public var scheduleLog: String?
     public var panelCloseAfter: Double?
     /// One line per change of activation policy, main windows, key/visible/occlusion or refresh mode.

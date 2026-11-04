@@ -126,15 +126,18 @@ enum TitlebarDim {
     }
 }
 
-/// Toolbar: pressure pill and used/total/swap; in CPU mode the panel's CPU header.
+/// Toolbar: the diagnosis's conclusion or the pressure pill, and used/total/swap; in CPU
+/// mode the panel's CPU header.
 struct HostToolbar: View {
     let model: AppModel
     var body: some View {
         let language = model.language
-        let header = Panel.header(model.report?.host, sort: model.sort, language)
+        let header = WhyPage.header(model.report?.host, sort: model.sort, diagnosis: model.diagnosis, language)
+        let level = WhyPage.headerLevel(model.diagnosis) ?? Self.level(model.report?.host?.pressure, sort: model.sort)
         HStack(spacing: 12) {
-            Pill(text: header.headline, level: Self.level(model.report?.host?.pressure, sort: model.sort),
-                 symbol: Self.symbol(model.report?.host?.pressure, sort: model.sort))
+            // A diagnosis can name a long session: the pill stops here, and the hover has it whole.
+            Pill(text: header.headline, level: level, symbol: Self.symbol(level))
+                .frame(maxWidth: Self.pillWidth)
                 .help(header.help ?? "")
             if model.sort == .cpu, let detail = header.detail {
                 Text(detail).font(.callout).monospacedDigit().foregroundStyle(.secondary)
@@ -160,14 +163,16 @@ struct HostToolbar: View {
         default: return .ok
         }
     }
-    static func symbol(_ pressure: Pressure?, sort: SortKey) -> String? {
-        guard sort == .memory else { return nil }
-        switch pressure {
-        case .critical: return "exclamationmark.triangle.fill"
-        case .warn: return "exclamationmark.circle.fill"
+    static func symbol(_ level: Level) -> String? {
+        switch level {
+        case .act: return "exclamationmark.triangle.fill"
+        case .watch: return "exclamationmark.circle.fill"
         default: return nil
         }
     }
+    /// The longest fixed conclusion (English, whyMemory) measures 308 wide offscreen; this
+    /// leaves room for the symbol. Change it with that sentence.
+    static let pillWidth: CGFloat = 340
 }
 
 struct SidebarView: View {

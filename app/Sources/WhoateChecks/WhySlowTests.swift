@@ -476,11 +476,14 @@ enum WhySlowTests {
         expect(hidden.consumeDefaultTarget() == .all)
     }
 
+    /// Chinese characters, without the middle dot: ICU counts U+00B7 as Han, and English uses it too.
+    static let chinese = "[\\p{Han}&&[^\\u00B7]]"
+
     static func assertCopy(_ strings: [String], language: Language) {
         for string in strings {
             expect(!string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             expect(!string.contains("%@"), "unexpanded copy: \(string)")
-            if language == .en { expect(string.range(of: "\\p{Han}", options: .regularExpression) == nil, string) }
+            if language == .en { expect(string.range(of: chinese, options: .regularExpression) == nil, string) }
         }
     }
 
@@ -503,7 +506,7 @@ enum WhySlowTests {
             expect(calm.notes.contains { $0.contains(language == .zh ? "30 分钟曲线" : "30-minute curves") })
             let cpu = Diagnosis.make(try report([cpuOwner()], host: host(usage: 96)), language: language)
             expect(cpu.explanation.contains(language == .zh ? "内存够用。" : "Memory pressure is normal."))
-            expect(cpu.explanation.contains(language == .zh ? "可查看窗格 %1581 在运行什么。" : "Check what is running in pane %1581."))
+            expect(cpu.explanation.contains(language == .zh ? "可查看 session 在运行什么。" : "Check what session is running."))
             expect(cpu.notes.contains(language == .zh ? "只有一项建议。" : "Only one suggestion."))
             let noOwner = Diagnosis.make(try report(host: host(usage: 96)), language: language)
             expect(!noOwner.notes.contains(language == .zh ? "只有一项建议。" : "Only one suggestion."))

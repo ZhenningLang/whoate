@@ -8,11 +8,21 @@ enum Style {
     /// Which colour a kind takes. Process groups, "other" and "unattributed" have none.
     static func tint(_ category: MainCategory?) -> Color {
         switch category {
-        case .system: .purple
+        case .system: .indigo
         case .apps: .blue
-        case .agents, .tmux: .teal
+        case .agents: .teal
+        case .tmux: .green
         case .orphans: .orange
         default: .secondary
+        }
+    }
+
+    /// The words on a kind's solid colour. Teal, green and orange are too light for white in either
+    /// appearance. Primary is the system's label colour, kept dark by CategoryPill's light scheme.
+    static func kindLabel(_ category: MainCategory) -> AnyShapeStyle {
+        switch category {
+        case .agents, .tmux, .orphans: AnyShapeStyle(.primary)
+        default: AnyShapeStyle(.white)
         }
     }
 
@@ -34,7 +44,8 @@ struct CategoryPill: View {
         let tint = Style.tint(category)
         HStack(spacing: 0) {
             Text(category.title(language))
-                .foregroundStyle(.white)
+                .foregroundStyle(Style.kindLabel(category))
+                .environment(\.colorScheme, .light)
                 .fixedSize()
                 .padding(.horizontal, 8).padding(.vertical, 2)
                 .background(tint)

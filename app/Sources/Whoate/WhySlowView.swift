@@ -159,12 +159,14 @@ struct WhySlowView: View {
         let candidates = model.idleSessions?.candidates ?? []
         Text(L10n.text(.whyListCaption, language)).font(.caption).foregroundStyle(.secondary)
         ForEach(WhyPage.idleRows(candidates, language: language)) { row in
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                // The label is for VoiceOver: a click on the words opens the session, it does not check it.
                 Toggle(isOn: Binding(get: { !model.idleDeselected.contains(row.id) },
                                      set: { model.setIdleSession(row.id, selected: $0) })) {
-                    Text(row.name).lineLimit(1).truncationMode(.middle)
+                    Text(row.name)
                 }
-                .toggleStyle(.checkbox)
+                .toggleStyle(.checkbox).labelsHidden()
+                ownerLink(row)
                 Spacer(minLength: 8)
                 if let detail = row.detail { Text(detail).font(.callout).monospacedDigit().foregroundStyle(.secondary) }
                 Text(row.value).font(.callout).monospacedDigit()
@@ -182,12 +184,20 @@ struct WhySlowView: View {
         .disabled(model.selectedIdleIDs.isEmpty)
     }
 
+    /// A line's title (U-BEH-14): its owner's details in "all", inside whoate; never a tmux jump.
+    private func ownerLink(_ row: WhyDetailRow) -> some View {
+        Button { model.showOwner(row.id) } label: {
+            Text(row.name).font(.callout).lineLimit(1).truncationMode(.middle)
+        }
+        .buttonStyle(.link)
+    }
+
     private func detailRows(_ rows: [WhyDetailRow]) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(L10n.text(.whyListCaption, language)).font(.caption).foregroundStyle(.secondary)
             ForEach(rows) { row in
                 HStack(alignment: .firstTextBaseline) {
-                    Text(row.name).font(.callout)
+                    ownerLink(row)
                     Spacer(minLength: 8)
                     Text(row.value).font(.callout).monospacedDigit()
                 }
@@ -208,78 +218,108 @@ struct WhyMeterView: View {
                     Text(trailing).font(.callout).monospacedDigit().foregroundStyle(.secondary)
                 }
             }
-            if !meter.segments.isEmpty { WhyBar(meter: meter, height: 26, showsLabels: true) }
-            if let note = meter.overNote {
-                Text(note).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+            if !meter.segments.isEmpty {
+                WhyBar(meter: meter, height: 26)
+                WhyLegend(meter: meter)
+            }
+            if let note = meter.note {
+                Text(note).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 }
 
-/// The bar itself; the panel draws the same one small and without words. Segments take
-/// their kind's colour (Style.tint); past physical memory only a band along the bottom is
-/// hatched, so the words stay clear (U-BEH-12).
+/// A bar of the page. No words on it: WhyLegend names the segments (U-BEH-14).
 struct WhyBar: View {
     let meter: WhyMeter
     let height: CGFloat
-    let showsLabels: Bool
-    private var hatchHeight: CGFloat { meter.limitFraction == nil ? 0 : (height / 4).rounded(.up) }
 
     var body: some View {
         GeometryReader { geo in
             HStack(spacing: 0) {
                 ForEach(Array(meter.segments.enumerated()), id: \.offset) { _, segment in
-                    fill(segment)
-                        .overlay(alignment: .leading) {
-                            if showsLabels && segment.showsLabel {
-                                Text(segment.text).font(.caption.weight(.semibold)).monospacedDigit().lineLimit(1)
-                                    .foregroundStyle(segment.category == nil ? Color.secondary : Color.white)
-                                    .padding(.horizontal, 6).padding(.bottom, hatchHeight)
-                            }
-                        }
-                        .clipped()
+                    Rectangle()
+                        .fill(meter.fill(segment))
+                        .opacity(meter.opacity(segment))
                         .frame(width: geo.size.width * segment.fraction)
                         .help(segment.text)
                 }
                 Spacer(minLength: 0)
-            }
-            .overlay(alignment: .bottomLeading) {
-                if let limit = meter.limitFraction {
-                    // Past this line programs live on compression and swap (U-DEC-4).
-                    WhyHatch().frame(width: geo.size.width * (1 - limit), height: hatchHeight).offset(x: geo.size.width * limit)
-                    Color.red.frame(width: 2).offset(x: geo.size.width * limit)
-                }
             }
         }
         .frame(height: height)
         .background(.quaternary)
         .clipShape(RoundedRectangle(cornerRadius: min(height / 2, 8)))
     }
+}
 
-    /// A focused segment stands out from its neighbours, which may share its colour.
-    private func fill(_ segment: WhyMeter.Segment) -> some View {
-        let dimmed = !segment.focused && meter.segments.contains(where: \.focused)
-        return Rectangle()
-            .fill(segment.category == nil ? AnyShapeStyle(.quaternary) : AnyShapeStyle(Style.tint(segment.category)))
-            .opacity(dimmed ? 0.55 : 1)
+/// Each segment's name and value under the bar, in the bar's colours; a narrow segment is listed too.
+struct WhyLegend: View {
+    let meter: WhyMeter
+    var body: some View {
+        WhyLegendFlow {
+            ForEach(Array(meter.segments.enumerated()), id: \.offset) { _, segment in
+                HStack(spacing: 4) {
+                    RoundedRectangle(cornerRadius: 1.5)
+                        .fill(meter.fill(segment))
+                        .opacity(meter.opacity(segment))
+                        .frame(width: 8, height: 8)
+                    Text(segment.text).font(.caption.weight(segment.focused ? .semibold : .regular)).monospacedDigit()
+                        .lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary)
+                }
+            }
+        }
     }
 }
 
-/// Diagonal stripes, clipped to their own box.
-struct WhyHatch: View {
-    var body: some View {
-        GeometryReader { geo in
-            Path { path in
-                let height = geo.size.height
-                var x = -height
-                while x < geo.size.width {
-                    path.move(to: CGPoint(x: x, y: height))
-                    path.addLine(to: CGPoint(x: x + height, y: 0))
-                    x += 6
-                }
+/// Left to right, then the next line: SwiftUI has no wrapping stack. An item wider than a line is
+/// offered the line's width, and its text shortens itself.
+struct WhyLegendFlow: Layout {
+    private static let spacing: CGFloat = 12
+    private static let lineSpacing: CGFloat = 2
+
+    private func arrange(_ subviews: Subviews, width: CGFloat) -> (size: CGSize, items: [(origin: CGPoint, width: CGFloat)]) {
+        var x: CGFloat = 0, y: CGFloat = 0, lineHeight: CGFloat = 0, right: CGFloat = 0
+        var items: [(origin: CGPoint, width: CGFloat)] = []
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            let itemWidth = min(size.width, width)
+            if x > 0 && x + itemWidth > width {
+                x = 0; y += lineHeight + Self.lineSpacing; lineHeight = 0
             }
-            .stroke(Color.primary.opacity(0.5), lineWidth: 2)
+            items.append((CGPoint(x: x, y: y), itemWidth))
+            right = max(right, x + itemWidth)
+            x += itemWidth + Self.spacing
+            lineHeight = max(lineHeight, size.height)
         }
-        .clipped()
+        return (CGSize(width: right, height: y + lineHeight), items)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrange(subviews, width: proposal.width ?? .infinity).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let items = arrange(subviews, width: bounds.width).items
+        for (subview, item) in zip(subviews, items) {
+            subview.place(at: CGPoint(x: bounds.minX + item.origin.x, y: bounds.minY + item.origin.y),
+                          proposal: ProposedViewSize(width: item.width, height: nil))
+        }
+    }
+}
+
+private extension WhyMeter {
+    /// A kind's colour (Style.tint), memory's two grays (the panel header's), or quiet for the
+    /// CPU bar's "other" and "unattributed".
+    func fill(_ segment: Segment) -> AnyShapeStyle {
+        switch segment.gray {
+        case .used: AnyShapeStyle(Palette.used)
+        case .compressed: AnyShapeStyle(Palette.compressed)
+        case nil: segment.category == nil ? AnyShapeStyle(.quaternary) : AnyShapeStyle(Style.tint(segment.category))
+        }
+    }
+    /// A focused segment stands out from its neighbours, which may share its colour.
+    func opacity(_ segment: Segment) -> Double {
+        !segment.focused && segments.contains(where: \.focused) ? 0.55 : 1
     }
 }
