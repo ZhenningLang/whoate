@@ -482,5 +482,21 @@
  "detailIdleAgentCost": {
   "zh": "未保存的工作会丢失。",
   "en": "Unsaved work is lost."
+ },
+ "whyButtonCommand": {
+  "zh": "命令",
+  "en": "Command"
+ },
+ "whyButtonParts": {
+  "zh": "明细",
+  "en": "Details"
+ },
+ "whyButtonSessions": {
+  "zh": "明细",
+  "en": "Details"
+ },
+ "whyButtonDetails": {
+  "zh": "详情",
+  "en": "Details"
  }
 }
