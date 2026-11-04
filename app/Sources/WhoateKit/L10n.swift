@@ -46,7 +46,7 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case detailFastGrowthWhat, detailFastGrowthImpact, detailFastGrowthAction, detailFastGrowthCost
     case detailIdleAgentWhat, detailIdleAgentImpact, detailIdleAgentAction, detailIdleAgentCost
     case whyJudging, whyJudgingDetail, whyMemory, whyMemoryDetail, whyPaging, whyPagingMissing
-    case whyRestart, whyRestartCost, whyTabs, whyTabsCost, whySessions, whySaveWork, whyCloseOwner, whyCloseCost
+    case whyRestart, whyRestartCost, whySpotlightRestartCost, whyTabs, whyTabsCost, whySessions, whySaveWork, whyCloseOwner, whyCloseCost
     case whyRemaining, whyEnough, whyIncompleteTail, whyNoAction, whySessionTotal, whyKernel
     case whyCPU, whyCPUOwner, whyCPUKernel, whyNoCulprit, whyCPUDetail, whyCPUUnknownCores
     case whyInspectOwner, whyCPUCost, whyCores, whyMachineShare, whyChildren
@@ -252,6 +252,7 @@ public enum L10n {
         .whyPagingMissing: ("读不到换页速率，按内存压力判断。", "Paging rate unavailable; based on memory pressure."),
         .whyRestart: ("重启 %@", "Restart %@"),
         .whyRestartCost: ("需要管理员密码；部分工具的文件监听要重开；之后可能再涨；系统可能拒绝", "Requires an admin password; some tools' file watchers may need restarting; usage may grow again and the system may refuse"),
+        .whySpotlightRestartCost: ("需要管理员密码；重启后会重建索引，磁盘和 CPU 会忙一段时间；之后可能再涨；系统可能拒绝", "Requires an admin password; it reindexes afterwards, so disk and CPU stay busy for a while; usage may grow again and the system may refuse"),
         .whyTabs: ("关闭不用的浏览器标签页", "Close browser tabs you no longer need"),
         .whyTabsCost: ("未保存的网页内容会丢失", "Unsaved webpage content will be lost"),
         .whyAlsoCPU: ("还可释放 %@ 核 CPU", "May also free %@ cores"),

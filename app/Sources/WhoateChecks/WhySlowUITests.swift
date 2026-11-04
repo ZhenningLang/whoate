@@ -945,7 +945,7 @@ enum WhySlowUITests {
     static func styleA_copyMatchesJSON() throws {
         let data = try repoFile("docs/specs/v0.1.2-why-slow/style-samples/copy.json")
         let copy = try require(try JSONSerialization.jsonObject(with: data) as? [String: [String: String]])
-        expect(copy.count == 129, "\(copy.count) keys")
+        expect(copy.count == 130, "\(copy.count) keys")
         for (name, texts) in copy {
             guard let key = L10nKey(rawValue: name), let entry = L10n.table[key] else { fail("\(name) is not in L10n"); continue }
             expect(entry.zh == texts["zh"], "\(name) zh: \(entry.zh)")
@@ -1431,6 +1431,61 @@ enum WhySlowUITests {
         // The CPU page's two buttons stay as they were (U-BEH-14).
         let actions = try R3.slice(page, from: "@ViewBuilder private func action", to: "@ViewBuilder private func expansion")
         expect(actions.contains("TmuxJump.perform(pane: pane, language: language)") && actions.contains("model.select(id)"))
+    }
+
+    /// Spotlight's restart costs what its detail says: the fseventsd sentence about file
+    /// watchers does not describe it, and leaves out the reindexing.
+    static func finalRound_spotlightRestartCost() throws {
+        for language in [Language.zh, .en] {
+            func restart(_ rule: String) throws -> Suggestion {
+                let report = try Why.report([ownerJSON("service:x", mem: 2 * gib, level: "act", rule: rule, kind: "service")], host: Why.host(pressure: "critical"))
+                return try require(Diagnosis.make(report, language: language).suggestions.first)
+            }
+            let spotlight = L10n.text(.whySpotlightRestartCost, language)
+            for rule in ["system.mds", "system.mds_stores"] {
+                try expect(restart(rule).cost == spotlight, rule)
+            }
+            try expect(restart("system.fseventsd").cost == L10n.text(.whyRestartCost, language))
+            let replayed = Diagnosis.make(try replay("memory-spotlight", language), language: language).suggestions.filter {
+                if case .restart("sudo killall mds") = $0.kind { return true }
+                return false
+            }
+            expect(replayed.count == 2 && replayed.allSatisfy { $0.cost == spotlight }, "\(replayed.map(\.cost))")
+        }
+        for (language, words, watchers) in [(Language.zh, "重启后会重建索引，磁盘和 CPU 会忙一段时间", "文件监听"),
+                                            (.en, "it reindexes afterwards, so disk and CPU stay busy for a while", "file watchers")] {
+            let cost = L10n.text(.whySpotlightRestartCost, language)
+            expect(cost.contains(words) && L10n.text(.detailMdsCost, language).contains(words), "the page and the detail say the same: \(cost)")
+            expect(!cost.contains(watchers), cost)
+        }
+    }
+
+    /// A close suggestion and its confirmation name what they close, never a pane number
+    /// (app/DESIGN.md: 这一页和确认框不写窗格编号). A redacted replay labels a pane "session:%6".
+    static func finalRound_closeOwnerHasNoPaneNumber() throws {
+        for language in [Language.zh, .en] {
+            let word = L10n.text(.kindPane, language)
+            let agent: [String: Any] = ["tool": "claude", "name": "7-74", "name_source": "derived", "title": "Refactor the parser",
+                                        "stale": false, "confidence": "certain"]
+            let cases: [([String: Any], String, String)] = [
+                (["label": "session:%6", "origin": ["tmux_pane": "%6", "pane_alive": true]], "tmux_pane", word),
+                (["label": "%6", "origin": ["tmux_pane": "%6", "pane_alive": true]], "tmux_pane", word),
+                (["label": "main:10.1", "origin": ["tmux_pane": "%6", "pane_alive": true]], "tmux_pane", "main:10.1"),
+                (["label": "7-74", "agent": agent], "agent_session", "Refactor the parser"),
+                (["label": "wrangler"], "orphan", "wrangler"),
+            ]
+            for (overrides, kind, name) in cases {
+                let report = try Why.report([ownerJSON("o", mem: gib, level: "act", kind: kind, overrides: overrides)], host: Why.host(pressure: "critical"))
+                let owner = try require(report.owners.first)
+                let close = try require(Diagnosis.make(report, language: language).suggestions.first { $0.kind == .closeOwner })
+                expect(close.title == L10n.format(.whyCloseOwner, language, name), close.title)
+                let look = WhyPage.look(close, report: report, rows: rows(report, language), language: language)
+                expect(look.name == name, "\(String(describing: look.name))")
+                let confirm = KillConfirmation(owner: owner, language: language)
+                expect(confirm.title == L10n.format(.confirmTitle, language, name), confirm.title)
+                expect(confirm.processes.allSatisfy { $0.name == name }, "\(confirm.processes)")
+            }
+        }
     }
 
     /// No "%6" on the page or the close card; the jump keeps it, and so does the data.

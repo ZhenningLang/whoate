@@ -245,7 +245,7 @@ struct CloseCard: View {
             Text(L10n.format(.stillAliveQuestion, language, "\(outcome.stillAlive.count)")).font(.body.weight(.medium))
         }
         processList(outcome.lines.map {
-            Line(pid: $0.pid, name: names[$0.pid] ?? "—", value: $0.text, warn: $0.status != .terminated)
+            Line(pid: $0.pid, name: names[$0.pid] ?? "—", value: $0.text, warn: !$0.ended)
         })
         observed(outcome)
         resultButtons {

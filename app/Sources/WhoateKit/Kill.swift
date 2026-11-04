@@ -63,7 +63,7 @@ public struct BatchKillOutcome: Equatable, Sendable {
         let byPID = Dictionary(uniqueKeysWithValues: outcome.lines.map { ($0.pid, $0) })
         return confirmation.owners.map { owner in
             let lines = owner.pids.compactMap { byPID[$0] }
-            let failures = lines.filter { $0.status != .terminated }
+            let failures = lines.filter { !$0.ended }
             return Session(ownerID: owner.id, succeeded: !owner.pids.isEmpty && failures.isEmpty, failures: failures)
         }
     }
@@ -129,18 +129,19 @@ public struct KillConfirmation: Equatable, Sendable {
 
     public init(owner: Owner, language: Language, procs: [ProcBrief] = []) {
         ownerID = owner.id
-        title = L10n.format(.confirmTitle, language, owner.label)
+        let name = RowNames.spokenName(owner, language)
+        title = L10n.format(.confirmTitle, language, name)
         pids = owner.pids
         processes = owner.pids.map { pid in
-            let name: String, bytes: UInt64?
+            let processName: String, bytes: UInt64?
             if let p = procs.first(where: { $0.pid == pid }) {
-                (name, bytes) = (p.name ?? p.comm, p.memBytes)
+                (processName, bytes) = (p.name ?? p.comm, p.memBytes)
             } else if let part = owner.parts.first(where: { $0.pids.contains(pid) }) {
-                (name, bytes) = (part.name, part.pids.count == 1 ? part.memBytes : nil)
+                (processName, bytes) = (part.name, part.pids.count == 1 ? part.memBytes : nil)
             } else {
-                (name, bytes) = (owner.label, owner.pids.count == 1 ? owner.memBytes : nil)
+                (processName, bytes) = (name, owner.pids.count == 1 ? owner.memBytes : nil)
             }
-            return Process(pid: pid, name: name, memBytes: bytes,
+            return Process(pid: pid, name: processName, memBytes: bytes,
                            memory: bytes.map(Format.bytes) ?? L10n.text(.notMeasured, language))
         }.sorted { ($0.memBytes ?? 0, $1.pid) > ($1.memBytes ?? 0, $0.pid) }
         estimateBytes = owner.reclaimablePhysical?.bytes
@@ -161,6 +162,10 @@ public struct KillOutcome: Equatable, Sendable {
         public var pid: Int32
         public var status: KillStatus
         public var text: String
+        /// The core found no such pid when this process's turn came. `.missing` alone does
+        /// not say that: a pid the snapshot never had is `.missing` too, and may be running.
+        public var gone = false
+        public var ended: Bool { status == .terminated || gone }
     }
     public var exitCode: Int32
     public var lines: [Line]
@@ -171,7 +176,10 @@ public struct KillOutcome: Equatable, Sendable {
 
     public init(code: Int32, result: KillResult, language: Language) {
         exitCode = code
-        lines = result.results.map { Line(pid: $0.pid, status: $0.status, text: KillOutcome.label($0, language)) }
+        lines = result.results.map {
+            Line(pid: $0.pid, status: $0.status, text: KillOutcome.label($0, language),
+                 gone: $0.status == .missing && $0.reason == "process_missing")
+        }
         stillAlive = result.results.filter { $0.status == .stillAlive }.map(\.pid)
         changeBytes = result.memory.physicalMemoryChangeBytes
         change = KillOutcome.describe(changeBytes, language)

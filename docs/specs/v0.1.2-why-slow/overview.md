@@ -89,7 +89,7 @@ Planned at: ac69578 · 2026-11-03（分支 `fix/short-lived-cpu` 的 0.1.1 提�
 
 [U-BEH-6|9775] 空闲会话候选必须同时满足：`kind = agent_session`；`agent.status = "idle"`（真实值还有 busy、shell、waiting，都排除；kilo、opencode 的 status 恒为空，本期不算候选）；`agent.stale = false`；`idle_seconds ≥ 7200`；`cpu_pct ≤ 5`（读不全的不算）；占用 ≥ 100 MiB。列表默认全选，可逐个取消。列表下写明「另有 N 个会话看不出是否空闲，没有算进来」，N 是 status 不是 busy，且 status 为空、`idle_seconds` 为空或 stale 为真的会话个数。
 
-[U-BEH-7|c7dd] 批量关闭确认卡沿用单项确认卡的样式和 440 宽，列出每个会话和占用，同时写「最多减少占用 X」和「预计腾出约 Y 物理内存」。「对话记录还在，可以之后恢复」只在选中的会话全部有 `session_id` 且工具属于已核实集合时写；已核实集合是 claude、kilo、opencode（见 U-SPK-6）。点确认时重新取最新报告再校验一遍，已不满足条件的自动剔除并告知个数。全部 pid 进同一次 `whoate_kill`（U-CTR-9）。结果按会话汇报：成功几个、失败几个、失败原因；强制结束沿用现有流程。
+[U-BEH-7|17d9] 批量关闭确认卡沿用单项确认卡的样式和 440 宽，列出每个会话和占用，同时写「最多减少占用 X」和「预计腾出约 Y 物理内存」。「对话记录还在，可以之后恢复」只在选中的会话全部有 `session_id` 且工具属于已核实集合时写；已核实集合是 claude、kilo、opencode（见 U-SPK-6）。点确认时重新取最新报告再校验一遍，已不满足条件的自动剔除并告知个数。全部 pid 进同一次 `whoate_kill`（U-CTR-9）。结果按会话汇报：成功几个、失败几个、失败原因；轮到某个进程时核心已查实它不存在（`process_missing`，2026-11-05 用测试自己启动的子进程复现，`crates/whoate-core/tests/phase13_kill_vanished.rs:1`），它算已结束；不在快照里（`not_in_snapshot`）和仍存活的进程仍算失败。强制结束沿用现有流程。
 
 [U-BEH-8|7daf] 面板在判断不是「现在不卡」时，在头部和列表之间插入诊断块：结论句、一句说明、一根压缩的内存条、最多 3 件事（只有文字和数字，点击打开主窗口对应位置）；此时下面的列表最多 2 行，保持面板不明显变高。判断是「现在不卡」时面板和现在一样。头部现有文字与 `.help` 不动（`app/Sources/Whoate/PanelView.swift:43`）。修订 `app/DESIGN.md:144`：诊断块是面板内容的新例外。
 
@@ -239,7 +239,7 @@ ceiling：防抖只记上一个判断和连续次数，不存历史。
 
 [U-SPK-2|56d1] 假设「重启 fseventsd 真能把内存要回来」。处置：已验证——本机四次：09-29 从 23G 到 4M，swap 从 26.7G 到 11G；10-16 从 5.8G 到 5M；11-01 从 5.7G 到 0.6G；11-03 从 21.0G 到 4.8M，swap 从 28.8G 到 12.4G。代价也属实：10-16 那次有 18 个旧命令行会话的文件监听没有重连。它还会再涨：11-03 这一天从 5.3G 涨到 21.0G。If 系统策略拒绝重启，命令报错，页面文案已写「系统也可能拒绝」。
 
-[U-SPK-3|1d83] 假设「压力 warn 且每秒换页 ≥ 20 MB 能区分卡与不卡」。处置：需 spike，时间盒 24 小时墙钟，不占开发时间，发版前必须有结论：写一个只读采样脚本，每分钟记压力、换入换出、system_pct、usage_pct，跑满 24 小时。判据：真卡样本（11-03 实测 139–266 MB/s）和平时样本能分开；按新门槛回放，平时样本判为内存不够的比例 ≤ 10%。分不开就把门槛提到中间值并再采一轮，结论写进 `app/DESIGN.md` R26。结果（2026-11-04）：约 20 小时有效样本，判内存不够 3.7%，防抖后 2.0%，这一问通过；门槛保持 20 MB/s。owner 不记得采样期间的真卡时段，「能否分开」未结，要 owner 下次觉得卡时当场标一段并读速率，通过前不发版。If 不成立，页面会常亮橙点，用户很快不再看它。
+[U-SPK-3|ff1e] 假设「压力 warn 且每秒换页 ≥ 20 MB 能区分卡与不卡」。处置：需 spike，时间盒 24 小时墙钟，不占开发时间，发版前必须有结论：写一个只读采样脚本，每分钟记压力、换入换出、system_pct、usage_pct，跑满 24 小时。判据：真卡样本（11-03 实测 139–266 MB/s）和平时样本能分开；按新门槛回放，平时样本判为内存不够的比例 ≤ 10%。分不开就把门槛提到中间值并再采一轮，结论写进 `app/DESIGN.md` R26。结果（2026-11-04，口径见 `app/DESIGN.md` R26）：约 20 小时有效样本，10 秒一条的采样里判内存不够 4.01%，防抖后 2.36%，都低于 10%；橙点亮 19.36%；按 2 秒刷新粗算 10.28%，这个数是粗算，不是上界。门槛暂时保持 20 MB/s。第二问「真卡和平时能否分开」未结：owner 不记得采样期间的真卡时段，要 owner 下次觉得卡时当场标一段并读速率，确认前不发版。If 不成立，页面会常亮橙点，用户很快不再看它。
 
 [U-SPK-4|3a37] 假设「kernel_task 高是在替内存压力干活」。处置：接受风险——60 秒实测里内核占比和来回换页同时高，但没抓调用栈（要 sudo）。文案只写「多半」。后果：极少数情况下说法不准，但「关不掉」这句仍然成立。
 
@@ -269,11 +269,11 @@ Premise collapse：If 平时也频繁来回换页（U-SPK-3 分不开），「�
 
 [U-ACC-6|3715] 完整检查：`cargo fmt --all -- --check`、`cargo test --workspace --locked`、`cargo clippy --workspace --all-targets --all-features --locked -- -D warnings`、`cargo build -p whoate-ffi --locked`、`swift build --package-path app` 与 WhoateChecks 全绿（`.github/workflows/ci.yml:46`；CI 不跑 WhoateChecks，本地必须跑）；冻结文件 `git diff --exit-code ac69578 -- tests/fixtures crates/whoate-core/src/lib.rs Cargo.toml Cargo.lock crates/whoate-core/src/verdict` 无输出。
 
-[U-ACC-7|fc1a] 人工（owner 同意后，先退出 `/Applications/whoate.app`）：debug 构建加 `WHOATE_FFI_PROFILE=debug` 和 `WHOATE_UI_FIXTURE`（release 包不能回放），演示数据下看 ①②③ 三种页面、面板诊断块、详情四段、批量确认卡（替身，不发信号），深浅色都看；左栏切换不丢状态（U-SPK-7）；试一次 `sudo killall mds`，确认 Spotlight 能自动拉起（U-BEH-11）；关主窗口后台 CPU < 1%（`tests/gui/cpu_sample.py`，U-CTR-4）。
+[U-ACC-7|e940] 人工（owner 同意后，先退出 `/Applications/whoate.app`）：debug 构建，同时设 `WHOATE_FFI_PROFILE=debug`、`WHOATE_UI_AUTOMATION=main-window,panel-window`、`WHOATE_UI_FIXTURE=<演示数据路径>`（release 包不能回放）。只设 `WHOATE_UI_FIXTURE` 不生效（`app/Sources/WhoateKit/Environment.swift:138`）：界面是本机真实数据，点关闭会给真实进程发信号。三个都设后，演示数据下看 ①②③ 三种页面、面板诊断块、详情四段、批量确认卡（替身，不发信号），深浅色都看；左栏切换不丢状态（U-SPK-7）；试一次 `sudo killall mds`，确认 Spotlight 能自动拉起（U-BEH-11）；关主窗口后台 CPU < 1%（`tests/gui/cpu_sample.py`，U-CTR-4）。
 
 [U-ACC-8|ab99] 文档：`app/DESIGN.md` 第 144、150、255 行修订并新增 R26–R28；`README.md` 中英界面说明（`README.md:77`、`README.md:188`）；`skills/whoate/SKILL.md` 写明三个新字段（`crates/whoate-cli/tests/phase04_guide.rs:13` 保持绿）；`CHANGELOG.md` 有本期条目。
 
-[U-ACC-9|ec8d] 观感：静态扫描没有写死的字号和颜色值（`app/DESIGN.md` 例外表为空）；WhoateChecks 全绿，只调整断言界面形状的用例，不调整文案、判断和发送逻辑的用例；`L10n.swift` 与 `copy.json` 逐条一致，除此之外不改已有文案。人工并入 U-ACC-7：深浅色各看一遍，和 `style-samples/` 对照。
+[U-ACC-9|fc3c] 观感：静态扫描没有写死的字号和颜色值（`app/DESIGN.md` 例外表为空）；WhoateChecks 全绿，只调整断言界面形状的用例，不调整文案、判断和发送逻辑的用例；`L10n.swift` 与 `copy.json` 逐条一致，除此之外不改已有文案。实际调整（2026-11-05 补记）：文案类用例按 U-BEH-13 跟着新文字改过，因为它们断言的是被替换的旧文字；`qa12_sessionResultsAndForce` 里失败样例的原因从 `process_missing` 改成 `not_in_snapshot`，按 U-BEH-7 另加了用例。人工并入 U-ACC-7：深浅色各看一遍，和 `style-samples/` 对照。
 
 ## 实施步骤
 
@@ -323,7 +323,7 @@ derisk_spikes:
   - type: "外部依赖行为未知（诊断门槛）"
     question: "换页速率能否区分卡与不卡"
     method: "只读采样 24 小时"
-    status: "spike-before-implement"
+    status: "deferred(平时比例已量到，见 U-SPK-3；真卡时段要 owner 下次卡时标记，确认前不发版)"
   - type: "第三方 API / SDK 实际契约（各工具的恢复能力）"
     question: "哪些工具支持按会话 id 继续"
     method: "读 --help"
@@ -331,5 +331,5 @@ derisk_spikes:
   - type: "外部依赖行为未知（SwiftUI 切换栏数）"
     question: "两栏三栏切换是否丢状态"
     method: "owner 同意后在 GUI 里切换"
-    status: "spike-before-implement"
+    status: "deferred(实现时禁止启动 GUI，并入 U-ACC-7 人工检查，尚未执行)"
 ```

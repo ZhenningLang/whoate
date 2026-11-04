@@ -4,6 +4,17 @@ Everything here is a remote action. Run it only after `guard-gitops` and an
 explicit owner approval in the current conversation; record each command's
 output. `scripts/release.sh` builds the assets locally and prints the same list.
 
+**Two owner gates come first. No script checks them, so check them here.**
+
+- **No release until the owner has confirmed one real slow sample.** The paging
+  threshold has only been measured against ordinary use (`app/DESIGN.md` R26).
+  Whether real slowness and ordinary use can be told apart stays open until the
+  owner marks a stretch of real slowness and it has been compared with the
+  threshold (phase 05 QA25).
+- **No push until the owner has read what would become public.** The scope is
+  everything new under `docs/specs/` against `origin/main`, images included
+  (phase 05 QA27). A push to this public repository cannot be taken back.
+
 ```sh
 VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)   # 0.1.0
 OUT=dist/release/v$VERSION

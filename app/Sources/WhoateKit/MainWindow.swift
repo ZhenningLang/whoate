@@ -425,7 +425,7 @@ public enum WhyPage {
             look = WhySuggestionLook(category: .agents, name: s.secondary,
                                      tags: recoverable ? [.recoverable(L10n.text(.whyTagRecoverable, language))] : [], amountNote: upTo)
         case .closeOwner:
-            look = WhySuggestionLook(category: category, name: first?.label, amountNote: upTo)
+            look = WhySuggestionLook(category: category, name: first.map { RowNames.spokenName($0, language) }, amountNote: upTo)
         case .cpu:
             look = WhySuggestionLook(category: category, name: first.map { RowNames.spokenName($0, language) }, amountNote: s.secondary)
         }

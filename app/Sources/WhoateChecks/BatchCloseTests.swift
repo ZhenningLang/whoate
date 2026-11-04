@@ -163,6 +163,45 @@ enum BatchCloseTests {
         expect(spy.calls.count == count, "empty selection does not send")
     }
 
+    /// A process the core found gone when its turn came has ended, so its session did not
+    /// fail (phase13_kill_vanished.rs produces this exact line from real processes). Only that
+    /// reason proves it: "missing" also covers a pid the snapshot never had, which may be running.
+    @MainActor static func qa12_goneProcessIsNotAFailure() async throws {
+        let owners = [WhySlowTests.session("child-first", mem: gib, pids: [201, 202]),
+                      WhySlowTests.session("all-gone", mem: gib, pids: [203]),
+                      WhySlowTests.session("not-in-snapshot", mem: gib, pids: [204, 205]),
+                      WhySlowTests.session("gone-and-alive", mem: gib, pids: [206, 207])]
+        let (m, _) = try await WhySlowTests.model(WhySlowTests.report(owners))
+        defer { m.stop() }
+        let spy = KillSpy(); m.kill = { spy.kill($0, $1) }
+        spy.reply(try decodeValue(KillResult.self, killJSON([
+            (201, "terminated", nil), (202, "missing", "process_missing"), (203, "missing", "process_missing"),
+            (204, "terminated", nil), (205, "missing", "not_in_snapshot"),
+            (206, "missing", "process_missing"), (207, "still_alive", nil),
+        ], change: 100)))
+        m.requestBatchClose(); await m.confirmBatchClose()
+        guard case .result(let result) = m.batchClose else { fail("expected batch result"); return }
+        func session(_ id: String, in outcome: BatchKillOutcome) -> BatchKillOutcome.Session? { outcome.sessions.first { $0.ownerID == id } }
+        expect(session("child-first", in: result)?.succeeded == true && session("child-first", in: result)?.failures.isEmpty == true)
+        expect(session("all-gone", in: result)?.succeeded == true)
+        expect(session("not-in-snapshot", in: result)?.succeeded == false, "absent from the snapshot does not prove it ended")
+        expect(session("not-in-snapshot", in: result)?.failures.map(\.pid) == [205])
+        expect(session("gone-and-alive", in: result)?.succeeded == false, "another process of the session is still running")
+        expect(session("gone-and-alive", in: result)?.failures.map(\.pid) == [207])
+        expect(result.outcome.stillAlive == [207], "a gone process is not a force target")
+        expect(result.summary(.zh).contains("成功 2 个，失败 2 个"), result.summary(.zh))
+        let rows = WhyPage.batchResultRows(result, language: .zh)
+        expect(rows.first { $0.id == "child-first" }?.warn == false && rows.first { $0.id == "child-first" }?.value == L10n.text(.terminated, .zh))
+        expect(rows.first { $0.id == "not-in-snapshot" }?.warn == true)
+        // The force step finds the last process gone: that session ended too, and the other stays failed.
+        spy.reply(try decodeValue(KillResult.self, killJSON([(207, "missing", "process_missing")], change: nil)))
+        await m.confirmBatchClose(force: true)
+        guard case .result(let forced) = m.batchClose else { fail("expected force result"); return }
+        expect(session("gone-and-alive", in: forced)?.succeeded == true)
+        expect(session("not-in-snapshot", in: forced)?.succeeded == false)
+        expect(forced.outcome.stillAlive.isEmpty)
+    }
+
     @MainActor static func qa12_sessionResultsAndForce() async throws {
         let owners = [WhySlowTests.session("ok", mem: gib, pids: [101, 102]),
                       WhySlowTests.session("refused", mem: gib, pids: [103, 104]),
@@ -175,7 +214,7 @@ enum BatchCloseTests {
         let spy = KillSpy(); m.kill = { spy.kill($0, $1) }
         spy.reply(try decodeValue(KillResult.self, killJSON([
             (101, "terminated", nil), (102, "terminated", nil), (103, "terminated", nil),
-            (104, "refused", "identity_changed"), (105, "missing", "process_missing"),
+            (104, "refused", "identity_changed"), (105, "missing", "not_in_snapshot"),
             (106, "new_future_status", nil), (108, "still_alive", nil), (109, "terminated", nil),
             (999, "still_alive", nil),
         ], change: 100)))

@@ -79,6 +79,10 @@
   "zh": "需要管理员密码；部分工具的文件监听要重开；之后可能再涨；系统可能拒绝",
   "en": "Requires an admin password; some tools' file watchers may need restarting; usage may grow again and the system may refuse"
  },
+ "whySpotlightRestartCost": {
+  "zh": "需要管理员密码；重启后会重建索引，磁盘和 CPU 会忙一段时间；之后可能再涨；系统可能拒绝",
+  "en": "Requires an admin password; it reindexes afterwards, so disk and CPU stay busy for a while; usage may grow again and the system may refuse"
+ },
  "whyTabs": {
   "zh": "关闭不用的浏览器标签页",
   "en": "Close browser tabs you no longer need"

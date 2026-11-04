@@ -102,13 +102,13 @@ public struct Diagnosis: Equatable, Sendable {
         }
         var grouped = Set<String>()
         for owner in report.owners where Panel.isProtected(owner) {
-            guard let command = Advice.catalog[owner.verdict.rule]?.system?.command else { continue }
+            guard let system = Advice.catalog[owner.verdict.rule]?.system, let command = system.command else { continue }
             let cpuSaving = owner.cpuPct.flatMap { pct -> String? in
                 let cores = String(format: "%.1f", pct / 100)
                 return cores == "0.0" || cores == "-0.0" ? nil : fmt(.whyAlsoCPU, cores)
             }
             add("restart:\(owner.id)", .restart(command: command), [owner], owner.memBytes, owner.unknownMemCount > 0,
-                fmt(.whyRestart, owner.label), text(.whyRestartCost), cpuSaving)
+                fmt(.whyRestart, owner.label), text(system.restart == "spotlight" ? .whySpotlightRestartCost : .whyRestartCost), cpuSaving)
             grouped.insert(owner.id)
         }
         let browserNames = ["com.google.Chrome": "Chrome", "com.brave.Browser": "Brave"]
@@ -133,7 +133,7 @@ public struct Diagnosis: Equatable, Sendable {
         for owner in report.owners where !Panel.isProtected(owner) && owner.kind != .app
             && owner.verdict.level == .act && !grouped.contains(owner.id) {
             add("close:\(owner.id)", .closeOwner, [owner], owner.memBytes, owner.unknownMemCount > 0,
-                fmt(.whyCloseOwner, owner.label), text(.whyCloseCost))
+                fmt(.whyCloseOwner, RowNames.spokenName(owner, language)), text(.whyCloseCost))
         }
         suggestions = Array(suggestions.filter { ($0.amountBytes ?? 0) >= minimumSuggestionBytes }.sorted {
             $0.amountBytes == $1.amountBytes ? $0.id < $1.id : ($0.amountBytes ?? 0) > ($1.amountBytes ?? 0)
