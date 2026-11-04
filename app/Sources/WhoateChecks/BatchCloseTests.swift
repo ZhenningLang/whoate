@@ -263,6 +263,78 @@ enum BatchCloseTests {
         expect(spy.calls.count == beforeRetry, "force after a prior force attempt must not be sent even when a PID remains alive")
     }
 
+    /// FINAL-SINGLE-CLOSE-PID: the single card holds pids and the core takes identities from its
+    /// newest snapshot, so a pid taken over while the card is open must stop the send here.
+    @MainActor static func singleClose_voidedWhenOwnerChanged() async throws {
+        let host = WhySlowTests.host(pressure: "critical")
+        let id = "orphan:101"
+        func owner(_ pids: [Int32], label: String = "wrangler", kind: String = "orphan", mem: UInt64 = gib) -> [String: Any] {
+            ownerJSON(id, mem: mem, level: "act", kind: kind, pids: pids, overrides: ["label": label])
+        }
+        let opened = try WhySlowTests.report([owner([101, 102])], host: host)
+        let voiding: [(String, [[String: Any]])] = [
+            ("a pid moved to another owner", [owner([102]), ownerJSON("app:other", mem: gib, pids: [101])]),
+            ("the owner is gone", []),
+            ("a pid left", [owner([101])]),
+            ("a pid joined", [owner([101, 102, 103])]),
+            ("same id and pids, another program", [owner([101, 102], label: "python3")]),
+            ("same id and pids, another kind", [owner([101, 102], kind: "service")]),
+        ]
+        for (name, owners) in voiding {
+            let (m, feed) = try await WhySlowTests.model(opened)
+            let spy = KillSpy(); m.kill = { spy.kill($0, $1) }
+            m.requestClose(id)
+            feed.load(try WhySlowTests.report(owners, host: host))
+            await m.refresh()
+            expect(m.report?.owners.count == owners.count, "\(name): the report under test arrived")
+            await m.confirmClose()
+            expect(spy.calls.isEmpty, "\(name): nothing is sent, got \(spy.calls)")
+            expect(m.close == .failed(L10n.text(.closeStale, .zh)), "\(name): \(m.close)")
+            expect(!m.closeSending, "\(name): the lease is free")
+            await m.confirmClose()
+            expect(spy.calls.isEmpty, "\(name): a second tap sends nothing")
+            m.dismissClose()
+            expect(m.close == .idle && m.closing == nil, "\(name): the card goes away as usual")
+            m.stop()
+        }
+
+        // Opening it again shows the current list and sends exactly that.
+        let (again, feed) = try await WhySlowTests.model(opened)
+        defer { again.stop() }
+        let spy = KillSpy(); again.kill = { spy.kill($0, $1) }
+        again.requestClose(id)
+        feed.load(try WhySlowTests.report([owner([101])], host: host))
+        await again.refresh()
+        await again.confirmClose()
+        again.dismissClose()
+        again.requestClose(id)
+        await again.confirmClose()
+        expect(spy.calls.count == 1 && spy.calls.first?.pids == [101] && spy.calls.first?.force == false, "\(spy.calls)")
+
+        // Same pids in another order, other numbers: the same processes, so it sends once.
+        let (same, sameFeed) = try await WhySlowTests.model(opened)
+        defer { same.stop() }
+        let sameSpy = KillSpy(); same.kill = { sameSpy.kill($0, $1) }
+        same.requestClose(id)
+        sameFeed.load(try WhySlowTests.report([owner([102, 101], mem: 2 * gib)], host: host))
+        await same.refresh()
+        expect(same.owner(id)?.memBytes == 2 * gib, "the report under test arrived")
+        await same.confirmClose()
+        expect(sameSpy.calls.count == 1 && sameSpy.calls.first?.pids == [101, 102], "\(sameSpy.calls)")
+
+        // Force is not rechecked: its identities come from the first step's plan in the FFI.
+        let (forced, forcedFeed) = try await WhySlowTests.model(opened)
+        defer { forced.stop() }
+        let forcedSpy = KillSpy(); forced.kill = { forcedSpy.kill($0, $1) }
+        forcedSpy.reply(try decodeValue(KillResult.self, killJSON([(101, "still_alive", nil), (102, "terminated", nil)], change: nil)))
+        forced.requestClose(id)
+        await forced.confirmClose()
+        forcedFeed.load(try WhySlowTests.report([], host: host))
+        await forced.refresh()
+        await forced.confirmClose(force: true)
+        expect(forcedSpy.calls.last?.pids == [101] && forcedSpy.calls.last?.force == true, "\(forcedSpy.calls)")
+    }
+
     @MainActor static func qa12_crossFlowLeaseAndCancellation() async throws {
         let report = try WhySlowTests.report([WhySlowTests.session("a", mem: gib, pids: [101])])
         for batchFirst in [true, false] {

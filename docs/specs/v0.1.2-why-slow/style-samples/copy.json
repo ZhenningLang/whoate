@@ -518,5 +518,9 @@
  "whyMeterAbout": {
   "zh": "约 %@",
   "en": "~%@"
+ },
+ "closeStale": {
+  "zh": "确认框打开后，这组进程有变化，未关闭任何进程。请重新打开确认框查看最新列表。",
+  "en": "The processes changed after this confirmation opened. No processes were closed. Open it again to see the current list."
  }
 }

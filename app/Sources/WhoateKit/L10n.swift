@@ -82,7 +82,7 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case confirmButton, cancel, protectedHint, terminating
     case resultTitle, terminated, stillAlive, refused, missing, unknownStatus
     case observedChange, notMeasured, observedBasis
-    case stillAliveQuestion, forceButton, done, killFailed, forcing, refreshFailed
+    case stillAliveQuestion, forceButton, done, killFailed, closeStale, forcing, refreshFailed
     case reasonProtectedPid, reasonNotInSnapshot, reasonProtectedOrUnknown, reasonProcessMissing
     case reasonIdentityChanged, reasonPlatformBinary, reasonPlatformProbeFailed, reasonNoConfirmedPlan
     case mainWindowTitle, mainWindowPending, showMain
@@ -404,6 +404,7 @@ public enum L10n {
         .forceButton: ("强制结束", "Force quit"),
         .done: ("完成", "Done"),
         .killFailed: ("关闭失败：%@", "Close failed: %@"),
+        .closeStale: ("确认框打开后，这组进程有变化，未关闭任何进程。请重新打开确认框查看最新列表。", "The processes changed after this confirmation opened. No processes were closed. Open it again to see the current list."),
         .forcing: ("已发送强制结束信号，正在确认…", "Force quit sent; checking…"),
         .refreshFailed: ("刷新失败：%@，显示的是上次结果", "refresh failed: %@; showing the last result"),
         .reasonProtectedPid: ("受保护的进程", "protected process"),

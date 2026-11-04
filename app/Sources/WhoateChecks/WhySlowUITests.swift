@@ -945,7 +945,7 @@ enum WhySlowUITests {
     static func styleA_copyMatchesJSON() throws {
         let data = try repoFile("docs/specs/v0.1.2-why-slow/style-samples/copy.json")
         let copy = try require(try JSONSerialization.jsonObject(with: data) as? [String: [String: String]])
-        expect(copy.count == 130, "\(copy.count) keys")
+        expect(copy.count == 131, "\(copy.count) keys")
         for (name, texts) in copy {
             guard let key = L10nKey(rawValue: name), let entry = L10n.table[key] else { fail("\(name) is not in L10n"); continue }
             expect(entry.zh == texts["zh"], "\(name) zh: \(entry.zh)")
@@ -1461,7 +1461,7 @@ enum WhySlowUITests {
     }
 
     /// A close suggestion and its confirmation name what they close, never a pane number
-    /// (app/DESIGN.md: 这一页和确认框不写窗格编号). A redacted replay labels a pane "session:%6".
+    /// (app/DESIGN.md: 这一页和确认框不写 `%N` 窗格编号). A redacted replay labels a pane "session:%6".
     static func finalRound_closeOwnerHasNoPaneNumber() throws {
         for language in [Language.zh, .en] {
             let word = L10n.text(.kindPane, language)

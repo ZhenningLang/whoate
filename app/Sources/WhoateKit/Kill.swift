@@ -126,9 +126,23 @@ public struct KillConfirmation: Equatable, Sendable {
     /// "将结束 3 个进程，预计腾出 1.2G" (R2): the count and the estimate in one line.
     public var summary: String
     public var isProtected: Bool
+    private var ownerKind: OwnerKind
+    private var ownerLabel: String
+
+    /// Whether the current report still has what this card was opened for. Kind and label count
+    /// too: `orphan:<pid>` and `service:<pid>` keep their id and pids when a new process takes the pid.
+    /// ceiling: reports carry no start time and can lag the core's snapshot by one tick, so the same
+    /// program taking the same pid, or a takeover inside that tick, still passes. Closing both means
+    /// passing the card's identities through whoate_kill.
+    public func matches(_ owner: Owner?) -> Bool {
+        guard let owner else { return false }
+        return owner.id == ownerID && owner.kind == ownerKind && owner.label == ownerLabel && Set(owner.pids) == Set(pids)
+    }
 
     public init(owner: Owner, language: Language, procs: [ProcBrief] = []) {
         ownerID = owner.id
+        ownerKind = owner.kind
+        ownerLabel = owner.label
         let name = RowNames.spokenName(owner, language)
         title = L10n.format(.confirmTitle, language, name)
         pids = owner.pids

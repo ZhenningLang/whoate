@@ -706,6 +706,13 @@ public final class AppModel {
         guard !closeSending else { return nil }
         switch close {
         case .confirm(let confirmation) where !force && !confirmation.isProtected:
+            // The card holds pids and the core takes identities from its newest snapshot:
+            // a pid taken over while the card sat open would pass there, so it stops here.
+            guard confirmation.matches(owner(confirmation.ownerID)) else {
+                trace("close-stale targets=\(confirmation.pids.count)")
+                close = .failed(L10n.text(.closeStale, language))
+                return nil
+            }
             close = .running(confirmation)
             return (close, confirmation.pids)
         case .result(let outcome) where force && !outcome.stillAlive.isEmpty:
