@@ -42,11 +42,15 @@ public struct Automation: Equatable, Sendable {
     public var appearance: Appearance?
     /// Owner id to open the close confirmation for, or "first" for the first row.
     /// In main-window mode (R16) "selected" means the selected owner, opened at `closeAt`.
+    /// In main-window mode, WHOATE_UI_CONFIRM=batch opens the batch close card on the idle
+    /// sessions, with a stand-in that sends no signal (AppModel.automationBatchKill).
     public var confirm: String?
     /// main-window only (R16): when to open the confirmation (seconds since launch);
     /// `closeStep` "force" then shows the second step with every pid still running,
     /// built from the confirmation, no signal sent; `escAfter` and `returnAfter` press
     /// those keys in the sheet. With a main-window confirmation the app sends no signal at all.
+    /// With WHOATE_UI_CONFIRM=batch, WHOATE_UI_CLOSE_STEP picks the stand-in's result: "ok" or
+    /// nothing ends all, "partial" ends some, any other value refuses all.
     public var closeAt: Double?
     public var closeStep: String?
     public var escAfter: Double?

@@ -76,6 +76,47 @@ enum WhySlowTests {
         }
     }
 
+    static func walkthrough_printsEveryPart() throws {
+        var scenario = try memoryScenario()
+        scenario.owners.append(try decodeValue(Owner.self, ownerJSON("system:kernel_task", mem: gib, cpu: 150, rule: "system.kernel_task", kind: "system")))
+        let text = try walkthroughText(scenario, language: .zh)
+        let diagnosis = Diagnosis.make(scenario, language: .zh)
+        expect(diagnosis.suggestions.count == 3 && !diagnosis.notes.isEmpty && diagnosis.tail != nil)
+        expect(text.contains("判断: memoryShort"))
+        var parts = [diagnosis.headline, diagnosis.explanation, diagnosis.tail ?? "missing tail"] + diagnosis.notes
+        for s in diagnosis.suggestions { parts += [s.title, s.cost, s.amount, s.secondary ?? "missing secondary"] }
+        parts.append("sudo killall fseventsd")
+        let meters = WhyPage.meters(scenario, rows: Phase10Tests.rows(scenario), diagnosis: diagnosis, language: .zh)
+        expect(meters.count == 3)
+        for meter in meters { parts += [meter.head] + meter.segments.map(\.text) }
+        expect(meters.first?.head.contains("物理内存") == true)
+        expect(meters.dropFirst().first?.head.contains("压缩和 SWAP") == true)
+        for part in parts { expect(text.contains(part), "missing: \(part)") }
+
+        let line = try require(text.split(separator: "\n").first { $0.hasPrefix("WHY_JSON ") })
+        let json = try require(try JSONSerialization.jsonObject(with: Data(line.dropFirst("WHY_JSON ".count).utf8)) as? [String: Any])
+        expect(json["state"] as? String == "memoryShort")
+        expect(json["unknownCount"] as? Int == 0)
+        let host = try require(json["host"] as? [String: Any])
+        expect(host["swap_in_bytes_per_s"] as? Double == 240_000_000)
+        expect(host["swap_out_bytes_per_s"] as? Double == 240_000_000)
+        expect(host["system_pct"] as? Double == 10)
+        let items = try require(json["suggestions"] as? [[String: Any]])
+        expect(items.compactMap { $0["id"] as? String } == diagnosis.suggestions.map(\.id))
+        expect(items.compactMap { $0["kind"] as? String } == ["restart", "browserTabs", "idleSessions"])
+        expect(items.compactMap { $0["amountBytes"] as? UInt64 } == diagnosis.suggestions.compactMap(\.amountBytes))
+        expect(items.compactMap { $0["ownerIDs"] as? [String] } == diagnosis.suggestions.map(\.ownerIDs))
+    }
+
+    static func walkthrough_rejectsBadInput() {
+        for bad in ["not json", "{}", "{\"schema\":\"whoate/v1\"}"] {
+            do {
+                let text = try walkthroughText(Data(bad.utf8), language: .zh)
+                fail("accepted \(bad): \(text)")
+            } catch {}
+        }
+    }
+
     static func qa1_thresholds() throws {
         let cases: [(String, Double, Double, MachineState)] = [
             ("normal", 100_000_000, 20, .calm(tight: false)),
@@ -554,5 +595,66 @@ enum WhySlowTests {
             assertCopy([try require(m.diagnosis).headline], language: .en)
             m.stop()
         }
+    }
+
+    // Real-data walkthrough (U-ACC-5): pure functions only, no engine and no signal.
+    struct WalkthroughError: Error, CustomStringConvertible { var description: String }
+
+    static func walkthroughText(_ data: Data, language: Language) throws -> String {
+        switch decode(Report.self, from: data) {
+        case .value(let report): return try walkthroughText(report, language: language)
+        case .failure(let error): throw WalkthroughError(description: error.message)
+        }
+    }
+
+    static func walkthroughText(_ report: Report, language: Language) throws -> String {
+        let diagnosis = Diagnosis.make(report, language: language)
+        let idle = IdleSessions.make(report)
+        var lines = ["判断: \(walkthroughState(diagnosis.state))", "结论: \(diagnosis.headline)", "说明: \(diagnosis.explanation)"]
+        for (index, s) in diagnosis.suggestions.enumerated() {
+            lines += ["第 \(index + 1) 件: \(s.title)", "  代价: \(s.cost)", "  数字: \(s.amount)", "  次要: \(s.secondary ?? "—")"]
+            if case .restart(let command) = s.kind { lines.append("  命令: \(command)") }
+        }
+        lines.append("总账: \(diagnosis.tail ?? "—")")
+        lines += diagnosis.notes.map { "备注: \($0)" }
+        lines.append("看不出是否空闲的会话: \(idle.unknownCount)")
+        for meter in WhyPage.meters(report, rows: Phase10Tests.rows(report, language), diagnosis: diagnosis, language: language) {
+            lines.append("条: \(meter.head)" + (meter.trailing.map { " | \($0)" } ?? ""))
+            lines += meter.segments.map { "  段: \($0.text)（\(String(format: "%.1f", $0.fraction * 100))%）" }
+            if let note = meter.note { lines.append("  说明: \(note)") }
+        }
+        let host = report.host
+        let json: [String: Any] = [
+            "state": walkthroughState(diagnosis.state),
+            "suggestions": diagnosis.suggestions.map(walkthroughJSON),
+            "unknownCount": idle.unknownCount,
+            "host": ["swap_in_bytes_per_s": host?.swapInBytesPerS as Any? ?? NSNull(),
+                     "swap_out_bytes_per_s": host?.swapOutBytesPerS as Any? ?? NSNull(),
+                     "system_pct": host?.cpu?.systemPct as Any? ?? NSNull()],
+        ]
+        let encoded = try JSONSerialization.data(withJSONObject: json, options: [.sortedKeys])
+        lines.append("WHY_JSON " + String(decoding: encoded, as: UTF8.self))
+        return lines.joined(separator: "\n")
+    }
+
+    private static func walkthroughState(_ state: MachineState) -> String {
+        switch state {
+        case .judging: "judging"
+        case .calm: "calm"
+        case .memoryShort: "memoryShort"
+        case .cpuBusy: "cpuBusy"
+        }
+    }
+
+    private static func walkthroughJSON(_ s: Suggestion) -> [String: Any] {
+        var item: [String: Any] = ["id": s.id, "amountBytes": s.amountBytes as Any? ?? NSNull(), "ownerIDs": s.ownerIDs]
+        switch s.kind {
+        case .restart(let command): item["kind"] = "restart"; item["command"] = command
+        case .browserTabs: item["kind"] = "browserTabs"
+        case .idleSessions: item["kind"] = "idleSessions"
+        case .closeOwner: item["kind"] = "closeOwner"
+        case .cpu: item["kind"] = "cpu"
+        }
+        return item
     }
 }

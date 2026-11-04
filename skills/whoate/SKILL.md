@@ -44,6 +44,10 @@ compressed and swapped pages at their uncompressed size, so owners can add up to
 `host.mem_total_bytes`. Their physical (resident) part is `reclaimable_physical.bytes`.
 `host.mem_used_bytes` is physical memory used and includes `compressed_bytes` (the
 compressor's pages); optional `host.swap_total_bytes` is the swap files' current total.
+Optional `host.swap_in_bytes_per_s` and `host.swap_out_bytes_per_s` are paging rates in
+bytes per second between two samples. They are absent on the first sample and when a
+counter goes backwards. A `top` window is very short, so its reading is noisy; use
+`watch` for a steadier rate. Absent means unknown, not zero.
 An owner's CPU is null if any member lacks a valid CPU difference.
 Then optional `cpu_pct_readable` is the sum over the members that were read (a lower
 bound, absent when none was) and `unknown_cpu_count` how many were not; both keys are
@@ -55,6 +59,9 @@ Owner and swarm totals are independently capped at logical cores × 100 when ava
 each clamp reports a `child_cpu_clamped` issue and never changes the cumulative ledger.
 Full reports optionally split `host.cpu.attributed_pct` / `unattributed_pct`, both in
 one-core units (100 = one core), unlike `usage_pct` (0–100 of the entire machine).
+Optional `host.cpu.system_pct` is the share of the whole machine spent in the system
+kernel, 0–100 with the same denominator as `usage_pct`. It covers kernel time of all
+processes, not only kernel_task, and is written only when `usage_pct` has a value.
 The lightweight host-only API omits this split. Orphans reparented to launchd are not
 tracked across their old family; conservative debt can undercount later reaped CPU.
 `system_procs.status` is fresh, stale or missing; `as_of` is the source timestamp.
@@ -135,7 +142,8 @@ Advice is read-only. Never automatically change application settings.
 
 System diagnoses use explicit product heuristics, **not Apple normal baselines**.
 Read each system insight's typed provenance, thresholds and safety metadata.
-fseventsd and Spotlight may offer an administrator restart command; it is display-only.
+fseventsd and Spotlight may offer an administrator restart command, `sudo killall fseventsd`
+and `sudo killall mds`; it is display-only.
 launchd may restart these services. File watchers may fail to reconnect, and Spotlight
 may reindex. Never execute a displayed command without separate informed authorization.
 WindowServer has no restart command: signing out interrupts the graphical session.

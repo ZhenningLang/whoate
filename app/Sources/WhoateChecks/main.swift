@@ -6,6 +6,17 @@ import AppKit
 import Foundation
 import WhoateKit
 
+// U-ACC-5: the diagnosis of one report file, as text. Pure functions, no engine and no signal.
+if let path = ProcessInfo.processInfo.environment["WHOATE_WHY_REPORT"] {
+    do {
+        print(try WhySlowTests.walkthroughText(Data(contentsOf: URL(fileURLWithPath: path)), language: .zh))
+        exit(0)
+    } catch {
+        FileHandle.standardError.write(Data("WHOATE_WHY_REPORT: \(error)\n".utf8))
+        exit(2)
+    }
+}
+
 // Some checks create real NSWindows; never show up as a foreground app.
 NSApplication.shared.setActivationPolicy(.accessory)
 
@@ -70,6 +81,8 @@ var checks: [(String, () throws -> Void)] = [
     ("WhySlowTests.qa2_missingEvidence", WhySlowTests.qa2_missingEvidence),
     ("WhySlowTests.qa5_cpuUnitsAndRouting", WhySlowTests.qa5_cpuUnitsAndRouting),
     ("WhySlowTests.qa3_memoryScenario", WhySlowTests.qa3_memoryScenario),
+    ("WhySlowTests.walkthrough_printsEveryPart", WhySlowTests.walkthrough_printsEveryPart),
+    ("WhySlowTests.walkthrough_rejectsBadInput", WhySlowTests.walkthrough_rejectsBadInput),
     ("WhySlowTests.qa4_memoryCandidates", WhySlowTests.qa4_memoryCandidates),
     ("WhySlowTests.qa6_incompleteTotals", WhySlowTests.qa6_incompleteTotals),
     ("WhySlowTests.qa7_trackerTransitions", WhySlowTests.qa7_trackerTransitions),

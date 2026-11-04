@@ -4,7 +4,7 @@ All notable changes to whoate are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [0.1.1] - Unreleased
+## [0.1.2] - Unreleased
 
 ### Fixed
 
@@ -12,6 +12,10 @@ All notable changes to whoate are recorded here. The format follows
   recounting CPU already observed in children or grandchildren.
 - Count interval-born processes from zero; sampling-time exits no longer make
   an otherwise readable owner unknown. CPU order includes readable lower bounds.
+- The displayed restart commands for fseventsd and Spotlight are now
+  `sudo killall fseventsd` and `sudo killall mds`. The old `launchctl` form is
+  refused by System Integrity Protection. JSON fields are unchanged; only the
+  value of `verdict.action` changes.
 
 ### Added
 
@@ -19,6 +23,23 @@ All notable changes to whoate are recorded here. The format follows
   `attributed_pct` / `unattributed_pct`; CLI and CPU hover show the host split.
 - Independent owner/swarm CPU caps at logical cores × 100, with explicit
   `child_cpu_clamped` issues. Existing JSON required fields remain unchanged.
+- **Why slow** page at the top of the main window's left column: whether memory
+  or CPU is the problem, up to three things to do first with their cost, two
+  memory bars by category and, when memory is short, the most footprint each
+  thing can reduce and a one-line total of what would remain.
+- A diagnosis block in the menu bar panel when memory or CPU is the problem.
+- Close several idle sessions at once, after a confirmation that lists them and
+  checks them again against a fresh report.
+- A fixed structure in Details for system services and non-ok diagnoses: what it
+  is, the impact now, what to do, the cost. The original diagnosis moves into a
+  collapsed Evidence section.
+- Optional JSON fields `host.swap_in_bytes_per_s`, `host.swap_out_bytes_per_s`
+  and `host.cpu.system_pct`.
+
+### Changed
+
+- The main window, panel and confirmation dialogs use a card layout, with a
+  colour for each category.
 
 ## [0.1.0] - 2026-10-30
 
