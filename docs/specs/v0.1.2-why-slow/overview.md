@@ -73,7 +73,7 @@ Planned at: ac69578 · 2026-11-03（分支 `fix/short-lived-cpu` 的 0.1.1 提�
 
 [U-CTR-9|0c61] 一次关闭只能有一次 `whoate_kill(force=0)`：`pending` 只保留最后一次计划（`crates/whoate-ffi/src/lib.rs:425`），分多次调用会让前面几批无法强制结束（`crates/whoate-ffi/src/lib.rs:391`）；一次调用只等一次 5 秒（`crates/whoate-core/src/kill.rs:375`）。批量关闭必须把全部 pid 放进同一次调用。
 
-[U-CTR-10|e405] 界面规矩：只用内置文本样式和系统色（`app/DESIGN.md:11`、`app/DESIGN.md:57`）；不出现内部词（`app/DESIGN.md:219`）；不手写 host 内存字段（`app/Sources/WhoateChecks/Phase10Round7Tests.swift:371`）。文案每个 key 中英都非空（`app/Sources/WhoateChecks/EnvironmentTests.swift:5`），英文不含中文（`app/Sources/WhoateChecks/Phase11Tests.swift:581`）。
+[U-CTR-10|64ec] 界面规矩：只用内置文本样式和系统色（`app/DESIGN.md:11`、`app/DESIGN.md:57`），U-BEH-12 也不例外，不写颜色值，深浅色交给系统；不出现内部词（`app/DESIGN.md:219`）；不手写 host 内存字段（`app/Sources/WhoateChecks/Phase10Round7Tests.swift:371`）。文案每个 key 中英都非空（`app/Sources/WhoateChecks/EnvironmentTests.swift:5`），英文不含中文（`app/Sources/WhoateChecks/Phase11Tests.swift:581`）。
 
 ## 有意行为变化
 
@@ -99,6 +99,8 @@ Planned at: ac69578 · 2026-11-03（分支 `fix/short-lived-cpu` 的 0.1.1 提�
 
 [U-BEH-11|3a3b] fseventsd 的重启命令从 `sudo launchctl kickstart -k system/com.apple.fseventsd` 改成 `sudo killall fseventsd`。owner 2026-11-03 实测：前者报错，后者生效；launchd 随后自动拉起（`runs = 2`，新进程 RSS 4.8 MiB）。[推断：依据是本机 SIP 开启，owner 未贴错误原文] 报错来自系统完整性保护。这是 0.1.0 已发布命令的缺陷修复，改 `crates/whoate-core/src/insights/system_policy.rs:33` 与 `app/Sources/WhoateKit/Models.swift:432` 两处副本，`crates/whoate-cli/src/main.rs:345`、`crates/whoate-core/tests/phase07_system.rs:55`、`app/Sources/WhoateChecks/Phase10Tests.swift:86` 同步。JSON 字段不变，只有 `verdict.action` 的值变。Spotlight 的命令未实测，本期不改，列入 U-ACC-7 由 owner 试一次。
 
+[U-BEH-12|76c5] 全窗口换成方向 A「看板卡片」观感，样子以 `docs/specs/v0.1.2-why-slow/style-samples/` 为准，范围是「为什么卡」、中栏列表、详情、面板、确认框。元素有五种：两段胶囊（左边类别、右边名字，类别底色实心，名字底色是同色 15%）；序号圆（第 1 件 `.red` 实心，第 2 件 `.orange` 15%，第 3 件 `.quaternary`）；卡片（窗口背景上放 `controlBackgroundColor`，描边 `.separator`，圆角 12）；小标签（还能省、代价、可恢复三种，同色 15% 底）；主按钮（`.borderedProminent` 蓝）。类别色：系统 `.purple`，应用 `.blue`，AI 与窗格 `.teal`，孤儿 `.orange`。条形按同一组类别上色，超出机器内存的部分只在条底画一条斜线带，文字不被盖住。字号：页面标题 `.largeTitle`，建议标题 `.title2`，数字 `.title`。侧栏仍用系统样式和系统选中态。修订 `app/DESIGN.md` 第 3、4 节（详情卡从 GroupBox 改成上述卡片），新增 R29。只改外观：现有文案、判断逻辑、数据、按钮行为都不变，只新增小标签的短文字（代价、可恢复各中英一组）。
+
 ## 单向门
 
 [U-GATE-1|5958] 批量关闭结束真实进程，没保存的工作不能找回。防护：只列 U-BEH-6 全部满足的会话、默认全选但必须再点确认、确认时重新校验、核心保护不变（U-CTR-7）。替代一：只提供逐个关闭——反超条件：用户常误关，或候选判定在实际使用中出现误判；目前只有一次真实样本，[推断：依据是 5 个候选的 status、空闲时长与 CPU 都明确] 判定可靠。替代二：只给命令，whoate 不动手——反超条件：判定不可靠到连确认卡都挡不住；这样会丢掉用户最想要的一键收拾，owner 已选做批量（U-DEC-2）。JSON 新增字段是可选的，不构成单向门（U-CTR-1）。
@@ -114,6 +116,10 @@ Planned at: ac69578 · 2026-11-03（分支 `fix/short-lived-cpu` 的 0.1.1 提�
 [U-DEC-4|db50] 页面上「能腾多少」用占用还是物理估算，确认卡写哪个数字。 裁决（2026-11-03）：页面写占用标上限，确认框写两个数。
 
 [U-DEC-5|9225] 0.1.1 先单独发，还是和本期一起验收、一起发。 裁决（2026-11-03）：0.1.1 不单独发，和本期一起验收，一起发成 0.1.2。
+
+[U-DEC-6|c659] 界面观感用哪一版。 裁决（2026-11-04）：方向 A 看板卡片。
+
+[U-DEC-7|3a37] 观感改到哪里。 裁决（2026-11-04）：全窗口统一：为什么卡、中栏列表、详情、面板、确认框。
 
 ## 边界
 
@@ -134,6 +140,8 @@ Planned at: ac69578 · 2026-11-03（分支 `fix/short-lived-cpu` 的 0.1.1 提�
 [U-NG-8|2e92] 本 pass 不升版本号、不发版。版本号在冻结文件里，升版要同时改冻结测试的基线，放进发版步骤。
 
 [U-NG-9|bbaf] 不做「进程对应哪个标签页」。whoate 只能看到标签页进程，页面指向浏览器自带的任务管理器。
+
+[U-NG-10|f61a] 设置窗口、菜单栏图标、曲线的画法不换观感。这期视觉改版不做逐条改坏代码的证明（owner 2026-11-04 裁决），靠审查和完整验证。
 
 ## 新增依赖
 
@@ -260,6 +268,8 @@ Premise collapse：If 平时也频繁来回换页（U-SPK-3 分不开），「�
 [U-ACC-7|38e3] 人工（owner 同意后，先退出 `/Applications/whoate.app`）：debug 构建加 `WHOATE_FFI_PROFILE=debug` 和 `WHOATE_UI_FIXTURE`（release 包不能回放），演示数据下看 ①②③ 三种页面、面板诊断块、详情四段、批量确认卡（替身，不发信号），深浅色都看；左栏切换不丢状态（U-SPK-7）；试一次 `sudo launchctl kickstart -k system/com.apple.metadata.mds`，报错就改成 `sudo killall mds`（U-BEH-11）；关主窗口后台 CPU < 1%（`tests/gui/cpu_sample.py`，U-CTR-4）。
 
 [U-ACC-8|ab99] 文档：`app/DESIGN.md` 第 144、150、255 行修订并新增 R26–R28；`README.md` 中英界面说明（`README.md:77`、`README.md:188`）；`skills/whoate/SKILL.md` 写明三个新字段（`crates/whoate-cli/tests/phase04_guide.rs:13` 保持绿）；`CHANGELOG.md` 有本期条目。
+
+[U-ACC-9|9580] 观感：静态扫描没有写死的字号和颜色值（`app/DESIGN.md` 例外表为空）；WhoateChecks 全绿，只调整断言界面形状的用例，不调整文案、判断和发送逻辑的用例；`L10n.swift` 只新增、不改已有文案。人工并入 U-ACC-7：深浅色各看一遍，和 `style-samples/` 对照。
 
 ## 实施步骤
 
