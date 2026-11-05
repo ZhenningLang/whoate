@@ -4,19 +4,17 @@ Everything here is a remote action. Run it only after `guard-gitops` and an
 explicit owner approval in the current conversation; record each command's
 output. `scripts/release.sh` builds the assets locally and prints the same list.
 
-**Two owner gates come first. No script checks them, so check them here.**
+**Check these two owner points first. No script checks them.**
 
-- **No release until the owner has confirmed one real slow sample.** The paging
-  threshold has only been measured against ordinary use (`app/DESIGN.md` R26).
-  Whether real slowness and ordinary use can be told apart stays open until the
-  owner marks a stretch of real slowness and it has been compared with the
-  threshold (phase 05 QA25).
+- **The paging threshold is not proven against real slowness.** It has only been
+  measured against ordinary use (`app/DESIGN.md` R26). The owner released 0.1.2 on
+  2026-11-05 without a real slow sample, so release notes must not call it verified.
 - **No push until the owner has read what would become public.** The scope is
   everything new under `docs/specs/` against `origin/main`, images included
   (phase 05 QA27). A push to this public repository cannot be taken back.
 
 ```sh
-VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)   # 0.1.0
+VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)   # 0.1.2
 OUT=dist/release/v$VERSION
 ```
 
@@ -28,9 +26,11 @@ contract tests run `git show <sha>:<path>` against `7f9c201`, `7f63627`,
 `main`'s history.
 
 ```sh
-git checkout main && git merge --ff-only lr/whoate-v1-per-software-process-attribution
-for sha in 7f9c201 7f63627 8eef7e0 e0d5440; do git merge-base --is-ancestor $sha main || echo "MISSING $sha"; done
-git push origin main
+for sha in 7f9c201 7f63627 8eef7e0 e0d5440; do git merge-base --is-ancestor $sha HEAD || echo "MISSING $sha"; done
+git push -u origin "$(git branch --show-current)"
+gh pr create --base main --fill
+gh pr checks --watch
+gh pr merge --merge                                   # a merge commit, never --squash or --rebase
 gh run list --workflow CI --branch main --limit 1     # record the run URL
 gh run watch <run-id> --exit-status                   # cargo test, clippy, swift build all green
 ```
@@ -44,7 +44,7 @@ not enabled until step 5, so that run is expected to fail; step 5 reruns it.
 ## 2. Build the assets (clean tree)
 
 Before building, date the release in a commit of its own on `main`: in
-`CHANGELOG.md` change `## [0.1.0] - Unreleased` to `## [0.1.0] - <YYYY-MM-DD>`,
+`CHANGELOG.md` change `## [$VERSION] - Unreleased` to `## [$VERSION] - <YYYY-MM-DD>`,
 commit, push, and wait for CI as in step 1.
 
 ```sh

@@ -29,7 +29,7 @@ fn phase04_args_help_version_and_invalid_arguments() {
         assert!(text.contains(name), "missing command: {name}");
     }
     let version = cli(&["--version"]);
-    assert_eq!(String::from_utf8(version.stdout).unwrap(), "whoate 0.1.0\n");
+    assert_eq!(String::from_utf8(version.stdout).unwrap(), "whoate 0.1.2\n");
     for args in [
         vec!["why"],
         vec!["why", "0"],
