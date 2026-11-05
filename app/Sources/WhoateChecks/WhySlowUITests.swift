@@ -945,7 +945,8 @@ enum WhySlowUITests {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
         process.currentDirectoryURL = repoRoot
-        process.arguments = ["git", "diff", "--quiet", "ac69578", "--", "tests/fixtures", "crates/whoate-core/src/lib.rs",
+        // -I: a release changes whoate's own version; a dependency change also changes its checksum line.
+        process.arguments = ["git", "diff", "--quiet", #"-I^version = "0\.1\.[0-9]+"$"#, "ac69578", "--", "tests/fixtures", "crates/whoate-core/src/lib.rs",
                              "crates/whoate-core/src/verdict", "Cargo.lock", ":(glob)**/Cargo.toml", ":(glob)**/build.rs"]
         try process.run()
         process.waitUntilExit()

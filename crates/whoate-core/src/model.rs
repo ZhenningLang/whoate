@@ -465,6 +465,26 @@ mod tests {
             28800
         );
     }
+    /// A release changes whoate's own version in the root manifest and the lock file.
+    /// Every other byte of them, the dependencies included, stays frozen.
+    fn without_own_version(bytes: Vec<u8>) -> Vec<u8> {
+        let text = String::from_utf8(bytes).unwrap();
+        let mut previous = "";
+        let lines: Vec<&str> = text
+            .split('\n')
+            .map(|line| {
+                let own =
+                    previous == "[workspace.package]" || previous.starts_with("name = \"whoate-");
+                previous = line;
+                if own && line.starts_with("version = ") {
+                    "version = own"
+                } else {
+                    line
+                }
+            })
+            .collect();
+        lines.join("\n").into_bytes()
+    }
     #[test]
     fn phase02_contract_locked_dependencies_modules_and_public_interface() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -485,9 +505,10 @@ mod tests {
                 .output()
                 .unwrap();
             assert!(output.status.success(), "baseline missing: {path}");
+            let (actual, baseline) = (std::fs::read(root.join(path)).unwrap(), output.stdout);
             assert_eq!(
-                std::fs::read(root.join(path)).unwrap(),
-                output.stdout,
+                without_own_version(actual),
+                without_own_version(baseline),
                 "locked contract drift: {path}"
             );
         }
