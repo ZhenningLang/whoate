@@ -66,7 +66,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <span class="badge">plan</span>
 <h1>whoate 0.1.2 · 审批投影</h1>
 <div class="meta">Source: docs/specs/v0.1.2-why-slow/approval.md</div>
-<div class="meta">Generated: 2026-11-04T18:45:04+00:00</div>
+<div class="meta">Generated: 2026-11-05T00:13:21+00:00</div>
 </header>
 <section>
 <p>Audience:   P1 审批 owner Scope:      whoate 0.1.2 的审批投影：电脑卡时直接告诉你为什么卡、先做什么；已拍定的决定、会变的东西与验收 / Non-scope: 实现细节（见 overview.md） State:      approved Genre:      G-APPROVAL Code-Root:  /Users/zhenninglang/Projects/whoate-v012-why-slow Prefixes:   U-DEC, U-BEH, U-GATE, U-SPK, U-ACC, U-NG, U-CTR, U-DIAG</p>
@@ -179,12 +179,12 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <p>核心多三个可选数字：每秒换入、每秒换出、内核占比，其余命令行文本不变，只有一处关闭结果例外：进程在检查或发送时已经消失，改报「不存在」，退出码从 4 变 3（<sup class="regid" title="登记单元 U-BEH-1 · 指纹 d030">U-BEH-1</sup>）。</p>
 <p>左栏最上面多一项「为什么卡」，有问题时带橙点，打开主窗口默认落在这里（<sup class="regid" title="登记单元 U-BEH-2 · 指纹 d78d">U-BEH-2</sup>）。判断规则见上面的状态图（<sup class="regid" title="登记单元 U-BEH-3 · 指纹 6d40">U-BEH-3</sup>）。</p>
 <p>内存不够时按能减少的占用排，最多三件，并写做完还差多少（<sup class="regid" title="登记单元 U-BEH-4 · 指纹 4ae3">U-BEH-4</sup>）。处理器占满时只点名真正占用高的程序，whoate 不判断它该不该跑（<sup class="regid" title="登记单元 U-BEH-5 · 指纹 5293">U-BEH-5</sup>）。</p>
-<p>只有状态明确是空闲、超过 2 小时、处理器不超过 5% 的会话才算候选。kilo 和 opencode 的会话这次都看不出是否空闲，不算进来，页面明写「看不出」，所以它们不会进一键关闭（<sup class="regid" title="登记单元 U-BEH-6 · 指纹 9775">U-BEH-6</sup>、<sup class="regid" title="登记单元 U-SPK-5 · 指纹 21e9">U-SPK-5</sup>）。批量确认框确认时再查一遍，全部一次结束，结果逐个汇报（<sup class="regid" title="登记单元 U-BEH-7 · 指纹 17d9">U-BEH-7</sup>）。</p>
+<p>只有状态明确是空闲、超过 2 小时、处理器不超过 5% 的会话才算候选。kilo 和 opencode 的会话这次都看不出是否空闲，不算进来，页面明写「看不出」，所以它们不会进一键关闭（<sup class="regid" title="登记单元 U-BEH-6 · 指纹 9775">U-BEH-6</sup>、<sup class="regid" title="登记单元 U-SPK-5 · 指纹 21e9">U-SPK-5</sup>）。批量确认框确认时再查一遍，全部一次结束，结果逐个汇报。单项确认框确认时也查当前报告：只发送卡上还属于这个会话的进程，一个都不剩或名字变了就作废。这只是报告级检查，同名程序占同一进程号且归属相同，或报告比核心快照晚一拍时，仍可能错发（<sup class="regid" title="登记单元 U-BEH-7 · 指纹 ff3a">U-BEH-7</sup>）。</p>
 <p>面板有问题时多一块诊断，没问题时和现在一样（<sup class="regid" title="登记单元 U-BEH-8 · 指纹 7daf">U-BEH-8</sup>）。详情改成四段，原文收进「依据」（<sup class="regid" title="登记单元 U-BEH-9 · 指纹 3050">U-BEH-9</sup>）。设计文档跟着改三处，新增三条规矩（<sup class="regid" title="登记单元 U-BEH-10 · 指纹 520b">U-BEH-10</sup>）。</p>
 <p>第十一处是你实测后提的修正：fseventsd 的重启命令改成 <code>sudo killall fseventsd</code>，原命令会报错。你实测 Spotlight 的命令也报错，同样改成 <code>sudo killall mds</code>，这条新命令验收时试一次（<sup class="regid" title="登记单元 U-BEH-11 · 指纹 e04b">U-BEH-11</sup>）。</p>
 <p>第十二处是观感：全窗口换成你选的方向 A，两段胶囊、序号圆、白卡片、实心蓝按钮，深浅色跟随系统。只改外观，判断和按钮行为都不变，只多几个小标签（<sup class="regid" title="登记单元 U-BEH-12 · 指纹 de50">U-BEH-12</sup>）。</p>
 <p>文字也一起改：去掉比喻和拟人，用准确的技术词，判语原文不动。逐条对照见 <code>style-samples/copy.html</code>（<sup class="regid" title="登记单元 U-BEH-13 · 指纹 d207">U-BEH-13</sup>）。</p>
-<p>你看过真实界面后又改了几处：去掉条形上的斜线带；按钮改成命令、明细；不显示窗格编号；展开后的每一行能点进 whoate 的详情；头部结论和诊断一致（<sup class="regid" title="登记单元 U-BEH-14 · 指纹 611f">U-BEH-14</sup>）。</p>
+<p>你看过真实界面后又改了几处：去掉条形上的斜线带；按钮改成命令、明细；不显示 <code>%N</code> 窗格编号（你 11-05 定：真实地址如 main:10.1 和详情「位置」行保留）；展开后的每一行能点进 whoate 的详情；头部结论和诊断一致（<sup class="regid" title="登记单元 U-BEH-14 · 指纹 d5ad">U-BEH-14</sup>）。</p>
 <h3 id="页面示意">页面示意</h3>
 <figure class="image-figure"><img src="style-samples/a.png" alt="" loading="lazy"></figure>
 <p>上图是方向 A 的样子，其余界面的浅色和深色见 <code>style-samples/index.html</code>。页面会怎样做：上面是结论和说明句，中间两根条画出占用和处理器，下面是三件事，末尾写做完还差多少。点一行展开，看到命令或可勾选的列表。处理器占满、现在不卡、面板、详情和确认框的样子都在 walkthrough 里。</p>

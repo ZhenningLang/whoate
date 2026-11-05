@@ -810,6 +810,19 @@ enum WhySlowUITests {
         guard case .result(let done) = forced.close else { return fail("force: \(forced.close)") }
         expect(done.stillAlive.isEmpty, "\(done.lines)")
         expect(child.isRunning, "force did not touch it")
+
+        // A process left while the card sat open: the stand-in answers for what was sent.
+        let (narrowed, narrowedFeed) = try await Why.model(try Why.report([two], host: Why.host(pressure: "critical")))
+        defer { narrowed.stop() }
+        narrowed.useStandInWhenReplaying(Automation(environment: replay))
+        narrowed.requestClose("orphan:y")
+        narrowedFeed.load(try Why.report([ownerJSON("orphan:y", mem: gib, level: "act", kind: "orphan", pids: [pid], overrides: ["label": "y"])],
+                                         host: Why.host(pressure: "critical")))
+        await narrowed.refresh()
+        await narrowed.confirmClose()
+        guard case .result(let sent) = narrowed.close else { return fail("narrowed: \(narrowed.close)") }
+        expect(sent.lines.map(\.pid) == [pid], "\(sent.lines)")
+        expect(child.isRunning, "the narrowed send did not touch it")
         #endif
 
         // Without a replay the sender is left as it was: here the spy, in the app the engine.

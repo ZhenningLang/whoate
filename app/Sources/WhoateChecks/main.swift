@@ -228,7 +228,7 @@ let asyncChecks: [(String, @MainActor () async throws -> Void)] = [
     ("BatchCloseTests.qa11_revalidationAndSingleSend", BatchCloseTests.qa11_revalidationAndSingleSend),
     ("BatchCloseTests.qa12_sessionResultsAndForce", BatchCloseTests.qa12_sessionResultsAndForce),
     ("BatchCloseTests.qa12_goneProcessIsNotAFailure", BatchCloseTests.qa12_goneProcessIsNotAFailure),
-    ("BatchCloseTests.singleClose_voidedWhenOwnerChanged", BatchCloseTests.singleClose_voidedWhenOwnerChanged),
+    ("BatchCloseTests.singleClose_sendsOnlyPidsTheOwnerStillHolds", BatchCloseTests.singleClose_sendsOnlyPidsTheOwnerStillHolds),
     ("BatchCloseTests.qa12_crossFlowLeaseAndCancellation", BatchCloseTests.qa12_crossFlowLeaseAndCancellation),
     ("BatchCloseTests.qa14_dynamicCopyAndFailures", BatchCloseTests.qa14_dynamicCopyAndFailures),
     ("WhySlowTests.qa8_languageDoesNotAdvanceTracker", WhySlowTests.qa8_languageDoesNotAdvanceTracker),

@@ -59,7 +59,7 @@ Prototype:  mockups @ 2026-11-03 第二版
 
 ### 第 6 步 · 在确认框里核对后点「结束 5 个会话」
 
-作为要结束进程的人，我想要再看一眼会丢什么，以便不误关（来源 [U-BEH-7|17d9]、[U-GATE-1|5958]）
+作为要结束进程的人，我想要再看一眼会丢什么，以便不误关（来源 [U-BEH-7|ff3a]、[U-GATE-1|5958]）
 
 ![](walkthrough/S6.png)
 
@@ -110,7 +110,7 @@ Prototype:  mockups @ 2026-11-03 第二版
 | 第 3 步（S3） | `mockups/main-memory.html` | `walkthrough/S3.png` | [U-BEH-4|4ae3]、[U-DEC-4|db50] |
 | 第 4 步（S4） | `mockups/main-expanded.html` | `walkthrough/S4.png` | [U-CTR-8|ae9c] |
 | 第 5 步（S5） | `mockups/main-expanded.html` | `walkthrough/S5.png` | [U-BEH-6|9775] |
-| 第 6 步（S6） | `mockups/main-close.html` | `walkthrough/S6.png` | [U-BEH-7|17d9]、[U-GATE-1|5958] |
+| 第 6 步（S6） | `mockups/main-close.html` | `walkthrough/S6.png` | [U-BEH-7|ff3a]、[U-GATE-1|5958] |
 | 第 7 步（S7） | `mockups/main-cpu.html` | `walkthrough/S7.png` | [U-BEH-5|5293] |
 | 第 8 步（S8） | `mockups/main-calm.html` | `walkthrough/S8.png` | [U-NG-3|1726] |
 | 第 9 步（S9） | `mockups/detail.html` | `walkthrough/S9.png` | [U-BEH-9|3050] |
