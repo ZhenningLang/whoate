@@ -44,9 +44,11 @@ out=$(cd "$out" && pwd)
 rm -f "$out/$cli_asset" "$out/$app_asset" "$out/SHA256SUMS.txt" "$out/BUILD_INFO.txt"
 rm -rf "$out/homebrew-tap"
 
-# CLI: rusqlite's bundled SQLite would otherwise target the build host's macOS.
-export MACOSX_DEPLOYMENT_TARGET=14.0
-cargo build -p whoate-cli --release --locked --manifest-path "$root/Cargo.toml"
+# Match the app's minimum macOS. Not through MACOSX_DEPLOYMENT_TARGET: with it, ld-27037 writes
+# proc-macro dylibs that dyld refuses to load ("mis-aligned LINKEDIT string pool"). C objects
+# (bundled SQLite) take the version from CFLAGS; the CLI takes it at its own link step only.
+export CFLAGS="${CFLAGS:-} -mmacosx-version-min=14.0"
+cargo rustc -p whoate-cli --bin whoate --release --locked --manifest-path "$root/Cargo.toml" -- -C link-arg=-mmacosx-version-min=14.0
 cli="$root/target/release/whoate"
 bundle_log=$("$root/scripts/bundle-app.sh")
 grep -q '^BUNDLE_OK ' <<<"$bundle_log" || { echo "$bundle_log" >&2; echo "bundle-app.sh did not finish" >&2; exit 1; }
