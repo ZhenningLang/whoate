@@ -502,8 +502,10 @@ enum WhySlowUITests {
 
     @MainActor static func qa9_panel() async throws {
         let owners = (1...7).map { ownerJSON("app:o\($0)", mem: UInt64($0) * gib, pids: [Int32($0)]) }
+        // Owner 2026-11-06: five rows with or without a diagnosis; the panel keeps one height
+        // and the rows scroll (was two rows under a diagnosis).
         let cases: [([String: Any]?, Int)] = [
-            (Why.host(pressure: "critical"), 2), (Why.host(usage: 96), 2), (Why.host(), 5), (nil, 5),
+            (Why.host(pressure: "critical"), 5), (Why.host(usage: 96), 5), (Why.host(), 5), (nil, 5),
         ]
         for (host, want) in cases {
             let (m, _) = try await Why.model(try Why.report(owners, host: host))
@@ -561,6 +563,9 @@ enum WhySlowUITests {
         expect(block.contains("WhyPage.panelSentence(") && block.contains("WhyPage.panelCaption("))
         let content = try R3.slice(panel, from: "@ViewBuilder private var content", to: "private func message(")
         expect(content.contains("let rows = model.panelRows"))
+        let panelBody = try R3.slice(panel, from: "var body: some View {", to: "private var header")
+        expect(panelBody.contains(".frame(width: 420, height: Self.height)"), "one height whatever the data")
+        expect(content.contains("ScrollView {"), "the rows scroll under the diagnosis block")
     }
 
     // MARK: QA10 batch close card

@@ -18,7 +18,6 @@ enum Main {
         // Info.plist must never register as a foreground app with a Dock icon.
         NSApplication.shared.setActivationPolicy(.accessory)
         WhoateApp.automation = automation
-        PanelFit.enabled = !automation.panelFitOff
         WhoateApp.main()
     }
 
@@ -53,7 +52,7 @@ struct WhoateApp: App {
             PanelView(model: delegate.model, mainWindows: delegate.mainWindows,
                       openMain: { PanelActions.showMain($0, open: open, dismiss: delegate.dismissPanel) },
                       quit: delegate.quit, openSettings: { delegate.showSettings(fromPanel: true) },
-                      foundWindow: { delegate.panelWindow = $0 }, fit: delegate.panelFit)
+                      foundWindow: { delegate.panelWindow = $0 })
         } label: {
             // Owner design gate 2026-10-21: style D (a system symbol, alerts as triangles).
             MenuBarLabel(label: MenuBarItem.label(delegate.model.host, style: .systemSymbol, display: delegate.settings.menuBarDisplay,
@@ -136,7 +135,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static let reportWait = 10.0
     /// The panel's window: the MenuBarExtra one, or the automation panel window.
     weak var panelWindow: NSWindow?
-    let panelFit = PanelFit()
     /// SwiftUI's main-window opener, captured from the menu bar label (automation panel window).
     private var openMain: ((String?) -> Void)?
     private var automationWindow: NSWindow?
@@ -285,9 +283,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 "policy=\(policy)", "active=\(NSApp.isActive)", "main_windows=\(mainWindows.count)",
                 "mode=\(model.fullRefresh ? "full" : "host")",
                 "panel_visible=\(panelWindow?.isVisible ?? false)",
-                // The panel window's content height against its view's own (owner 2026-11-06).
+                // Owner 2026-11-06: the panel keeps one height whatever the data.
                 "panel_h=\(panelWindow.map { "\(Int($0.contentRect(forFrameRect: $0.frame).height))" } ?? "-")",
-                "panel_view_h=\(Int(panelFit.contentHeight.rounded(.up)))",
                 "selected=\(model.selectedOwnerID ?? "-")", "category=\(model.category.rawValue)",
                 // Which app has focus: checks tell another app taking it from a key-window bug.
                 "frontmost=\(Self.frontmost())",
@@ -389,7 +386,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             openMain: { [weak self] id in
                 PanelActions.showMain(id, open: { self?.openMain?($0) }, dismiss: { self?.dismissPanel() })
             },
-            quit: quit, openSettings: { [weak self] in self?.showSettings(fromPanel: true) }, fit: panelFit))
+            quit: quit, openSettings: { [weak self] in self?.showSettings(fromPanel: true) }))
         panelWindow = window
         await waitForReport()
         if let confirm = automation.confirm {

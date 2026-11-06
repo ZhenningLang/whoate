@@ -131,10 +131,9 @@ public final class AppModel {
     @ObservationIgnored private var whyFocusArriving = false
 
     /// The panel's list under the diagnosis block, so the panel does not grow much (U-BEH-8).
-    public static let problemPanelRows = 2
-    public var panelRows: [PanelRow] {
-        diagnosis?.state.isProblem == true ? rows(limit: Self.problemPanelRows) : rows
-    }
+    /// Owner 2026-11-06: the same rows with or without a diagnosis; the panel keeps one
+    /// height and they scroll under the diagnosis block (was: two rows, U-BEH-8).
+    public var panelRows: [PanelRow] { rows }
     public var selectedIdleIDs: [String] {
         (idleSessions?.candidates ?? []).map(\.id).filter { !idleDeselected.contains($0) }
     }

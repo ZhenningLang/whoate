@@ -98,7 +98,6 @@ var checks: [(String, () throws -> Void)] = [
     ("DecodeTests.factValuesKeepTheirType", DecodeTests.factValuesKeepTheirType),
     ("DecodeTests.errorEnvelopeIsAFailure", DecodeTests.errorEnvelopeIsAFailure),
     ("DecodeTests.insightsComeFromTheLibrary", DecodeTests.insightsComeFromTheLibrary),
-    ("PanelTests.panelFitKeepsTheTopEdge", PanelTests.panelFitKeepsTheTopEdge),
     ("PanelTests.rowsSortByMemoryMixSwarmsAndDoNotPinAct", PanelTests.rowsSortByMemoryMixSwarmsAndDoNotPinAct),
     ("PanelTests.cpuSortPutsUnknownLastAndShowsDash", PanelTests.cpuSortPutsUnknownLastAndShowsDash),
     ("PanelTests.confirmationListsEveryPidAndEstimatesOnlyFromReclaimable", PanelTests.confirmationListsEveryPidAndEstimatesOnlyFromReclaimable),

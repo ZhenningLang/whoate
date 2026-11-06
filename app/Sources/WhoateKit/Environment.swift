@@ -105,8 +105,6 @@ public struct Automation: Equatable, Sendable {
         public var sort: SortKey
     }
     public var sortSwitch: SortSwitch?
-    /// WHOATE_UI_PANEL_FIT=off: the panel window is not fitted to its content (red control).
-    public var panelFitOff = false
     /// Template PDF for the menu bar logo when the app bundle has none (launch.py wrappers).
     public var menuBarIcon: String?
     /// panel-window only (R14): real double-clicks sent into the panel window, from
@@ -183,7 +181,6 @@ public struct Automation: Equatable, Sendable {
                   let sort = SortKey(rawValue: fields[1]) else { return nil }
             return SortSwitch(after: after, sort: sort)
         }
-        panelFitOff = environment["WHOATE_UI_PANEL_FIT"] == "off"
         menuBarIcon = environment["WHOATE_UI_MENUBAR_ICON"]
         openSettingsAfter = seconds("WHOATE_UI_OPEN_SETTINGS_AFTER")
         settingsTab = environment["WHOATE_UI_SETTINGS_TAB"]

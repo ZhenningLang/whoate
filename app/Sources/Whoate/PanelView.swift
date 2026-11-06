@@ -12,30 +12,29 @@ struct PanelView: View {
     var openSettings: () -> Void = {}
     /// Receives the panel's window once it has one (to put it away after opening the main window).
     var foundWindow: ((NSWindow) -> Void)?
-    /// Keeps the panel's window as tall as this view.
-    var fit: PanelFit?
 
     private var language: Language { model.language }
+    /// The calm panel with its five rows (measured 663 pt, Chinese, memory order); with a
+    /// diagnosis the rows below it scroll.
+    static let height: CGFloat = 664
 
     var body: some View {
         VStack(spacing: 0) {
             header
             Divider()
             diagnosisBlock
-            content
+            content.frame(maxHeight: .infinity, alignment: .top)
             Divider()
             footer
         }
-        .frame(width: 420)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fit?.measured($0) }
+        // Owner 2026-11-06: one height whatever the data. A menu bar window that follows its
+        // content opened tall and then shrank, or kept empty bands; the rows scroll instead.
+        .frame(width: 420, height: Self.height)
         .environment(\.curveGapLimit, model.profile.gapLimit)
         .coordinateSpace(.named(RowFrames.space))
         .overlay { CloseFlowView(model: model) }
         .background(RefreshVisibility { model.setVisible(panel: $0) }.frame(width: 0, height: 0))
-        .background(WindowReporter { window in
-            fit?.attach(window)
-            foundWindow?(window)
-        }.frame(width: 0, height: 0))
+        .background(WindowReporter { window in foundWindow?(window) }.frame(width: 0, height: 0))
         .onPreferenceChange(RowFrames.self) { frames in
             if let path = WhoateApp.automation.layoutFile { RowFrames.write(frames, to: path) }
             if !WhoateApp.automation.panelDoubleClicks.isEmpty { RowFrames.panel = frames }
@@ -140,7 +139,7 @@ struct PanelView: View {
         } else if rows.isEmpty {
             message(L10n.text(.noOwners, language), detail: nil)
         } else {
-            VStack(spacing: 0) {
+            ScrollView { VStack(spacing: 0) {
                 // R21: what the rows' number is, in memory order.
                 if model.sort == .memory {
                     Text(L10n.text(.memPanelCaption, language)).font(.caption).foregroundStyle(.secondary)
@@ -154,7 +153,8 @@ struct PanelView: View {
                                  expanded: Binding(get: { model.expandedAdvice == row.id },
                                                    set: { model.expandedAdvice = $0 ? row.id : nil }))
                 }
-            }
+            } }
+            .scrollBounceBehavior(.basedOnSize)
             // CPU order holds still under the pointer so a row can be clicked.
             .onHover { model.setListHovered($0) }
         }
