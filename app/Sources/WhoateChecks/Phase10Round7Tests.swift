@@ -376,7 +376,13 @@ enum Phase10Round7Tests {
         let detail = try R3.source("DetailView.swift"), main = try R3.source("MainWindowView.swift")
         expect(detail.components(separatedBy: "L10n.text(.memCardSuffix, language)").count - 1 == 5, "five memory cards say 占用")
         expect(detail.contains("Text(L10n.text(.memFootprint, language))") && detail.contains("header.memorySplit"))
-        expect(main.contains("Section(L10n.text(model.sort == .cpu ? .cpuSectionOwners : .memSectionOwners, language))") && main.contains("MemoryWording.physical(host, language)")
+        // Owner 2026-11-06: the Memory/CPU switch replaced the groups' title in the sidebar; the title
+        // still names it for VoiceOver, and the toolbar no longer holds a switch.
+        expect(main.contains(".accessibilityLabel(L10n.text(model.sort == .cpu ? .cpuSectionOwners : .memSectionOwners, language))")
+               && main.contains("SortPicker(model: model)"), "the switch heads the owner groups")
+        let toolbar = try R3.slice(main, from: ".toolbar {", to: ".safeAreaInset(edge: .top")
+        expect(!toolbar.contains("Picker("), "no switch in the toolbar")
+        expect(main.contains("MemoryWording.physical(host, language)")
                && main.contains("Text(MemoryWording.swap(host, language))"), "the toolbar's two lines")
         // The list defines its number under the count line, as the panel does above its rows.
         expect(main.contains("Text(L10n.text(.memPanelCaption, language))"))

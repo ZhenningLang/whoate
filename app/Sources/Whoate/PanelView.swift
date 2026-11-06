@@ -12,6 +12,8 @@ struct PanelView: View {
     var openSettings: () -> Void = {}
     /// Receives the panel's window once it has one (to put it away after opening the main window).
     var foundWindow: ((NSWindow) -> Void)?
+    /// Keeps the panel's window as tall as this view.
+    var fit: PanelFit?
 
     private var language: Language { model.language }
 
@@ -25,11 +27,15 @@ struct PanelView: View {
             footer
         }
         .frame(width: 420)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fit?.measured($0) }
         .environment(\.curveGapLimit, model.profile.gapLimit)
         .coordinateSpace(.named(RowFrames.space))
         .overlay { CloseFlowView(model: model) }
         .background(RefreshVisibility { model.setVisible(panel: $0) }.frame(width: 0, height: 0))
-        .background(WindowReporter { window in foundWindow?(window) }.frame(width: 0, height: 0))
+        .background(WindowReporter { window in
+            fit?.attach(window)
+            foundWindow?(window)
+        }.frame(width: 0, height: 0))
         .onPreferenceChange(RowFrames.self) { frames in
             if let path = WhoateApp.automation.layoutFile { RowFrames.write(frames, to: path) }
             if !WhoateApp.automation.panelDoubleClicks.isEmpty { RowFrames.panel = frames }

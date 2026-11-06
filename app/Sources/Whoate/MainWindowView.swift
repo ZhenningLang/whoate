@@ -41,12 +41,6 @@ struct MainWindowView: View {
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 HostToolbar(model: model)
-                // Same model.sort as the panel: switching here switches there.
-                Picker("", selection: $model.sort) {
-                    Text(L10n.text(.sortMemory, language)).tag(SortKey.memory)
-                    Text(L10n.text(.sortCPU, language)).tag(SortKey.cpu)
-                }
-                .pickerStyle(.segmented).labelsHidden().fixedSize()
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) { if model.firstLaunchBanner { FirstLaunchBanner(model: model) } }
@@ -185,7 +179,11 @@ struct SidebarView: View {
         List(selection: selection) {
             whyItem
             // R23: the kinds' totals are their rows' footprints, as in the list.
-            Section(L10n.text(model.sort == .cpu ? .cpuSectionOwners : .memSectionOwners, language)) {
+            // Owner 2026-11-06: the Memory/CPU switch heads the owner groups, in place of their
+            // title, and left the toolbar (where English collapsed it into the overflow menu).
+            // A row without a tag, not a section header: a header grows a collapse chevron beside it.
+            Section {
+                SortPicker(model: model).padding(.vertical, 4)
                 ForEach([MainCategory.all, .tmux, .agents, .apps, .orphans, .system], id: \.self) { item($0, rows) }
             }
             Section(L10n.text(.sectionFilters, language)) {
@@ -229,6 +227,22 @@ struct SidebarView: View {
             .badge(Text(total?.text ?? "").monospacedDigit())
             .help(total?.help ?? "")
             .tag(category)
+    }
+}
+
+/// The main window's Memory/CPU switch. Same model.sort as the panel: switching here switches there.
+struct SortPicker: View {
+    @Bindable var model: AppModel
+    var body: some View {
+        let language = model.language
+        Picker("", selection: $model.sort) {
+            Text(L10n.text(.sortMemory, language)).tag(SortKey.memory)
+            Text(L10n.text(.sortCPU, language)).tag(SortKey.cpu)
+        }
+        .pickerStyle(.segmented).labelsHidden()
+        .frame(maxWidth: .infinity)
+        // What the switch orders: the groups below it and their totals.
+        .accessibilityLabel(L10n.text(model.sort == .cpu ? .cpuSectionOwners : .memSectionOwners, language))
     }
 }
 

@@ -18,6 +18,7 @@ enum Main {
         // Info.plist must never register as a foreground app with a Dock icon.
         NSApplication.shared.setActivationPolicy(.accessory)
         WhoateApp.automation = automation
+        PanelFit.enabled = !automation.panelFitOff
         WhoateApp.main()
     }
 
@@ -52,7 +53,7 @@ struct WhoateApp: App {
             PanelView(model: delegate.model, mainWindows: delegate.mainWindows,
                       openMain: { PanelActions.showMain($0, open: open, dismiss: delegate.dismissPanel) },
                       quit: delegate.quit, openSettings: { delegate.showSettings(fromPanel: true) },
-                      foundWindow: { delegate.panelWindow = $0 })
+                      foundWindow: { delegate.panelWindow = $0 }, fit: delegate.panelFit)
         } label: {
             // Owner design gate 2026-10-21: style D (a system symbol, alerts as triangles).
             MenuBarLabel(label: MenuBarItem.label(delegate.model.host, style: .systemSymbol, display: delegate.settings.menuBarDisplay,
@@ -135,6 +136,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static let reportWait = 10.0
     /// The panel's window: the MenuBarExtra one, or the automation panel window.
     weak var panelWindow: NSWindow?
+    let panelFit = PanelFit()
     /// SwiftUI's main-window opener, captured from the menu bar label (automation panel window).
     private var openMain: ((String?) -> Void)?
     private var automationWindow: NSWindow?
@@ -205,6 +207,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         if automation.mainWindow { at(0.5) { open(nil) } }
+        if let change = automation.sortSwitch { at(change.after) { [model] in model.sort = change.sort } }
         if let select = automation.select { Task { await applySelection(select) } }
         if let again = automation.selectAgain, let after = automation.selectAgainAfter {
             at(after) { [model] in model.select(again) }
@@ -282,6 +285,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 "policy=\(policy)", "active=\(NSApp.isActive)", "main_windows=\(mainWindows.count)",
                 "mode=\(model.fullRefresh ? "full" : "host")",
                 "panel_visible=\(panelWindow?.isVisible ?? false)",
+                // The panel window's content height against its view's own (owner 2026-11-06).
+                "panel_h=\(panelWindow.map { "\(Int($0.contentRect(forFrameRect: $0.frame).height))" } ?? "-")",
+                "panel_view_h=\(Int(panelFit.contentHeight.rounded(.up)))",
                 "selected=\(model.selectedOwnerID ?? "-")", "category=\(model.category.rawValue)",
                 // Which app has focus: checks tell another app taking it from a key-window bug.
                 "frontmost=\(Self.frontmost())",
@@ -327,6 +333,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return ["list_rows=\(list.numberOfRows)", "list_row=\(row)", "list_row_visible=\(inside)"]
     }
 
+    /// Automation only: the sidebar's table, the leftmost one.
+    static func sidebarTable(_ window: NSWindow) -> NSTableView? {
+        func tables(_ view: NSView) -> [NSTableView] {
+            (view as? NSTableView).map { [$0] } ?? view.subviews.flatMap(tables)
+        }
+        return window.contentView.map(tables)?.min { $0.convert($0.bounds, to: nil).minX < $1.convert($1.bounds, to: nil).minX }
+    }
+
     static func listSelectionTable(_ window: NSWindow) -> NSTableView? {
         func tables(_ view: NSView) -> [NSTableView] {
             (view as? NSTableView).map { [$0] } ?? view.subviews.flatMap(tables)
@@ -335,10 +349,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return found.flatMap { $0.count >= 2 ? $0[1] : nil }
     }
 
-    /// Automation only (R13/R15 check): the toolbar's height, the sort control's distance
-    /// from the window's right edge (hiding the system title turns the toolbar compact and
-    /// pulls that control left), and the title the system draws: whether it is there, how
-    /// far it starts from the list column's left edge (an item in front of it pushes it
+    /// Automation only (R13/R15 check): the toolbar's height, where the sort control is
+    /// (in the sidebar since owner 2026-11-06; its right gap is kept for the receipts), and
+    /// the title the system draws: whether it is there, how far it starts from the list column's left edge (an item in front of it pushes it
     /// right) and its vertical offset from the traffic lights.
     static func toolbarGeometry(_ window: NSWindow) -> [String] {
         func first<T: NSView>(_ view: NSView, _ match: (T) -> Bool) -> T? {
@@ -351,12 +364,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let sort = frame(first(frameView) { (_: NSSegmentedControl) in true })
         let title = frame(first(frameView) { (field: NSTextField) in !field.isHidden && field.stringValue == window.title })
         let list = listSelectionTable(window).flatMap { frame($0.enclosingScrollView) }
+        let sidebar = sidebarTable(window).flatMap { frame($0.enclosingScrollView) }
         let close = frame(window.standardWindowButton(.closeButton))
         return ["toolbar_h=\(Int(window.frame.height - window.contentLayoutRect.height))",
                 "sort_right_gap=\(sort.map { "\(Int(window.frame.width - $0.maxX))" } ?? "-")",
                 // Review round 8 A:B1: the Memory/CPU control whole and inside the window.
                 "sort_w=\(sort.map { "\(Int($0.width))" } ?? "-")", "sort_left=\(sort.map { "\(Int($0.minX))" } ?? "-")",
                 "window_w=\(Int(window.frame.width))",
+                // Owner 2026-11-06: the control heads the sidebar's owner groups.
+                "sort_in_sidebar=\(sort.flatMap { s in sidebar.map { s.minX >= $0.minX - 1 && s.maxX <= $0.maxX + 1 } } ?? false)",
                 "title_drawn=\(title != nil)",
                 "title_lead=\(title.flatMap { t in list.map { "\(Int(t.minX - $0.minX))" } } ?? "-")",
                 "title_dy=\(title.flatMap { t in close.map { "\(Int(abs(t.midY - $0.midY)))" } } ?? "-")"]
@@ -373,7 +389,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             openMain: { [weak self] id in
                 PanelActions.showMain(id, open: { self?.openMain?($0) }, dismiss: { self?.dismissPanel() })
             },
-            quit: quit, openSettings: { [weak self] in self?.showSettings(fromPanel: true) }))
+            quit: quit, openSettings: { [weak self] in self?.showSettings(fromPanel: true) }, fit: panelFit))
         panelWindow = window
         await waitForReport()
         if let confirm = automation.confirm {

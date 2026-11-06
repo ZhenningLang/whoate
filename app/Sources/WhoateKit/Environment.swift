@@ -99,6 +99,14 @@ public struct Automation: Equatable, Sendable {
     public var detailScroll: String?
     /// panel-window and main-window: start in this sort (memory|cpu).
     public var sort: SortKey?
+    /// Switch the sort at this time ("<seconds> <memory|cpu>"): the panel's content changes height.
+    public struct SortSwitch: Equatable, Sendable {
+        public var after: Double
+        public var sort: SortKey
+    }
+    public var sortSwitch: SortSwitch?
+    /// WHOATE_UI_PANEL_FIT=off: the panel window is not fitted to its content (red control).
+    public var panelFitOff = false
     /// Template PDF for the menu bar logo when the app bundle has none (launch.py wrappers).
     public var menuBarIcon: String?
     /// panel-window only (R14): real double-clicks sent into the panel window, from
@@ -169,6 +177,13 @@ public struct Automation: Equatable, Sendable {
         selectAgainAfter = seconds("WHOATE_UI_SELECT_AGAIN_AFTER")
         detailScroll = environment["WHOATE_UI_DETAIL_SCROLL"]
         sort = environment["WHOATE_UI_SORT"].flatMap(SortKey.init(rawValue:))
+        sortSwitch = environment["WHOATE_UI_SORT_SWITCH"].flatMap { value in
+            let fields = value.split(separator: " ").map(String.init)
+            guard fields.count == 2, let after = Double(fields[0]), after.isFinite, after >= 0,
+                  let sort = SortKey(rawValue: fields[1]) else { return nil }
+            return SortSwitch(after: after, sort: sort)
+        }
+        panelFitOff = environment["WHOATE_UI_PANEL_FIT"] == "off"
         menuBarIcon = environment["WHOATE_UI_MENUBAR_ICON"]
         openSettingsAfter = seconds("WHOATE_UI_OPEN_SETTINGS_AFTER")
         settingsTab = environment["WHOATE_UI_SETTINGS_TAB"]

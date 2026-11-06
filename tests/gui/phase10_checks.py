@@ -200,7 +200,7 @@ def jump(binary, out):
 
 
 # R13 layout (measured 2026-10-25): 52 pt and 6 pt with the system title; 38 and 526 without it.
-TOOLBAR_MIN_H, SORT_RIGHT_GAP_MAX = 48, 40
+TOOLBAR_MIN_H = 48
 # R15 (round 7): title start from the list column's left edge and its centre's offset from the
 # traffic lights'. Measured values are in qa.md (round 7); a 20 pt icon in front adds 28 pt.
 TITLE, TITLE_LEAD_MAX, TITLE_DY_MAX = "WHO-ATE", 20, 3
@@ -244,7 +244,8 @@ def dblclick_once(binary, out, name, attempt):
         and 0 <= int(after["title_lead"]) <= TITLE_LEAD_MAX,
         "qa54_title_level_with_traffic_lights": after.get("title_dy", "-").isdigit() and int(after["title_dy"]) <= TITLE_DY_MAX,
         "qa54_toolbar_not_compact": int(after.get("toolbar_h", "0")) >= TOOLBAR_MIN_H,
-        "qa54_sort_stays_right": after.get("sort_right_gap", "-").isdigit() and int(after["sort_right_gap"]) <= SORT_RIGHT_GAP_MAX,
+        # Owner 2026-11-06: the Memory/CPU control moved from the toolbar's right end to the sidebar.
+        "qa54_sort_in_sidebar": after.get("sort_in_sidebar") == "true",
         "quit_after_exited": exited,
     }
     receipt = f"qa55-dblclick-{name}.json"
@@ -359,7 +360,7 @@ def toolbar_once(binary, out, name, attempt):
     num = lambda key: int(s[key]) if s.get(key, "-").lstrip("-").isdigit() else None
     gap, w, left, win = num("sort_right_gap"), num("sort_w"), num("sort_left"), num("window_w")
     checks = {
-        "qa54_sort_present_and_right": gap is not None and gap <= SORT_RIGHT_GAP_MAX,
+        "qa54_sort_in_sidebar": s.get("sort_in_sidebar") == "true",
         "qa54_sort_whole": w is not None and w >= SORT_MIN_W and left is not None and win is not None
         and left >= 0 and left + w <= win,
         "qa54_window_width": width is None or (win is not None and abs(win - width) <= 2),

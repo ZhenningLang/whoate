@@ -1,8 +1,23 @@
 // QA9 (panel and close-confirmation parts): concrete inputs, concrete outputs.
+import AppKit
 import Foundation
 @testable import WhoateKit
 
 enum PanelTests {
+    /// Owner 2026-11-06: a MenuBarExtra window kept its height when the content got shorter,
+    /// leaving empty bands above and below. The fit keeps the top edge (the menu bar side).
+    static func panelFitKeepsTheTopEdge() throws {
+        // A 600 pt content area under a 28 pt title bar, top edge at y = 1000.
+        let window = NSRect(x: 50, y: 372, width: 420, height: 628)
+        let content = NSRect(x: 50, y: 372, width: 420, height: 600)
+        let shorter = try require(PanelFit.frame(window: window, content: content, height: 480.4))
+        expect(shorter == NSRect(x: 50, y: 491, width: 420, height: 509), "\(shorter)")
+        expect(shorter.maxY == window.maxY, "top edge kept")
+        let taller = try require(PanelFit.frame(window: window, content: content, height: 640))
+        expect(taller.maxY == window.maxY && taller.height == 668, "\(taller)")
+        expect(PanelFit.frame(window: window, content: content, height: 599.6) == nil, "within a point: left alone")
+    }
+
     static func rowsSortByMemoryMixSwarmsAndDoNotPinAct() throws {
         let report = try decodeValue(Report.self, reportJSON(owners: [
             ownerJSON("big", mem: 900), ownerJSON("act", mem: 100, level: "act", rule: "orphan-heavy", kind: "orphan"),
