@@ -30,8 +30,8 @@ MAX_WIDTH = 1600
 CAPTURE = "design_shots.capture"
 SETTINGS = "phase11_checks.py shots"
 # (shot, appearance) from design_shots.SHOTS, all in English.
-MAIN = [("panel", "light"), ("main-agent", "light"), ("main-browser", "light"), ("main-orphan", "light"),
-        ("main-agent", "dark")]
+MAIN = [("panel", "light"), ("main-why", "light"), ("main-agent", "light"), ("main-browser", "light"),
+        ("main-orphan", "light"), ("main-agent", "dark")]
 # Files from one phase11_checks.py shots run.
 SETTINGS_FILES = ["settings-cli-en-light.png"]
 

@@ -318,8 +318,12 @@ def report():
                                  f"各归属分别启动 com.apple.WebKit，共 {webkit_count} 份 {sum(m['mem_bytes'] for m in webkit_members) / M:.1f} MiB；"
                                  "关掉闲置归属能一起释放")}
     taken = "2026-10-21T00:20:00+08:00"
-    host = {"mem_total_bytes": 48 * G, "mem_used_bytes": 44_237_000_000, "compressed_bytes": 9 * G,
+    # 24 GB (0.1.2): the programs' ≥ 26.7G footprint is more than physical memory, so "not enough
+    # memory" on the README's slowdown shot reads true at a glance (48 GB made it look wrong).
+    host = {"mem_total_bytes": 24 * G, "mem_used_bytes": 23_200_000_000, "compressed_bytes": 7 * G,
             "wired_bytes": 5 * G, "swap_used_bytes": 6 * G, "swap_total_bytes": 7 * G, "pressure": "warn",
+            # Paging at 58 MB/s (0.1.2): the README and product page show the slowdown page with something to do.
+            "swap_in_bytes_per_s": 46_000_000, "swap_out_bytes_per_s": 12_000_000,
             "kernel_zones": {"status": "fresh", "as_of": taken, "basis": "zprint",
                              "top": [{"name": "VM.object", "bytes": 610 * M, "collectible": None, "pageable": False},
                                      {"name": "kalloc.type.var4.256", "bytes": 420 * M, "collectible": True, "pageable": False},
@@ -329,7 +333,7 @@ def report():
                              "reason": None},
             "gpu_memory": {"status": "fresh", "as_of": taken, "bytes": int(2.1 * G), "source": "IOAccelerator", "reason": None},
             "memory_diagnostics": [verdict("watch", "swap-high", "swap 已用 6.0G。内存偏紧时，先关闲置会话和孤儿进程收益最大。")],
-            "cpu": {"status": "fresh", "usage_pct": 37.5, "load_1m": 6.2, "logical_cores": 12, "reason": None}}
+            "cpu": {"status": "fresh", "usage_pct": 37.5, "system_pct": 9.0, "load_1m": 6.2, "logical_cores": 12, "reason": None}}
     return {"schema": "whoate/v1", "taken_at": taken, "host": host,
             "system_procs": {"status": "fresh", "as_of": taken}, "owners": owners, "swarms": [swarm, webkit], "issues": [],
             "procs": procs()}

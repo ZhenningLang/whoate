@@ -16,8 +16,9 @@ ROOT = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=Tr
 IMG = os.path.join(ROOT, "site/img")
 MANIFEST = os.path.join(IMG, "manifest.json")
 # Shot order and seconds each stays on screen, cross-fade included.
-FRAMES = [("main-agent-en-light", 2.8), ("panel-en-light", 2.6), ("main-browser-en-light", 2.6),
-          ("main-orphan-en-light", 2.6), ("settings-cli-en-light", 2.8)]
+# 0.1.2: opens on the slowdown tips page (what to close first); the settings frame made room for it.
+FRAMES = [("main-why-en-light", 3.0), ("panel-en-light", 2.6), ("main-orphan-en-light", 2.6),
+          ("main-agent-en-light", 2.6), ("main-browser-en-light", 2.6)]
 FADE = 0.3
 WIDTH, HEIGHT = 960, 616
 FPS = 10
