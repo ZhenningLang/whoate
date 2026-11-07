@@ -65,7 +65,7 @@ struct WhySlowView: View {
             Text(L10n.text(.whyStillSlow, language)).font(.title3.weight(.semibold))
         }
         ForEach(diagnosis.notes, id: \.self) { note in
-            Text(note).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text(WhyPage.linked(note, language: language)).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
 

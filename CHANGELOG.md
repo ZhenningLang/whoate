@@ -31,7 +31,7 @@ All notable changes to whoate are recorded here. The format follows
   `attributed_pct` / `unattributed_pct`; CLI and CPU hover show the host split.
 - Independent owner/swarm CPU caps at logical cores × 100, with explicit
   `child_cpu_clamped` issues. Existing JSON required fields remain unchanged.
-- **Why slow** page at the top of the main window's left column: whether memory
+- **Slowdown tips** page at the top of the main window's left column: whether memory
   or CPU is the problem, up to three things to do first with their cost, two
   memory bars by category and, when memory is short, the most footprint each
   thing can reduce and a one-line total of what would remain.

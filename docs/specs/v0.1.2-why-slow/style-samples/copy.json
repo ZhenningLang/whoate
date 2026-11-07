@@ -4,20 +4,20 @@
   "en": "Not enough memory (physical memory and disk swap)"
  },
  "whyMemoryDetail": {
-  "zh": "程序共需 %@，物理内存 %@。已换到 SWAP %@，已压缩 %@。",
-  "en": "Programs need %@ in total; physical memory is %@. %@ is in swap and %@ is compressed."
+  "zh": "程序共需 %@，物理内存 %@。已换到 SWAP %@，已压缩 %@",
+  "en": "Programs need %@ in total; physical memory is %@. %@ is in swap and %@ is compressed"
  },
  "whyPaging": {
-  "zh": "磁盘换页约 %@/秒。",
-  "en": "Disk paging: about %@ per second."
+  "zh": "磁盘换页约 %@/秒",
+  "en": "Disk paging: about %@ per second"
  },
  "whyPagingCPU": {
-  "zh": "CPU 高可能与此有关。",
-  "en": "High CPU may be related."
+  "zh": "CPU 高可能与此有关",
+  "en": "High CPU may be related"
  },
  "whyPagingMissing": {
-  "zh": "读不到换页速率，按内存压力判断。",
-  "en": "Paging rate unavailable; based on memory pressure."
+  "zh": "读不到换页速率，按内存压力判断",
+  "en": "Paging rate unavailable; based on memory pressure"
  },
  "whyMeterMemory": {
   "zh": "物理内存 %@ / %@ · %@",
@@ -40,48 +40,44 @@
   "en": "%@ cores in the system kernel"
  },
  "whyPanelMemory": {
-  "zh": "程序共需 %@（占用），物理内存 %@。",
-  "en": "Programs need %@ (footprint); physical memory is %@."
+  "zh": "程序共需 %@（占用），物理内存 %@",
+  "en": "Programs need %@ (footprint); physical memory is %@"
  },
  "whyPanelCPUAlso": {
-  "zh": "CPU 也已满（%@ / %@ 核）。",
-  "en": " CPU is also full (%@ of %@ cores)."
- },
- "whyHeadingMemoryNote": {
-  "zh": "按可减少的占用排序。数字是上限，实际通常更少",
-  "en": "Sorted by footprint each can reduce. These are upper limits; actual savings are usually lower."
+  "zh": "CPU 已满（%@ / %@ 核）",
+  "en": "CPU is full (%@ of %@ cores)"
  },
  "whyHeadingCPUNote": {
   "zh": "按 CPU 占用排序",
   "en": "Sorted by CPU use"
  },
  "whyStillSlow": {
-  "zh": "还是卡的话",
-  "en": "If it is still slow"
+  "zh": "卡顿？",
+  "en": "Still slow?"
  },
  "whyRestartNote": {
-  "zh": "在终端运行这条命令，whoate 不会替你执行：",
-  "en": "Run this in a terminal. whoate will not run it for you:"
+  "zh": "在终端运行这条命令，本软件为了安全不会自动执行任何关停指令",
+  "en": "Run this command in a terminal. For safety, this app never runs stop commands by itself"
  },
  "whyTabsNote": {
-  "zh": "whoate 无法对应进程和标签页。可在浏览器任务管理器查看（Shift + Esc）。",
-  "en": "whoate cannot match processes to tabs. Use the browser task manager (Shift + Esc)."
+  "zh": "暂时无法对应进程和标签页，可以在浏览器任务管理器自行查看（Shift + Esc）",
+  "en": "Processes cannot be matched to tabs yet; check the browser task manager yourself (Shift + Esc)"
  },
  "whyListCaption": {
-  "zh": "右侧数字是占用（物理内存 + 压缩 + SWAP）",
-  "en": "Numbers on the right are footprint (physical + compressed + swap)"
+  "zh": "指标逻辑：物理内存 + 压缩 + SWAP",
+  "en": "Measured as physical memory + compressed + swap"
  },
  "whyRechecking": {
   "zh": "正在重新检查…",
   "en": "Checking again…"
  },
  "whyRestartCost": {
-  "zh": "需要管理员密码；部分工具的文件监听要重开；之后可能再涨；系统可能拒绝",
-  "en": "Requires an admin password; some tools' file watchers may need restarting; usage may grow again and the system may refuse"
+  "zh": "操作时系统可能会拒绝操作，操作后部分工具的文件监听要重开",
+  "en": "The system may refuse; afterwards some tools' file watchers need restarting"
  },
  "whySpotlightRestartCost": {
-  "zh": "需要管理员密码；重启后会重建索引，磁盘和 CPU 会忙一段时间；之后可能再涨；系统可能拒绝",
-  "en": "Requires an admin password; it reindexes afterwards, so disk and CPU stay busy for a while; usage may grow again and the system may refuse"
+  "zh": "操作时系统可能拒绝，操作后由于要重建索引，会造成潜在的性能问题",
+  "en": "The system may refuse; afterwards it rebuilds the index, which may slow things down"
  },
  "whyTabs": {
   "zh": "关闭不用的浏览器标签页",
@@ -96,8 +92,8 @@
   "en": "May also free %@ cores"
  },
  "whySaveAndRecover": {
-  "zh": "先保存工作；对话记录保留，之后可恢复",
-  "en": "Save your work first; conversation history remains and can be resumed later"
+  "zh": "记录会话 session 方便后续 resume",
+  "en": "Note the session so you can resume it later"
  },
  "whySessions": {
   "zh": "关闭 %@ 个空闲超过 2 小时的 agent 会话",
@@ -108,36 +104,36 @@
   "en": "Close 1 agent session idle for at least 2 hours"
  },
  "whySaveWork": {
-  "zh": "先保存工作",
-  "en": "Save your work first"
+  "zh": "为了安全性请先保存",
+  "en": "Save your work first to be safe"
  },
  "whyCloseCost": {
-  "zh": "未保存的工作会丢失",
-  "en": "Unsaved work will be lost"
+  "zh": "可能会丢失未保存的内容",
+  "en": "Unsaved content may be lost"
  },
  "whyRemaining": {
-  "zh": "全部做完，占用最多减少 %@，剩 %@，仍超出物理内存 %@。",
-  "en": "After all of these, footprint falls by up to %@ to %@, still %@ above physical memory."
+  "zh": "全部做完，占用最多减少 %@，剩 %@，仍超出物理内存 %@",
+  "en": "After all of these, footprint falls by up to %@ to %@, still %@ above physical memory"
  },
  "whyEnough": {
-  "zh": "全部做完，占用最多减少 %@，剩 %@，不超过物理内存。实际减少量通常更少。",
-  "en": "After all of these, footprint falls by up to %@ to %@, within physical memory. Actual savings are usually lower."
+  "zh": "全部做完，占用最多减少 %@，剩 %@，不超过物理内存（实际减少量通常更少）",
+  "en": "After all of these, footprint falls by up to %@ to %@, within physical memory (actual savings are usually lower)"
  },
  "whyIncompleteTail": {
-  "zh": "可读占用 %@，建议涉及 %@。部分进程读不到，无法算出剩余占用。",
-  "en": "Readable footprint %@; suggestions cover %@. Some readings are missing, so the remaining footprint is unknown."
+  "zh": "可读占用 %@，建议涉及 %@（部分进程读不到，无法算出剩余占用）",
+  "en": "Readable footprint %@; suggestions cover %@ (some readings are missing, so the remaining footprint is unknown)"
  },
  "whyNoAction": {
-  "zh": "没有明显可做的单项。可以退出暂时不用的程序。",
-  "en": "No single action stands out. You can quit programs you are not using."
+  "zh": "很抱歉，暂时无法给出建议",
+  "en": "Sorry, there is no suggestion right now"
  },
  "whySessionTotal": {
-  "zh": "当前有 %@ 个 agent 会话，共占用 %@。关掉一部分效果更明显。",
-  "en": "There are %@ agent sessions using %@ in total. Closing some has a larger effect."
+  "zh": "当前 %@ 个 agent 会话共占用 %@，可以尝试关掉非活跃会话",
+  "en": "%@ agent sessions use %@ in total; try closing inactive ones"
  },
  "whyKernel": {
-  "zh": "kernel_task（%@ 核）不需要处理：它无法退出，可能在处理内存压力，压力下降后会回落。",
-  "en": "kernel_task (%@ cores) needs no action: it cannot be quit, may be handling memory pressure, and falls when pressure eases."
+  "zh": "kernel_task（%@ 核）是系统进程无法直接做出处理，但这通常意味着内存压力过大，应该优先优化内存使用",
+  "en": "kernel_task (%@ cores) is a system process and cannot be handled directly, but it usually means memory pressure is too high; reduce memory use first"
  },
  "whyCPU": {
   "zh": "CPU 已满",
@@ -152,64 +148,64 @@
   "en": "CPU is full, mainly in the system kernel"
  },
  "whyNoCulprit": {
-  "zh": "没有单个程序占用特别高。whoate 不判断程序该不该运行。",
-  "en": "No single program stands out. whoate does not decide whether programs should run."
+  "zh": "无明显 CPU 占用异常程序",
+  "en": "No program stands out in CPU use"
  },
  "whyCPUDetail": {
-  "zh": "共 %@ 核，使用 %@ 核。whoate 只显示哪个程序在用 CPU，不判断它该不该运行。",
-  "en": "%@ cores, %@ in use. whoate shows which programs use CPU, not whether they should run."
+  "zh": "共 %@ 核，使用 %@ 核",
+  "en": "%@ cores, %@ in use"
  },
  "whyCPUUnknownCores": {
-  "zh": "整机 CPU 使用率 %@；读不到核数。",
-  "en": "CPU is %@ in use; core count unavailable."
+  "zh": "整机 CPU 使用率 %@（抱歉，无法读取核数）",
+  "en": "CPU is %@ in use (sorry, the core count is unavailable)"
  },
  "whyCulpritUnknown": {
-  "zh": "读不到核数，无法判断是否集中在单个程序。",
-  "en": "Without the core count, whoate cannot tell whether one program stands out."
+  "zh": "很遗憾，暂时无法读取核心数，无法给出有效建议",
+  "en": "Sorry, the core count is unavailable, so there is no useful suggestion"
  },
  "whyTightUnknownPaging": {
-  "zh": "内存偏紧；读不到换页速率。",
-  "en": "Memory is tight; paging rate is unavailable."
+  "zh": "内存偏紧",
+  "en": "Memory is tight"
  },
  "whyCPUPane": {
-  "zh": "可查看 %@ 在运行什么。",
-  "en": " Check what %@ is running."
+  "zh": "可查看 %@ 在运行什么",
+  "en": "Check what %@ is running"
  },
  "whyOnlyOne": {
-  "zh": "只有一项建议。",
-  "en": "Only one suggestion."
+  "zh": "仅一条建议",
+  "en": "Only one suggestion"
  },
  "whyInspectOwner": {
   "zh": "查看 %@ 在运行什么",
   "en": "See what %@ is running"
  },
  "whyCPUCost": {
-  "zh": "测试或构建停掉后要重跑；不急可以等它结束",
-  "en": "Stopping a test or build means running it again; if it is not urgent, you can let it finish"
+  "zh": "测试或构建停掉后要重跑",
+  "en": "Stopping a test or build means running it again"
  },
  "whyChildren": {
-  "zh": "其中 %@ 核来自子进程，已计入上面的数字。",
-  "en": "%@ cores come from child processes, already included above."
+  "zh": "其中 %@ 核来自子进程，已计入上面的指标",
+  "en": "%@ cores come from child processes, already included above"
  },
  "whyCalm": {
   "zh": "CPU 和内存正常",
   "en": "CPU and memory are normal"
  },
  "whyCalmDetail": {
-  "zh": "CPU 使用率 %@，内存压力正常。",
-  "en": "CPU is %@ in use and memory pressure is normal."
+  "zh": "CPU 使用率 %@，内存压力正常",
+  "en": "CPU is %@ in use and memory pressure is normal"
  },
  "whyTight": {
-  "zh": "内存偏紧，但没有明显换页。",
-  "en": "Memory is tight, with no noticeable paging."
+  "zh": "内存偏紧，但没有明显换页",
+  "en": "Memory is tight, with no noticeable paging"
  },
  "whyScope": {
-  "zh": "也可以看左栏各项的 30 分钟曲线。whoate 只看 CPU 和内存，不看磁盘、网络和显卡，这些可在活动监视器查看：「磁盘」「网络」「窗口 → GPU 历史记录」。",
-  "en": "You can also check the 30-minute curves in the sidebar. whoate only checks CPU and memory, not disk, network or graphics. Check Activity Monitor's Disk, Network and Window > GPU History."
+  "zh": "可能不是 CPU 和内存问题，需检查磁盘、网络等其他资源使用，点击打开“活动监视器”",
+  "en": "It may not be a CPU or memory problem. Check disk, network and other resources: click to open “Activity Monitor”"
  },
  "whyJudgingDetail": {
-  "zh": "还没有足够的 CPU 和内存读数，等待下一次采样。",
-  "en": "Not enough CPU and memory readings yet. Waiting for the next sample."
+  "zh": "正在积累足够的系统采样数据",
+  "en": "Collecting enough system samples"
  },
  "batchRecovery": {
   "zh": "对话记录保留，之后可恢复",
@@ -522,5 +518,17 @@
  "closeStale": {
   "zh": "确认框打开后，这组进程有变化，未关闭任何进程。请重新打开确认框查看最新列表。",
   "en": "The processes changed after this confirmation opened. No processes were closed. Open it again to see the current list."
+ },
+ "whyCalmTight": {
+  "zh": "CPU 正常，内存偏紧",
+  "en": "CPU is normal, memory is tight"
+ },
+ "whyEyebrowName": {
+  "zh": "卡顿排查",
+  "en": "Slowdown check"
+ },
+ "whyActivityMonitor": {
+  "zh": "活动监视器",
+  "en": "Activity Monitor"
  }
 }

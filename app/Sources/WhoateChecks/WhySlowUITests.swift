@@ -63,7 +63,7 @@ enum WhySlowUITests {
     // MARK: QA1 sidebar item
 
     static func qa1_sidebarItem() throws {
-        expect(MainCategory.why.title(.zh) == "为什么卡" && MainCategory.why.title(.en) == "Why slow")
+        expect(MainCategory.why.title(.zh) == "系统卡顿 Tips" && MainCategory.why.title(.en) == "Slowdown tips")
         expect(MainCategory.why.symbol == "questionmark.circle")
         expect(!MainCategory.why.isFilter)
         for row in rows(try scenario("memory")) {
@@ -357,14 +357,13 @@ enum WhySlowUITests {
     // MARK: QA5 page structure
 
     static func qa5_pageStructure() throws {
-        let zh = [1: "先做这件", 2: "先做这两件", 3: "先做这三件"], en = [1: "Do this first", 2: "Do these two first", 3: "Do these three first"]
         for count in 1...3 {
-            expect(WhyPage.heading(count: count, state: .memoryShort, language: .zh)?.title == zh[count])
-            expect(WhyPage.heading(count: count, state: .cpuBusy, language: .en)?.title == en[count])
+            expect(WhyPage.heading(count: count, state: .memoryShort, language: .zh)?.title == "可尝试如下操作")
+            expect(WhyPage.heading(count: count, state: .cpuBusy, language: .en)?.title == "You can try these")
         }
         expect(WhyPage.heading(count: 0, state: .memoryShort, language: .zh) == nil)
-        expect(WhyPage.heading(count: 3, state: .memoryShort, language: .zh)?.note?.contains("数字是上限，实际通常更少") == true)
-        expect(WhyPage.heading(count: 3, state: .memoryShort, language: .en)?.note?.contains("upper limits; actual savings are usually lower") == true)
+        expect(WhyPage.heading(count: 3, state: .memoryShort, language: .zh)?.note == nil, "owner 2026-11-07 removed it")
+        expect(WhyPage.heading(count: 3, state: .memoryShort, language: .en)?.note == nil)
         expect(WhyPage.heading(count: 1, state: .cpuBusy, language: .zh)?.note == "按 CPU 占用排序")
         let buttons: [(Suggestion.Kind, String, String)] = [
             (.restart(command: "x"), "命令", "Command"), (.browserTabs, "明细", "Details"),
@@ -376,11 +375,11 @@ enum WhySlowUITests {
         }
         let report = try Why.memoryScenario()
         let eyebrow = WhyPage.eyebrow(report, interval: 4, language: .zh)
-        expect(eyebrow.hasPrefix("为什么卡 · ") && eyebrow.contains("判断，每 4 秒更新"), eyebrow)
+        expect(eyebrow.hasPrefix("卡顿排查 · ") && eyebrow.contains("判断，每 4 秒更新"), eyebrow)
         expect(WhyPage.eyebrow(report, interval: 2, language: .en).contains("updates every 2 s"))
-        expect(WhyPage.eyebrow(nil, interval: 2, language: .zh) == "为什么卡")
+        expect(WhyPage.eyebrow(nil, interval: 2, language: .zh) == "卡顿排查")
         var badTime = report; badTime.takenAt = "not a date"
-        expect(WhyPage.eyebrow(badTime, interval: 2, language: .zh) == "为什么卡")
+        expect(WhyPage.eyebrow(badTime, interval: 2, language: .zh) == "卡顿排查")
 
         let page = try R3.source("WhySlowView.swift")
         expect(page.contains(".font(.largeTitle.weight(.bold))"), "the conclusion uses the large title style")
@@ -522,15 +521,15 @@ enum WhySlowUITests {
         let d = Diagnosis.make(memory, language: .zh)
         let sentence = try require(WhyPage.panelSentence(d, report: memory, rows: rows(memory), language: .zh))
         expect(sentence.contains("51.7G") && sentence.contains("24.0G"), sentence)
-        expect(sentence.contains("CPU 也已满（9.2 / 10 核）"), sentence)
-        expect(WhyPage.panelCaption(d, language: .zh)?.hasPrefix("先做这三件，占用最多减少 12.5G") == true, "\(String(describing: WhyPage.panelCaption(d, language: .zh)))")
+        expect(sentence.contains("CPU 已满（9.2 / 10 核）"), sentence)
+        expect(WhyPage.panelCaption(d, language: .zh)?.hasPrefix("可尝试如下操作，占用最多减少 12.5G") == true, "\(String(describing: WhyPage.panelCaption(d, language: .zh)))")
         let en = Diagnosis.make(try scenario("memory", .en), language: .en)
         let enSentence = try require(WhyPage.panelSentence(en, report: try scenario("memory", .en), rows: rows(try scenario("memory", .en), .en), language: .en))
         expect(enSentence.contains("physical memory") && enSentence.contains("9.2 of 10 cores") && !enSentence.contains("  "), enSentence)
         let cpu = try scenario("cpu")
         let cd = Diagnosis.make(cpu, language: .zh)
         expect(WhyPage.panelSentence(cd, report: cpu, rows: rows(cpu), language: .zh)?.contains("9.6 核") == true)
-        expect(WhyPage.panelCaption(cd, language: .zh) == "先做这件")
+        expect(WhyPage.panelCaption(cd, language: .zh) == "可尝试如下操作")
         let calm = try scenario("calm")
         expect(WhyPage.panelSentence(Diagnosis.make(calm, language: .zh), report: calm, rows: rows(calm), language: .zh) == nil)
         var incomplete = d
@@ -964,7 +963,7 @@ enum WhySlowUITests {
     static func styleA_copyMatchesJSON() throws {
         let data = try repoFile("docs/specs/v0.1.2-why-slow/style-samples/copy.json")
         let copy = try require(try JSONSerialization.jsonObject(with: data) as? [String: [String: String]])
-        expect(copy.count == 131, "\(copy.count) keys")
+        expect(copy.count == 133, "\(copy.count) keys")
         for (name, texts) in copy {
             guard let key = L10nKey(rawValue: name), let entry = L10n.table[key] else { fail("\(name) is not in L10n"); continue }
             expect(entry.zh == texts["zh"], "\(name) zh: \(entry.zh)")
@@ -977,15 +976,15 @@ enum WhySlowUITests {
         let zh = try scenario("memory")
         let d = Diagnosis.make(zh, language: .zh)
         expect(d.headline == "内存不够（含物理内存和磁盘 SWAP 区）", d.headline)
-        expect(d.tail == "全部做完，占用最多减少 12.5G，剩 39.2G，仍超出物理内存 15.2G。", "\(String(describing: d.tail))")
+        expect(d.tail == "全部做完，占用最多减少 12.5G，剩 39.2G，仍超出物理内存 15.2G", "\(String(describing: d.tail))")
         let sentence = WhyPage.panelSentence(d, report: zh, rows: rows(zh), language: .zh)
-        expect(sentence == "程序共需 51.7G（占用），物理内存 24.0G。CPU 也已满（9.2 / 10 核）。", "\(String(describing: sentence))")
+        expect(sentence == "程序共需 51.7G（占用），物理内存 24.0G。CPU 已满（9.2 / 10 核）", "\(String(describing: sentence))")
         let en = try scenario("memory", .en)
         let e = Diagnosis.make(en, language: .en)
         expect(e.headline == "Not enough memory (physical memory and disk swap)", e.headline)
-        expect(e.tail == "After all of these, footprint falls by up to 12.5G to 39.2G, still 15.2G above physical memory.", "\(String(describing: e.tail))")
+        expect(e.tail == "After all of these, footprint falls by up to 12.5G to 39.2G, still 15.2G above physical memory", "\(String(describing: e.tail))")
         let enSentence = WhyPage.panelSentence(e, report: en, rows: rows(en, .en), language: .en)
-        expect(enSentence == "Programs need 51.7G (footprint); physical memory is 24.0G. CPU is also full (9.2 of 10 cores).", "\(String(describing: enSentence))")
+        expect(enSentence == "Programs need 51.7G (footprint); physical memory is 24.0G. CPU is full (9.2 of 10 cores)", "\(String(describing: enSentence))")
     }
 
     static func styleA_meterCategories() throws {
@@ -1471,8 +1470,8 @@ enum WhySlowUITests {
             }
             expect(replayed.count == 2 && replayed.allSatisfy { $0.cost == spotlight }, "\(replayed.map(\.cost))")
         }
-        for (language, words, watchers) in [(Language.zh, "重启后会重建索引，磁盘和 CPU 会忙一段时间", "文件监听"),
-                                            (.en, "it reindexes afterwards, so disk and CPU stay busy for a while", "file watchers")] {
+        for (language, words, watchers) in [(Language.zh, "重建索引", "文件监听"),
+                                            (.en, "index", "file watchers")] {
             let cost = L10n.text(.whySpotlightRestartCost, language)
             expect(cost.contains(words) && L10n.text(.detailMdsCost, language).contains(words), "the page and the detail say the same: \(cost)")
             expect(!cost.contains(watchers), cost)

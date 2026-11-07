@@ -120,6 +120,7 @@ public enum MainWindowModel {
     public static func select(_ value: String, rows: [PanelRow]) -> (MainCategory, String?) {
         switch value {
         case "overview": return (.all, nil)
+        case "why": return (.why, nil)
         case "kind:orphan": return (.orphans, rows.first { $0.kind == .orphan }?.id)
         case "kind:agent": return (.agents, rows.first { $0.kind == .agentSession }?.id)
         case "kind:browser": return (.apps, rows.first(where: isBrowser)?.id)
@@ -380,19 +381,10 @@ public enum WhyPage {
     }
 
     public static func heading(count: Int, state: MachineState, language: Language) -> WhyHeading? {
-        let title: L10nKey
-        switch count {
-        case 1: title = .whyHeadingOne
-        case 2: title = .whyHeadingTwo
-        case 3: title = .whyHeadingThree
-        default: return nil
-        }
-        let note: L10nKey? = switch state {
-        case .memoryShort: .whyHeadingMemoryNote
-        case .cpuBusy: .whyHeadingCPUNote
-        case .judging, .calm: nil
-        }
-        return WhyHeading(title: L10n.text(title, language), note: note.map { L10n.text($0, language) })
+        guard (1...3).contains(count) else { return nil }
+        // One title for any count, and memory's sort note removed (owner 2026-11-07).
+        let note: L10nKey? = state == .cpuBusy ? .whyHeadingCPUNote : nil
+        return WhyHeading(title: L10n.text(.whyHeadingTry, language), note: note.map { L10n.text($0, language) })
     }
 
     public static func buttonTitle(_ kind: Suggestion.Kind, _ language: Language) -> String {
@@ -524,7 +516,7 @@ public enum WhyPage {
             let total = footprint(rows.filter { $0.source == .owner }, language).value
             let sentence = L10n.format(.whyPanelMemory, language, total, Format.bytes(host.memTotalBytes))
             guard (usage ?? 0) >= cpuBusyPct, let count, let busy else { return sentence }
-            return sentence + L10n.format(.whyPanelCPUAlso, language, busy, "\(count)")
+            return sentence + (language == .en ? ". " : "。") + L10n.format(.whyPanelCPUAlso, language, busy, "\(count)")
         case .cpuBusy:
             guard let usage else { return nil }
             guard let count, let busy else { return L10n.format(.whyCPUUnknownCores, language, Format.cpu(usage)) }
@@ -542,9 +534,19 @@ public enum WhyPage {
                            Diagnosis.memory(total, incomplete: diagnosis.suggestions.contains(where: \.readIncomplete), language))
     }
 
-    /// "为什么卡 · 22:38 判断，每 2 秒更新"; the name alone until there is a readable time.
+    /// A line with Activity Monitor's name made a link that opens it (the calm page's last
+    /// line, owner 2026-11-07). Other lines come back as plain text.
+    public static func linked(_ line: String, language: Language) -> AttributedString {
+        var text = AttributedString(line)
+        if let range = text.range(of: L10n.text(.whyActivityMonitor, language)) {
+            text[range].link = URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app")
+        }
+        return text
+    }
+
+    /// "卡顿排查 · 22:38 判断，每 2 秒更新"; the name alone until there is a readable time.
     public static func eyebrow(_ report: Report?, interval: Double, language: Language) -> String {
-        let name = L10n.text(.whyCategory, language)
+        let name = L10n.text(.whyEyebrowName, language)
         guard let taken = report.flatMap({ Panel.parseDate($0.takenAt) }) else { return name }
         return L10n.format(.whyEyebrow, language, name, String(Format.localTime(taken).suffix(5)), String(format: "%g", interval))
     }

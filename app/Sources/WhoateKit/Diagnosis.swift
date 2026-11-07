@@ -39,6 +39,8 @@ public struct Diagnosis: Equatable, Sendable {
         func fmt(_ key: L10nKey, _ args: String...) -> String {
             L10n.format(key, language, args)
         }
+        // Lines carry no final full stop (owner 2026-11-07); sentences joined here get one between them.
+        let stop = language == .en ? ". " : "。"
         guard let host = report.host, host.pressure != .unknown else {
             return Diagnosis(state: .judging, headline: text(.whyJudging), explanation: text(.whyJudgingDetail), suggestions: [], notes: [])
         }
@@ -77,18 +79,18 @@ public struct Diagnosis: Equatable, Sendable {
                 }
                 let headline = host.cpu?.systemPct.map { $0 / usage >= 0.5 } == true ? text(.whyCPUKernel)
                     : candidates.first.map { fmt(.whyCPUOwner, RowNames.spokenName($0, language)) } ?? text(.whyCPU)
-                var explanation = cores.flatMap { count in busy.map { fmt(.whyCPUDetail, "\(count)", String(format: "%.1f", $0)) } }
-                    ?? fmt(.whyCPUUnknownCores, Format.cpu(usage))
-                if host.pressure == .normal { explanation += text(.whyMemoryOK) }
-                if case .cpu(_?)? = suggestions.first?.kind, let first = candidates.first { explanation += fmt(.whyCPUPane, RowNames.spokenName(first, language)) }
+                var explanation = [cores.flatMap { count in busy.map { fmt(.whyCPUDetail, "\(count)", String(format: "%.1f", $0)) } }
+                    ?? fmt(.whyCPUUnknownCores, Format.cpu(usage))]
+                if host.pressure == .normal { explanation.append(text(.whyMemoryOK)) }
+                if case .cpu(_?)? = suggestions.first?.kind, let first = candidates.first { explanation.append(fmt(.whyCPUPane, RowNames.spokenName(first, language))) }
                 var notes = candidates.compactMap { owner in owner.cpuChildrenPct.map { fmt(.whyChildren, String(format: "%.1f", $0 / 100)) } }
                 if suggestions.count == 1 { notes.append(text(.whyOnlyOne)) }
-                return Diagnosis(state: .cpuBusy, headline: headline, explanation: explanation, suggestions: suggestions,
+                return Diagnosis(state: .cpuBusy, headline: headline, explanation: explanation.joined(separator: stop), suggestions: suggestions,
                                  tail: cores == nil ? text(.whyCulpritUnknown) : suggestions.isEmpty ? text(.whyNoCulprit) : nil, notes: notes)
             }
             let detail = host.pressure == .warn ? text(io == nil ? .whyTightUnknownPaging : .whyTight)
                 : fmt(.whyCalmDetail, Format.cpu(host.cpu?.usagePct)) + (io == 0 ? text(.whyNoPaging) : "")
-            return Diagnosis(state: .calm(tight: host.pressure == .warn), headline: text(.whyCalm),
+            return Diagnosis(state: .calm(tight: host.pressure == .warn), headline: text(host.pressure == .warn ? .whyCalmTight : .whyCalm),
                              explanation: detail,
                              suggestions: [], notes: [text(.whyScope)])
         }
@@ -170,13 +172,12 @@ public struct Diagnosis: Equatable, Sendable {
             let amount = (kernel.cpuPct == nil ? "≥ " : "") + String(format: "%.1f", (kernel.cpuPct ?? kernel.cpuPctReadable ?? 0) / 100)
             notes.append(fmt(.whyKernel, amount))
         }
-        let separator = language == .en ? " " : ""
         let rate = io.flatMap { UInt64(exactly: $0.rounded(.towardZero)) }.map { bytes in
             let explainsCPU = (host.cpu?.usagePct ?? 0) >= 80 && Double(bytes) >= pagingBytesPerSecondThreshold
-            return fmt(.whyPaging, Format.bytes(bytes)) + (explainsCPU ? separator + text(.whyPagingCPU) : "")
+            return fmt(.whyPaging, Format.bytes(bytes)) + (explainsCPU ? stop + text(.whyPagingCPU) : "")
         } ?? text(.whyPagingMissing)
         return Diagnosis(state: .memoryShort, headline: text(.whyMemory),
-                         explanation: fmt(.whyMemoryDetail, totalText, Format.bytes(host.memTotalBytes), Format.bytes(host.swapUsedBytes), Format.bytes(host.compressedBytes)) + separator + rate,
+                         explanation: fmt(.whyMemoryDetail, totalText, Format.bytes(host.memTotalBytes), Format.bytes(host.swapUsedBytes), Format.bytes(host.compressedBytes)) + stop + rate,
                          suggestions: suggestions, tail: tail, notes: notes)
     }
 
