@@ -571,6 +571,7 @@ pub struct MacSampler {
     arguments: Vec<u8>,
     cpu: CpuMeter,
     swap: SwapMeter,
+    launchd: super::launchd::Jobs,
 }
 impl MacSampler {
     pub fn new() -> SampleResult<Self> {
@@ -589,6 +590,7 @@ impl MacSampler {
             arguments,
             cpu: CpuMeter::default(),
             swap: SwapMeter::default(),
+            launchd: super::launchd::Jobs::default(),
         })
     }
     pub fn cache_state(&self) -> cache::CacheState {
@@ -617,6 +619,9 @@ impl Sampler for MacSampler {
             for error in enrich_proc(proc, uid, &mut reader) {
                 issue(&mut issues, error);
             }
+        }
+        if let Some(error) = self.launchd.apply(&mut procs, uid, super::launchd::list) {
+            issue(&mut issues, error);
         }
         let (tmux_panes, tmux_clients) = match tmux::capture() {
             Ok((panes, clients)) => (panes, Some(clients)),

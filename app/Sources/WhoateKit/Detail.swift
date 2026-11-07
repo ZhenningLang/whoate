@@ -468,6 +468,10 @@ public enum Detail {
         } else if owner.kind == .tmuxPane, !closed {
             sentence = L10n.text(.howPane, language)
             decided = weakest(["pane_ancestor", "tmux_environment"])
+        } else if kinds.contains("launchd_job") {
+            // Owner 2026-11-07: a LaunchAgent, named by its job label in the title.
+            sentence = L10n.text(.howLaunchdJob, language)
+            decided = weakest(["launchd_job"])
         } else if owner.kind == .orphan {
             sentence = L10n.text(.howOrphan, language) + (closed ? L10n.text(.howPaneClosed, language) : "")
             decided = weakest(nil)

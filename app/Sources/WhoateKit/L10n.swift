@@ -104,7 +104,7 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case relationHow, relationGuess, relationRest, relationStarter, relationMarked, relationPane, relationPaneOnly, relationWindow
     case relationPaneClosed, relationApp, relationSession, relationMCP, relationExited, copyEvidence
     case howOwnApp, howOpenedFromPane, howSession, howCodex, howPane, howLauncher, howNoSession, howPaneClosed, howOrphan
-    case howResponsible, howOtherUser, howService, howDefault
+    case howResponsible, howOtherUser, howService, howLaunchdJob, howDefault
     case gitMonitor, gitMonitorOf, gitMonitorCopies, gitMonitorNoRepo, howGitMonitor, howGitMonitorNoRepo, gitMonitorAdvice
     case copyHeader, copyOwner, copySession, copyKind, copyKindAgent, copyMemory, copyUnknown, copyCwd
     case copyTmux, copyWindow, copyReason, copySuggestion, copyProcesses, copyMore, copyNoArgv
@@ -536,6 +536,8 @@ public enum L10n {
         .howResponsible: ("macOS 记录是 %@ 让它运行的。", "macOS records that %@ had it run."),
         .howOtherUser: ("属于系统账户的进程。", "Processes of a system account."),
         .howService: ("macOS 的后台服务，归不到具体软件。", "A macOS background service that belongs to no app."),
+        .howLaunchdJob: ("登记在 macOS 里的后台服务，由系统按登记启动，不是没人管的进程。",
+                         "A background service registered with macOS and started by it; not a stray process."),
         .gitMonitor: ("git 文件监视", "git fsmonitor"),
         .gitMonitorOf: ("git 文件监视 · %@", "git fsmonitor · %@"),
         .gitMonitorCopies: ("×%@（含工作树）", "×%@ (incl. worktrees)"),

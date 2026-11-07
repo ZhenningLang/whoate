@@ -20,6 +20,10 @@ All notable changes to whoate are recorded here. The format follows
   reported as `missing process_missing` with exit code 3, not `refused` with
   exit code 4. The close result page no longer counts a process that is already
   gone as a failure.
+- A LaunchAgent that runs Python or Node from HOME (for example the Hermes
+  gateway) is now a background service named by its launchd job label, not an
+  orphan. whoate asks `launchctl list` only when a new launchd-adopted root
+  above one of your runtimes appears. New evidence kind `launchd_job`.
 
 ### Added
 

@@ -57,6 +57,10 @@ pub struct Proc {
     /// `XPC_SERVICE_NAME`); None for anything a shell or a parent started.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub launched_app: Option<String>,
+    /// The launchd job label when launchd started this process on purpose (a
+    /// LaunchAgent); asked only of launchd-adopted roots above a runtime.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub launchd_job: Option<String>,
     pub footprint_bytes: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resident_bytes: Option<u64>,
@@ -94,6 +98,7 @@ impl Proc {
             codex_thread_id: None,
             git_dir: None,
             launched_app: None,
+            launchd_job: None,
             footprint_bytes: None,
             resident_bytes: None,
             cpu_time_ns: None,
