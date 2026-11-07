@@ -7,7 +7,7 @@ output. `scripts/release.sh` builds the assets locally and prints the same list.
 **Check these two owner points first. No script checks them.**
 
 - **The paging threshold is not proven against real slowness.** It has only been
-  measured against ordinary use (`app/DESIGN.md` R26). The owner released 0.1.2 on
+  measured against ordinary use (`app/DESIGN.md` R26). The owner approved releasing 0.1.2 on
   2026-11-05 without a real slow sample, so release notes must not call it verified.
 - **No push until the owner has read what would become public.** The scope is
   everything new under `docs/specs/` against `origin/main`, images included

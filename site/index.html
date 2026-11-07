@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>whoate · who ate my RAM?</title>
-<meta name="description" content="whoate shows whose processes are eating memory and CPU on your Mac: the coding-agent session, the tmux pane, the browser's tab processes, or the orphan a closed terminal left behind. Per-software insight for people, structured JSON for agents, zero tokens.">
+<meta name="description" content="When your Mac slows down, whoate shows whose processes are eating memory and CPU, and what to close first: the coding-agent session, the tmux pane, the browser's tab processes, or the orphan a closed terminal left behind. Per-software insight for people, structured JSON for agents, zero tokens.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://zhenninglang.github.io/whoate/">
 <meta property="og:title" content="whoate · who ate my RAM?">
-<meta property="og:description" content="See which agent session, tmux pane or app is eating your Mac's memory, and let your coding agent ask too. Menu bar app and CLI, zero tokens.">
+<meta property="og:description" content="Mac slow? See which agent session, tmux pane or app is eating the memory or CPU, and what to close first. Menu bar app and CLI, zero tokens.">
 <meta property="og:image" content="https://zhenninglang.github.io/whoate/img/og.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="whoate: memory grouped by agent session, tmux pane and app, with the whoate main window">
+<meta property="og:image:alt" content="whoate: who ate my Mac's memory? Beside it, the Slowdown tips page says memory is short and lists what to close first">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="whoate · who ate my RAM?">
-<meta name="twitter:description" content="See which agent session, tmux pane or app is eating your Mac's memory, and let your coding agent ask too.">
+<meta name="twitter:description" content="Mac slow? See which agent session, tmux pane or app is eating the memory or CPU, and what to close first.">
 <meta name="twitter:image" content="https://zhenninglang.github.io/whoate/img/og.png">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -85,6 +85,7 @@ section { padding: 80px 0; border-top: 1px solid var(--border); }
 .kicker { font-size: 14px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink); margin: 0 0 12px; }
 h2 { font-size: clamp(28px, 4vw, 40px); line-height: 1.15; letter-spacing: -0.01em; margin: 0 0 16px; max-width: 22em; }
 .intro { color: var(--muted); font-size: 18px; max-width: 40em; margin: 0 0 48px; }
+.intro + .intro { margin-top: -32px; }
 
 table.versus { width: 100%; border-collapse: collapse; font-size: 15px; }
 table.versus th { text-align: left; font-size: 13px; font-weight: 600; color: var(--muted); padding: 0 16px 12px 0; border-bottom: 1px solid var(--border); }
@@ -110,6 +111,7 @@ table.exits td:first-child { font-family: var(--mono); color: var(--accent-ink);
 .gallery figure { margin: 0; }
 .gallery figcaption { font-size: 14px; color: var(--muted); margin-top: 12px; }
 .stack { display: grid; gap: 24px; }
+.gallery .wide { grid-column: 1 / -1; }
 
 .steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; }
 .steps h3 { font-size: 20px; margin: 0 0 12px; }
@@ -160,13 +162,13 @@ footer nav { display: flex; gap: 24px; flex-wrap: wrap; }
     <div class="hero">
       <div>
         <h1>Who <em>ate</em> my RAM?</h1>
-        <p class="lede">See <strong>which agent session, tmux pane or app</strong> is eating your Mac's memory — and let your coding agent ask too. whoate groups processes by who started them, finds the orphans closed terminals left behind, and answers agents in JSON for zero tokens.</p>
+        <p class="lede">When your Mac slows down, see <strong>which agent session, tmux pane or app</strong> is eating the memory or CPU, and what to close first — and let your coding agent ask too. whoate groups processes by who started them, finds the orphans closed terminals left behind, and answers agents in JSON without calling any model.</p>
         <div class="install"><span class="prompt">$</span><code>brew install zhenninglang/tap/whoate</code></div>
         <p class="meta">Apple Silicon · macOS 14+ · MIT · menu bar app via <code>--cask</code> or <a href="https://github.com/ZhenningLang/whoate/releases">Releases</a></p>
       </div>
       <picture>
         <source srcset="img/demo-still.png" media="(prefers-reduced-motion: reduce)">
-        <img class="shot" src="img/demo.gif" width="960" height="616" alt="Demo with made-up data: the AI &amp; Agent view with a Claude Code session in tmux main:1.0, the menu bar panel, a browser and its helper processes, an orphan left by a closed tmux split, and the Command Line settings">
+        <img class="shot" src="img/demo.gif" width="960" height="616" alt="Demo with made-up data: Slowdown tips says memory is short and what to close first, then the menu bar panel, an orphan left by a closed tmux split, a Claude Code session under AI &amp; Agent, and a browser with its helper processes">
       </picture>
     </div>
 
@@ -226,22 +228,27 @@ footer nav { display: flex; gap: 24px; flex-wrap: wrap; }
 
     <section id="app">
       <p class="kicker">The menu bar app</p>
-      <h2>For people: owners ranked, verdicts in plain language.</h2>
-      <p class="intro">The same engine behind a menu bar panel, a three-column window and a settings window, in light and dark, English and Chinese. The left column's numbers are footprint: physical memory plus compressed or swapped memory, so owners can add up to more than your RAM. Each row starts with where it was launched from, such as Ghostty · tmux main:1.0.</p>
+      <h2>For people: what to close first, in plain language.</h2>
+      <p class="intro">When the Mac feels slow, open <strong>Slowdown tips</strong> at the top of the main window's left column (it reads <strong>System normal</strong> while nothing is slow). It says whether memory or CPU is the problem and lists up to three things to try, each with its cost and how much it could free. whoate shows restart commands but never runs them.</p>
+      <p class="intro">The same engine is behind a menu bar panel, a three-column window and a settings window, in light and dark, English and Chinese. The left column's numbers are footprint: physical memory plus compressed or swapped memory, so owners can add up to more than your RAM. Each row starts with where it was launched from, such as Ghostty · tmux main:1.0.</p>
       <div class="gallery">
+        <figure class="wide">
+          <img class="shot" src="img/main-why-en-light.png" width="1600" height="1028" alt="Slowdown tips with made-up data: not enough memory, with bars for physical memory, compressed and swap, and CPU, then two things to try: close the orphan wrangler (node) for up to 9.7G and restart mds_stores for up to 614M">
+          <figcaption>Slowdown tips: memory is short, so close the 9.7G orphan first.</figcaption>
+        </figure>
         <div class="stack">
           <figure>
             <img class="shot" src="img/main-orphan-en-light.png" width="1600" height="1028" alt="whoate main window on Orphans: wrangler (node) left running by a closed tmux split, 9.7G footprint, marked Consider closing, with its process tree and memory curve">
             <figcaption>An orphan: a dev server a closed tmux split left running.</figcaption>
           </figure>
           <figure>
-            <img class="shot" src="img/main-agent-en-dark.png" width="1600" height="1028" alt="whoate main window in dark mode on AI &amp; Agent: a Claude Code session launched from Ghostty in tmux main:1.0, its MCP server and process tree">
+            <img class="shot" src="img/main-agent-en-dark.png" width="1600" height="1028" alt="whoate main window in dark mode on AI &amp; Agent: a Claude Code session launched from Ghostty in tmux main:1.0, still growing, with what it is, its impact, what to do and the cost">
             <figcaption>AI &amp; Agent in dark mode.</figcaption>
           </figure>
         </div>
         <div class="stack">
           <figure>
-            <img class="shot" src="img/panel-en-light.png" width="840" height="1310" alt="whoate menu bar panel: Memory tight, owners ranked by footprint, each with a verdict such as Consider closing or Still growing">
+            <img class="shot" src="img/panel-en-light.png" width="840" height="1384" alt="whoate menu bar panel with made-up data: a Not enough memory block with two things to try, then owners ranked by footprint, each with a verdict such as Consider closing or Still growing">
             <figcaption>The menu bar panel.</figcaption>
           </figure>
           <figure>
@@ -262,7 +269,7 @@ footer nav { display: flex; gap: 24px; flex-wrap: wrap; }
           <p>Then <code>whoate top</code>. The JSON Schema is installed under <code>$(brew --prefix)/share/whoate/</code>.</p>
           <h3>Menu bar app</h3>
           <div class="install"><span class="prompt">$</span><code>brew install --cask zhenninglang/tap/whoate</code></div>
-          <p>Or download the app zip from <a href="https://github.com/ZhenningLang/whoate/releases">Releases</a>. The app carries the CLI too: Settings → Command Line → Install. Update with <code>brew upgrade</code>; the app never checks online.</p>
+          <p>Or download the app zip from <a href="https://github.com/ZhenningLang/whoate/releases">Releases</a>. The app carries the CLI too: Settings → Command Line → Install. Update with <code>brew upgrade whoate</code> and <code>brew upgrade --cask whoate</code>; the app never checks online.</p>
         </div>
         <div>
           <h3>First launch</h3>
@@ -286,7 +293,8 @@ footer nav { display: flex; gap: 24px; flex-wrap: wrap; }
     <section id="zh" lang="zh-CN">
       <div class="zh">
         <h2>中文说明：谁吃了我的内存？</h2>
-        <p>看清是哪个编程助手会话、哪个 tmux 分屏、哪个应用在吃 Mac 的内存，也让你的编程助手自己来查。和活动监视器的不同：按会话、分屏、应用归属，而不是一串进程名；能看出终端关掉后留下的孤儿进程；给 agent 用的命令行输出 JSON 和退出码，零 token。应用左栏有「AI &amp; Agent」一类，数字是占用（物理内存 + 压缩/swap）。</p>
+        <p>Mac 卡了，看清是哪个编程助手会话、哪个 tmux 分屏、哪个应用在吃内存或 CPU，先关哪个；也能让你的编程助手自己来查。和活动监视器的不同：按会话、分屏、应用归属，而不是一串进程名；能看出终端关掉后留下的孤儿进程；给 agent 用的命令行输出 JSON 和退出码，零 token。应用左栏有「AI &amp; Agent」一类，数字是占用（物理内存 + 压缩/swap）。</p>
+        <p><strong>电脑卡的时候</strong>：打开主窗口左栏最上面的「系统卡顿 Tips」（不卡时叫「系统正常」）。它直接说问题在内存还是 CPU，列出最多三件可以做的事，每件写明代价和最多能减少多少。重启命令只显示，由你自己运行。</p>
         <p><strong>按软件定制的洞察</strong>：按各个软件自己的结构解释进程，建议来自内置知识库，每条都附出处与核对日期。<strong>给 agent 用，零 token</strong>：一条命令输出结构化 JSON 和有含义的退出码，诊断在本机按规则完成，不调用模型、不联网。</p>
         <p>安装：<code>brew install zhenninglang/tap/whoate</code>（菜单栏应用加 <code>--cask</code>）。应用未做 Apple 公证，首次打开被拦下时，打开「系统设置 → 隐私与安全性」，点「仍要打开」，或执行 <code>xattr -d com.apple.quarantine /Applications/whoate.app</code>。</p>
         <p>觉得有用，请在 GitHub 上点个 Star，让更多人看到它。也可以给我买一杯热腾腾的咖啡，软件行业的冬天太冷了：</p>

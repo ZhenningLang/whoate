@@ -6,48 +6,58 @@ All notable changes to whoate are recorded here. The format follows
 
 ## [0.1.2] - Unreleased
 
-### Fixed
-
-- Attribute short-lived, reaped child CPU to the initiating owner without
-  recounting CPU already observed in children or grandchildren.
-- Count interval-born processes from zero; sampling-time exits no longer make
-  an otherwise readable owner unknown. CPU order includes readable lower bounds.
-- The displayed restart commands for fseventsd and Spotlight are now
-  `sudo killall fseventsd` and `sudo killall mds`. The old `launchctl` form is
-  refused by System Integrity Protection. JSON fields are unchanged; only the
-  value of `verdict.action` changes.
-- A process that exits while a close request is being checked or sent is now
-  reported as `missing process_missing` with exit code 3, not `refused` with
-  exit code 4. The close result page no longer counts a process that is already
-  gone as a failure.
-- A LaunchAgent that runs Python or Node from HOME (for example the Hermes
-  gateway) is now a background service named by its launchd job label, not an
-  orphan. whoate asks `launchctl list` only when a new launchd-adopted root
-  above one of your runtimes appears. New evidence kind `launchd_job`.
-
 ### Added
 
-- Optional owner/swarm `cpu_children_pct` and full-report host
-  `attributed_pct` / `unattributed_pct`; CLI and CPU hover show the host split.
-- Independent owner/swarm CPU caps at logical cores × 100, with explicit
-  `child_cpu_clamped` issues. Existing JSON required fields remain unchanged.
-- **Slowdown tips** page (named **System normal** while the machine is not slow) at the top of the main window's left column: whether memory
-  or CPU is the problem, up to three things to do first with their cost, two
-  memory bars by category and, when memory is short, the most footprint each
-  thing can reduce and a one-line total of what would remain.
-- A diagnosis block in the menu bar panel when memory or CPU is the problem.
+- **Slowdown tips** page at the top of the main window's left column. It says
+  whether memory or CPU is the problem and lists up to three things to try, each
+  with its cost. When memory is short, they are ordered by the most footprint each
+  could free, two bars split memory by category, and one line totals what would
+  remain. While nothing is slow the entry reads **System normal**, and a link
+  opens Activity Monitor for disk and network.
+- A diagnosis block in the menu bar panel while memory or CPU is the problem.
 - Close several idle sessions at once, after a confirmation that lists them and
   checks them again against a fresh report.
 - A fixed structure in Details for system services and non-ok diagnoses: what it
   is, the impact now, what to do, the cost. The original diagnosis moves into a
   collapsed Evidence section.
-- Optional JSON fields `host.swap_in_bytes_per_s`, `host.swap_out_bytes_per_s`
-  and `host.cpu.system_pct`.
+- The version at the bottom of the left column and at the top of the panel is a
+  link: hovering says it reports an issue, and a click opens the GitHub issues
+  page.
+- Optional JSON fields: owner/swarm `cpu_children_pct`; host
+  `cpu.attributed_pct` and `cpu.unattributed_pct` (the CLI and the CPU hover show
+  this split); host `swap_in_bytes_per_s`, `swap_out_bytes_per_s` and
+  `cpu.system_pct`. Required fields are unchanged.
+- Owner and swarm CPU are each capped at logical cores × 100, with an explicit
+  `child_cpu_clamped` issue when the cap applies.
 
 ### Changed
 
 - The main window, panel and confirmation dialogs use a card layout, with a
   colour for each category.
+- The memory/CPU switch of the main window moves from the toolbar to the left
+  column, just below Slowdown tips, so English no longer folds it into the toolbar's » menu.
+- The menu bar panel keeps one height. With a diagnosis block, the rows below it
+  scroll inside the panel instead of the window growing after it opens.
+
+### Fixed
+
+- Short-lived, reaped child processes now count their CPU for the owner that
+  started them, without recounting CPU already observed in children or
+  grandchildren.
+- Processes born during a sampling interval count from zero, and a process that
+  exits while being sampled no longer makes an otherwise readable owner unknown.
+  CPU order includes readable lower bounds.
+- The displayed restart commands for fseventsd and Spotlight are now
+  `sudo killall fseventsd` and `sudo killall mds`; System Integrity Protection
+  refuses the old `launchctl` form. JSON fields are unchanged; only the value of
+  `verdict.action` changes.
+- A process that exits while a close request is being checked or sent is now
+  reported with `"status": "missing"` and `"reason": "process_missing"` and exit
+  code 3, not `refused` with exit code 4. The close result page no longer counts it as a failure.
+- A LaunchAgent that runs Python or Node from HOME (for example the Hermes
+  gateway) is now a background service named by its launchd job label, not an
+  orphan. whoate asks `launchctl list` only when a new launchd-adopted root
+  above one of your runtimes appears. New evidence kind `launchd_job`.
 
 ## [0.1.0] - 2026-10-30
 
