@@ -5,6 +5,7 @@ import Foundation
 @testable import WhoateKit
 
 enum WhyCopyTests {
+    typealias R3 = Phase10Round3Tests
     static let owner: [(L10nKey, String)] = [
         (.whyCalm, "CPU 和内存正常"),
         (.whyCalmTight, "CPU 正常，内存偏紧"),
@@ -84,8 +85,29 @@ enum WhyCopyTests {
         }
         expect(WhyPage.heading(count: 3, state: .memoryShort, language: .zh)?.note == nil, "owner removed the sort note")
         expect(WhyPage.heading(count: 3, state: .cpuBusy, language: .zh)?.note == "按 CPU 占用排序")
-        let eyebrow = WhyPage.eyebrow(try? WhySlowTests.report(), interval: 2, language: .zh)
+        let eyebrow = WhyPage.eyebrow(try? WhySlowTests.report(), state: .memoryShort, interval: 2, language: .zh)
         expect(eyebrow.hasPrefix("卡顿排查 · "), eyebrow)
+    }
+
+    /// Owner 2026-11-07 (screenshot 20261107_231159): a calm machine is not under "slow".
+    /// The entry and the page's small top line name the state; tight is still calm.
+    static func entryNameFollowsTheState() throws {
+        let report = try WhySlowTests.report()
+        for state in [MachineState.calm(tight: false), .calm(tight: true)] {
+            expect(WhyPage.name(state, language: .zh) == "系统正常" && WhyPage.name(state, language: .en) == "System normal")
+            let eyebrow = WhyPage.eyebrow(report, state: state, interval: 2, language: .zh)
+            expect(eyebrow.hasPrefix("系统正常 · "), eyebrow)
+        }
+        for state in [MachineState.memoryShort, .cpuBusy, .judging, nil] {
+            expect(WhyPage.name(state, language: .zh) == "系统卡顿 Tips", "\(String(describing: state))")
+            let eyebrow = WhyPage.eyebrow(report, state: state, interval: 2, language: .zh)
+            expect(eyebrow.hasPrefix("卡顿排查 · "), eyebrow)
+        }
+        expect(WhyPage.eyebrow(nil, state: .calm(tight: false), interval: 2, language: .zh) == "系统正常")
+        let sidebar = try R3.source("MainWindowView.swift")
+        expect(sidebar.contains("Label(WhyPage.name(model.diagnosis?.state, language: language)"), "the entry reads the state")
+        let page = try R3.source("WhySlowView.swift")
+        expect(page.contains("WhyPage.eyebrow(model.report, state: model.diagnosis?.state"), "the top line reads the state")
     }
 
     /// Every line the page and the panel show, in both languages, for every state.

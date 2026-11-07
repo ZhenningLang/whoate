@@ -12,7 +12,7 @@ struct WhySlowView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text(WhyPage.eyebrow(model.report, interval: model.profile.visible, language: language))
+                Text(WhyPage.eyebrow(model.report, state: model.diagnosis?.state, interval: model.profile.visible, language: language))
                     .font(.subheadline).foregroundStyle(.secondary)
                 if model.engineFailed && model.report == nil {
                     conclusion(L10n.text(.engineFailed, language), L10n.text(.engineRetrying, language))

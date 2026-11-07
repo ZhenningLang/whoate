@@ -80,7 +80,7 @@ In the app, the left column groups owners into categories such as **AI & Agent**
 swapped memory, so owners can add up to more than your RAM. Each row starts with
 where the owner was launched from, for example `Ghostty · tmux main:10.1`.
 
-When the machine feels slow, open **Slowdown tips** at the top of the left column. It
+When the machine feels slow, open **Slowdown tips** at the top of the left column (it reads **System normal** when nothing is slow). It
 says whether memory or CPU is the problem and lists up to three things to do
 first, each with its cost. When memory is short, they are ordered by the most
 footprint each can reduce; when CPU is full, by CPU use. Two bars break memory
@@ -201,7 +201,7 @@ whoate 还按各个软件自己的结构解释进程，例如编程助手会话�
 
 应用左栏按类别分组，例如「AI & Agent」（编程助手会话和 AI 应用）、应用、孤儿进程。左栏和「归属 · 占用」列表里的数字是占用：占用 = 物理内存 + 压缩/swap，所以各归属相加可以超过物理内存总量。每行开头写从哪启动，例如 `Ghostty · tmux main:10.1`。
 
-电脑卡的时候，打开左栏最上面的「系统卡顿 Tips」。它会说明问题在内存还是 CPU，并列出最多三件先做的事，每件写明代价。内存不够时按最多能减少的占用排序，CPU 占满时按 CPU 占用排序。两条内存条按类别分色：「物理内存」，以及「压缩和 SWAP」。第二条按程序、按压缩前大小算，所以可以比机器内存大；whoate 读不到单个程序用了多少 SWAP，所以没有哪条写成纯 SWAP。按钮有「命令」「明细」「关闭」「详情」「跳到窗格」。「命令」显示一条重启命令，由你在终端运行：`sudo killall fseventsd` 或 `sudo killall mds`，whoate 只显示，不执行。空闲会话的「明细」可以在确认后一次关闭多个。有问题时，菜单栏面板也显示同样的结论。窗口现在是卡片式界面。
+电脑卡的时候，打开左栏最上面的「系统卡顿 Tips」（不卡时这一项叫「系统正常」）。它会说明问题在内存还是 CPU，并列出最多三件先做的事，每件写明代价。内存不够时按最多能减少的占用排序，CPU 占满时按 CPU 占用排序。两条内存条按类别分色：「物理内存」，以及「压缩和 SWAP」。第二条按程序、按压缩前大小算，所以可以比机器内存大；whoate 读不到单个程序用了多少 SWAP，所以没有哪条写成纯 SWAP。按钮有「命令」「明细」「关闭」「详情」「跳到窗格」。「命令」显示一条重启命令，由你在终端运行：`sudo killall fseventsd` 或 `sudo killall mds`，whoate 只显示，不执行。空闲会话的「明细」可以在确认后一次关闭多个。有问题时，菜单栏面板也显示同样的结论。窗口现在是卡片式界面。
 
 ### 安装与首次打开
 

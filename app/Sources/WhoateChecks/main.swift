@@ -169,6 +169,7 @@ var checks: [(String, () throws -> Void)] = [
     ("WhyCopyTests.scopeLineOpensActivityMonitor", WhyCopyTests.scopeLineOpensActivityMonitor),
     ("WhyCopyTests.memoryAndCPUSentencesJoinWithoutAFinalStop", WhyCopyTests.memoryAndCPUSentencesJoinWithoutAFinalStop),
     ("WhyCopyTests.noLineEndsInAFullStop", WhyCopyTests.noLineEndsInAFullStop),
+    ("WhyCopyTests.entryNameFollowsTheState", WhyCopyTests.entryNameFollowsTheState),
     ("Phase10Round10Tests.sidebarKindsAddTheFootprintsTheirListShows", Phase10Round10Tests.sidebarKindsAddTheFootprintsTheirListShows),
     ("Phase10Round10Tests.aiAppsAndSessionsShareAIAndAgent", Phase10Round10Tests.aiAppsAndSessionsShareAIAndAgent),
     ("Phase10Round10Tests.rowsSayWhereTheyWereStarted", Phase10Round10Tests.rowsSayWhereTheyWereStarted),

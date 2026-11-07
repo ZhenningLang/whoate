@@ -211,7 +211,7 @@ struct SidebarView: View {
         let category = MainCategory.why
         let language = model.language
         return HStack(spacing: 6) {
-            Label(category.title(language), systemImage: category.symbol)
+            Label(WhyPage.name(model.diagnosis?.state, language: language), systemImage: category.symbol)
             Spacer(minLength: 4)
             if model.diagnosis?.state.isProblem == true {
                 Circle().fill(.orange).frame(width: 8, height: 8)

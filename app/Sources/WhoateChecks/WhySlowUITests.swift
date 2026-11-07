@@ -374,12 +374,12 @@ enum WhySlowUITests {
             expect(WhyPage.buttonTitle(kind, .zh) == chinese && WhyPage.buttonTitle(kind, .en) == english, "\(kind)")
         }
         let report = try Why.memoryScenario()
-        let eyebrow = WhyPage.eyebrow(report, interval: 4, language: .zh)
+        let eyebrow = WhyPage.eyebrow(report, state: .memoryShort, interval: 4, language: .zh)
         expect(eyebrow.hasPrefix("卡顿排查 · ") && eyebrow.contains("判断，每 4 秒更新"), eyebrow)
-        expect(WhyPage.eyebrow(report, interval: 2, language: .en).contains("updates every 2 s"))
-        expect(WhyPage.eyebrow(nil, interval: 2, language: .zh) == "卡顿排查")
+        expect(WhyPage.eyebrow(report, state: .memoryShort, interval: 2, language: .en).contains("updates every 2 s"))
+        expect(WhyPage.eyebrow(nil, state: .memoryShort, interval: 2, language: .zh) == "卡顿排查")
         var badTime = report; badTime.takenAt = "not a date"
-        expect(WhyPage.eyebrow(badTime, interval: 2, language: .zh) == "卡顿排查")
+        expect(WhyPage.eyebrow(badTime, state: .memoryShort, interval: 2, language: .zh) == "卡顿排查")
 
         let page = try R3.source("WhySlowView.swift")
         expect(page.contains(".font(.largeTitle.weight(.bold))"), "the conclusion uses the large title style")
@@ -873,7 +873,7 @@ enum WhySlowUITests {
                 shown += [d.headline, d.explanation] + d.notes + [d.tail].compactMap { $0 }
                 shown += d.suggestions.flatMap { [$0.title, $0.cost, $0.amount, WhyPage.buttonTitle($0.kind, language)] + [$0.secondary].compactMap { $0 } }
                 shown += d.suggestions.flatMap { WhyPage.browserParts($0, report: report, language: language).map(\.name) }
-                shown.append(WhyPage.eyebrow(report, interval: 2, language: language))
+                shown.append(WhyPage.eyebrow(report, state: d.state, interval: 2, language: language))
                 if let heading = WhyPage.heading(count: d.suggestions.count, state: d.state, language: language) {
                     shown += [heading.title] + [heading.note].compactMap { $0 }
                 }

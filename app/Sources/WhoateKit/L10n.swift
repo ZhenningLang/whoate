@@ -54,7 +54,7 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case whyAlsoCPU, whySessionCount, whySaveAndRecover
     case whySessionOne, whySessionCountOne
     case whyPagingCPU, whyCulpritUnknown, whyTightUnknownPaging, whyMemoryOK, whyCPUPane, whyOnlyOne, whyNoPaging
-    case whyCategory, whyDotLabel, whyEyebrow, whyEyebrowName, whyHeadingTry
+    case whyCategory, whyCategoryCalm, whyDotLabel, whyEyebrow, whyEyebrowName, whyHeadingTry
     case whyHeadingCPUNote, whyStillSlow, whyActivityMonitor
     case whyButtonCommand, whyButtonParts, whyButtonSessions, whyButtonJump, whyButtonDetails
     case whyRestartNote, whyTabParts, whyTabsNote, whyListCaption, whyCloseSelected, whyEndSessions, whyRechecking
@@ -195,6 +195,7 @@ public enum L10n {
         .detailIdleAgentCost: ("未保存的工作会丢失。", "Unsaved work is lost."),
         .whyTagRecoverable: ("可恢复", "Resumable"),
         .whyCategory: ("系统卡顿 Tips", "Slowdown tips"),
+        .whyCategoryCalm: ("系统正常", "System normal"),
         .whyDotLabel: ("有问题", "Needs attention"),
         .whyEyebrowName: ("卡顿排查", "Slowdown check"),
         .whyEyebrow: ("%@ · %@ 判断，每 %@ 秒更新", "%@: checked at %@, updates every %@ s"),

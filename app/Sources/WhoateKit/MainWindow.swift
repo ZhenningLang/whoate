@@ -544,9 +544,18 @@ public enum WhyPage {
         return text
     }
 
-    /// "卡顿排查 · 22:38 判断，每 2 秒更新"; the name alone until there is a readable time.
-    public static func eyebrow(_ report: Report?, interval: Double, language: Language) -> String {
-        let name = L10n.text(.whyEyebrowName, language)
+    /// The left column's entry for this page: "系统正常" while calm, tight included, so a
+    /// calm machine is not filed under "slow" (owner 2026-11-07); the slow name otherwise.
+    public static func name(_ state: MachineState?, language: Language) -> String {
+        if case .calm? = state { return L10n.text(.whyCategoryCalm, language) }
+        return L10n.text(.whyCategory, language)
+    }
+
+    /// "卡顿排查 · 22:38 判断，每 2 秒更新", "系统正常 · …" while calm; the name alone until
+    /// there is a readable time.
+    public static func eyebrow(_ report: Report?, state: MachineState?, interval: Double, language: Language) -> String {
+        let name: String
+        if case .calm? = state { name = L10n.text(.whyCategoryCalm, language) } else { name = L10n.text(.whyEyebrowName, language) }
         guard let taken = report.flatMap({ Panel.parseDate($0.takenAt) }) else { return name }
         return L10n.format(.whyEyebrow, language, name, String(Format.localTime(taken).suffix(5)), String(format: "%g", interval))
     }
