@@ -119,7 +119,7 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case cliInstalled, cliPathLabel, cliSourceLabel, cliVersionLabel, cliSourceApp, cliSourceBrew, cliSourceOther, cliBroken
     case cliReinstall, cliNotInstalled, cliInstall, cliNoBundled, cliConflict, cliManual, cliManualPath, cliInstalledAt
     case cliBrewNote, cliNoShell, cliAgentUsage, cliCopyForAI, cliCopyCommand, aboutVersion, aboutDevBuild, aboutLicense
-    case aboutRepository, aboutReportIssue, aboutUpdateFormula, aboutUpdateCask, aboutSupport, firstLaunchHint, firstLaunchBanner, gotIt
+    case aboutRepository, aboutReportIssue, versionFeedback, aboutUpdateFormula, aboutUpdateCask, aboutSupport, firstLaunchHint, firstLaunchBanner, gotIt
 }
 
 public enum L10n {
@@ -639,6 +639,7 @@ public enum L10n {
         .aboutLicense: ("MIT 许可", "Released under the MIT license"),
         .aboutRepository: ("GitHub 仓库", "GitHub repository"),
         .aboutReportIssue: ("报告问题", "Report an issue"),
+        .versionFeedback: ("反馈问题：打开 GitHub Issues", "Report an issue on GitHub"),
         .aboutUpdateFormula: ("用 Homebrew 更新：brew upgrade whoate", "Update with Homebrew: brew upgrade whoate"),
         .aboutUpdateCask: ("只装了 app 的用：brew upgrade --cask whoate", "App only: brew upgrade --cask whoate"),
         .aboutSupport: ("支持 whoate", "Support whoate"),

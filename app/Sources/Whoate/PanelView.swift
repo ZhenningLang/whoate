@@ -51,8 +51,7 @@ struct PanelView: View {
                 }
                 Spacer(minLength: 8)
                 // Owner 2026-10-28: the version, top right.
-                Text(AboutInfo.make(info: AboutInfo.bundleInfo(), language: language).short)
-                    .font(.caption).monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
+                VersionLink(language: language)
             }
             // R21: physical memory with its total and share, the compressor's part of it, swap with its total.
             if let host = model.report?.host {
