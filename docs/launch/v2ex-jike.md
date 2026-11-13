@@ -29,7 +29,7 @@ brew install zhenninglang/tap/whoate
 限制：只支持 Apple Silicon、macOS 14 及以上；应用没有做公证，第一次打开要去「系统设置 → 隐私与安全性」点「仍要打开」，README 里有步骤。只读本机进程信息，不联网，没有遥测，不改别的软件的设置。
 
 仓库：https://github.com/ZhenningLang/whoate
-介绍页：https://zhenninglang.github.io/whoate/
+介绍页：https://whoate.dev/
 
 欢迎说说还希望它认识哪些软件。
 

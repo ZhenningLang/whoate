@@ -41,7 +41,7 @@ notarized, so the first launch needs System Settings → Privacy & Security → 
 Anyway (the README has the steps).
 
 Code: https://github.com/ZhenningLang/whoate
-Page: https://zhenninglang.github.io/whoate/
+Page: https://whoate.dev/
 
 I would love to hear which software you'd like it to understand next.
 

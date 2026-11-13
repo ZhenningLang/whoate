@@ -111,7 +111,7 @@ In the app, the left column groups owners into categories such as **AI & Agent**
 swapped memory, so owners can add up to more than your RAM. Each row starts with
 where the owner was launched from, for example `Ghostty · tmux main:1.0`.
 
-[Product page](https://zhenninglang.github.io/whoate/) · [Releases](https://github.com/ZhenningLang/whoate/releases) · [Changelog](CHANGELOG.md) · [中文说明](#中文说明)
+[whoate.dev](https://whoate.dev/) · [Releases](https://github.com/ZhenningLang/whoate/releases) · [Changelog](CHANGELOG.md) · [中文说明](#中文说明)
 
 ![whoate main window, AI & Agent selected: a Claude Code session launched from Ghostty in tmux main:1.0, still growing, with what it is, its impact, what to do and the cost](site/img/main-agent-en-light.png)
 
@@ -273,7 +273,7 @@ whoate 只读本机的进程和会话信息，不联网、不调用任何模型�
 
 <img src="app/Resources/Support/wechat-pay.png" alt="微信支付二维码" width="180">
 
-介绍页：<https://zhenninglang.github.io/whoate/> · 更新记录：[CHANGELOG.md](CHANGELOG.md)
+介绍页：<https://whoate.dev/> · 更新记录：[CHANGELOG.md](CHANGELOG.md)
 
 ## License
 

@@ -34,7 +34,7 @@ import fnmatch, glob, hashlib, html, html.parser, json, os, plistlib, re, subpro
 
 INSTALL = "brew install zhenninglang/tap/whoate"
 CASK = "brew install --cask zhenninglang/tap/whoate"
-PAGES = "https://zhenninglang.github.io/whoate/"
+PAGES = "https://whoate.dev/"
 REPO = "https://github.com/ZhenningLang/whoate"
 BUNDLE_ID = "io.github.zhenninglang.whoate"
 PHASE_COMMIT = re.compile(r"^[a-z]+\(release\):")

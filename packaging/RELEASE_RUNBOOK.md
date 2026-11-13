@@ -92,7 +92,7 @@ First release only:
 gh api -X POST repos/ZhenningLang/whoate/pages -f build_type=workflow
 gh workflow run Pages --ref main
 gh run list --workflow Pages --limit 1
-curl -sI https://zhenninglang.github.io/whoate/ | head -1      # HTTP/2 200
+curl -sI https://whoate.dev/ | head -1      # HTTP/2 200
 ```
 
 ## 6. Install check (U-ACC-7)
@@ -134,7 +134,7 @@ commands change public repository settings; nothing in this repository runs them
 ```sh
 gh repo edit ZhenningLang/whoate \
   --description "See which agent session, tmux pane or app is eating your Mac's memory, and let your coding agent ask too. Menu bar app + CLI with JSON, zero tokens." \
-  --homepage https://zhenninglang.github.io/whoate/ \
+  --homepage https://whoate.dev/ \
   --add-topic macos,memory,menubar,activity-monitor,claude-code,codex,tmux,rust,swiftui
 gh repo view ZhenningLang/whoate --json description,homepageUrl,repositoryTopics
 ```
