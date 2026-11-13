@@ -75,7 +75,9 @@ public enum MainWindowModel {
         case .all: return true
         case .needsAction: return row.level == .watch || row.level == .act
         case .growing: return row.rule.map(growingRules.contains) ?? false
-        case .tmux: return row.kind == .tmuxPane
+        // Owner 2026-11-13: tmux adds what runs in an open pane, sessions included, so a
+        // session there is listed under both tmux and AI & Agent. `category(of:)` keeps one home.
+        case .tmux: return row.kind == .tmuxPane || (row.kind == .agentSession && row.inLivePane)
         case .agents: return row.kind == .agentSession || isAIApp(row)
         case .apps: return row.kind == .app && !isAIApp(row)
         case .orphans: return row.kind == .orphan
@@ -140,8 +142,10 @@ public enum MainWindowModel {
     }
 
     /// The kind category that lists `row`; nil for process groups and unknown kinds.
+    /// The row's one home (colour, pill, where a click lands): AI & Agent before tmux, so a
+    /// session in a pane stays a session.
     public static func category(of row: PanelRow) -> MainCategory? {
-        [MainCategory.tmux, .agents, .apps, .orphans, .system].first { matches(row, $0) }
+        [MainCategory.agents, .tmux, .apps, .orphans, .system].first { matches(row, $0) }
     }
 }
 
@@ -250,8 +254,9 @@ public enum WhyPage {
     }
 
     /// Memory's kinds, the sidebar's order: the two bars read side by side, and a kind keeps its
-    /// place from one refresh to the next.
-    private static let memoryKinds: [MainCategory] = [.tmux, .agents, .apps, .orphans, .system]
+    /// place from one refresh to the next. No tmux (owner 2026-11-13): it shares its sessions with
+    /// AI & Agent and the bars must add up, so panes go to "other", as on the CPU bar.
+    private static let memoryKinds: [MainCategory] = [.agents, .apps, .orphans, .system]
 
     private static func ofKind(_ category: MainCategory, _ rows: [PanelRow]) -> [PanelRow] {
         rows.filter { $0.source == .owner && MainWindowModel.matches($0, category) }

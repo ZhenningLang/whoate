@@ -217,6 +217,8 @@ let asyncChecks: [(String, @MainActor () async throws -> Void)] = [
     ("WhySlowUITests.ownerRound_barHasNoWords", WhySlowUITests.ownerRound_barHasNoWords),
     ("WhySlowUITests.ownerRound_panelHeader", WhySlowUITests.ownerRound_panelHeader),
     ("WhySlowUITests.ownerRound_physicalBar", WhySlowUITests.ownerRound_physicalBar),
+    ("TmuxTotalTests.tmuxAddsTheSessionsInItsPanes", TmuxTotalTests.tmuxAddsTheSessionsInItsPanes),
+    ("TmuxTotalTests.memoryBarsFoldTmuxIntoOther", TmuxTotalTests.memoryBarsFoldTmuxIntoOther),
     ("WhySlowUITests.ownerRound_pagedBar", WhySlowUITests.ownerRound_pagedBar),
     ("WhySlowUITests.ownerRound_memoryBarsWiring", WhySlowUITests.ownerRound_memoryBarsWiring),
     ("WhySlowUITests.ownerRound_amountCaption", WhySlowUITests.ownerRound_amountCaption),

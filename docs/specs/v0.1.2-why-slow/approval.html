@@ -1,74 +1,100 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>whoate 0.1.2 · 审批投影</title>
 <style>
-:root { color-scheme: light; --bg: #f8fafc; --panel: #ffffff; --text: #111827; --muted: #64748b; --border: #dbe3ef; --accent: #1f4b99; }
-body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.55; }
-main { max-width: 960px; margin: 0 auto; padding: 32px 20px 48px; }
-header { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 18px; }
-section { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
-h1, h2, h3, h4, h5, h6 { line-height: 1.2; margin: 1.4em 0 0.5em; }
-header h1 { margin-top: 0; }
-p { margin: 0.75em 0; }
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
-ul { padding-left: 1.4rem; }
-pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #0f172a; color: #e5e7eb; padding: 14px; border-radius: 10px; }
-table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
-th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+:root {
+  color-scheme: light dark;
+  --bg: oklch(97.4% 0.009 80); --surface: oklch(99.2% 0.005 80);
+  --text: oklch(23% 0.018 255); --muted: oklch(50% 0.014 255); --faint: oklch(68% 0.012 255);
+  --border: oklch(89% 0.012 80); --accent: oklch(56% 0.14 38); --accent-soft: oklch(93% 0.035 45);
+  --code-bg: oklch(24% 0.015 255); --code-fg: oklch(93% 0.008 80); --paper: oklch(99.2% 0.005 80);
+  --tip: oklch(50% 0.085 170); --warn: oklch(58% 0.12 70); --important: oklch(50% 0.1 300); --caution: oklch(52% 0.16 25);
+  --serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", serif;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: oklch(19% 0.012 255); --surface: oklch(23% 0.014 255);
+    --text: oklch(93% 0.008 80); --muted: oklch(72% 0.012 255); --faint: oklch(55% 0.012 255);
+    --border: oklch(33% 0.014 255); --accent: oklch(72% 0.13 42); --accent-soft: oklch(31% 0.05 42);
+    --code-bg: oklch(15% 0.012 255);
+    --tip: oklch(74% 0.09 170); --warn: oklch(78% 0.11 75); --important: oklch(74% 0.09 300); --caution: oklch(72% 0.13 25);
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 16px; line-height: 1.75; -webkit-font-smoothing: antialiased; }
+main { max-width: 760px; margin: 0 auto; padding: clamp(32px, 7vw, 80px) 16px 64px; }
+.masthead { margin-bottom: 32px; }
+.kicker { margin: 0 0 8px; color: var(--accent); font-size: 13px; font-weight: 600; letter-spacing: 0.08em; }
+.masthead h1 { font-family: var(--serif); font-size: clamp(32px, 6vw, 48px); line-height: 1.15; margin: 0; font-weight: 700; }
+.doc { counter-reset: sec; }
+.doc > p.lede { font-size: 18px; color: var(--muted); margin: -16px 0 32px; }
+h1, h2, h3, h4, h5, h6 { font-family: var(--serif); line-height: 1.3; margin: 2em 0 0.6em; }
+.doc h1 { font-size: 32px; }
+.doc h2 { font-size: 24px; display: flex; align-items: baseline; gap: 12px; margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--border); }
+.doc h2::before { counter-increment: sec; content: counter(sec, decimal-leading-zero); color: var(--accent); font-size: 14px; font-weight: 400; min-width: 1.6em; }
+.doc h3 { font-size: 20px; }
+.doc h4, .doc h5, .doc h6 { font-family: var(--sans); font-size: 16px; }
+p { margin: 0.8em 0; }
+strong { font-weight: 600; }
+a { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+ul, ol { padding-left: 1.4rem; }
+li { margin: 0.35em 0; }
+li::marker { color: var(--faint); }
+ol > li::marker { color: var(--accent); font-weight: 600; }
+code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--code-bg); color: var(--code-fg); padding: 16px; border-radius: 8px; font-size: 14px; line-height: 1.6; }
+pre code { background: none; padding: 0; color: inherit; }
+table { width: 100%; border-collapse: collapse; margin: 24px 0; font-size: 15px; }
+th, td { border-bottom: 1px solid var(--border); padding: 10px 12px 10px 0; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+th { font-weight: 600; color: var(--muted); font-size: 13px; letter-spacing: 0.04em; border-bottom: 2px solid var(--text); }
 td code, th code { overflow-wrap: anywhere; }
-th { background: #eef4ff; }
-.meta { color: var(--muted); font-size: 0.92rem; }
-.diagram-figure { margin: 1.2rem 0; padding: 12px; background: #ffffff; border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; text-align: center; }
+blockquote { margin: 24px 0; padding: 4px 0 4px 20px; border-left: 3px solid var(--accent); color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--border); margin: 40px 0; }
+.colophon { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--faint); font-size: 13px; }
+.diagram-figure { margin: 24px 0; padding: 16px; background: var(--paper); border: 1px solid var(--border); border-radius: 8px; overflow-x: auto; text-align: center; color: oklch(23% 0.018 255); }
 .diagram-figure svg { height: auto; } /* 不设 max-width：宽图保持自然尺寸，figure 的 overflow-x 负责滚动 */
-table.state-transitions { margin-top: -0.4rem; font-size: 0.92rem; }
-table.state-transitions caption { caption-side: top; text-align: left; color: var(--muted); font-size: 0.82rem; padding: 0 0 6px; }
+table.state-transitions { margin-top: -0.4rem; font-size: 14px; }
+table.state-transitions caption { caption-side: top; text-align: left; color: var(--muted); font-size: 13px; padding: 0 0 6px; }
 table.state-transitions td.st-num { width: 2.2em; text-align: center; font-size: 1.1rem; color: var(--accent); }
-.image-figure { margin: 1.2rem 0; padding: 12px; background: #ffffff; border: 1px solid var(--border); border-radius: 10px; text-align: center; }
-.image-figure img { max-width: 100%; height: auto; border-radius: 6px; }
-.image-figure figcaption { color: var(--muted); font-size: 0.85rem; margin-top: 8px; }
-.badge { display: inline-block; background: #e0ecff; color: var(--accent); border-radius: 999px; padding: 2px 10px; font-size: 0.82rem; margin-right: 8px; }
-blockquote.alert { margin: 1rem 0; padding: 10px 14px; border-left: 4px solid var(--accent); background: #f2f6fd; border-radius: 0 8px 8px 0; }
+.image-figure { margin: 24px 0; padding: 12px; background: var(--paper); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+.image-figure img { max-width: 100%; height: auto; border-radius: 4px; }
+.image-figure figcaption { color: oklch(50% 0.014 255); font-size: 13px; margin-top: 8px; }
+blockquote.alert { --tone: var(--accent); color: var(--text); margin: 24px 0; padding: 14px 18px; border-left: 3px solid var(--tone); background: var(--surface); border-radius: 0 8px 8px 0; }
 blockquote.alert p { margin: 0.3em 0; }
-blockquote.alert .alert-label { margin: 0 0 4px; font-weight: 600; font-size: 0.86rem; color: var(--accent); }
-blockquote.alert-tip { border-left-color: #047857; background: #eefaf4; }
-blockquote.alert-tip .alert-label { color: #047857; }
-blockquote.alert-warning { border-left-color: #b45309; background: #fdf6ec; }
-blockquote.alert-warning .alert-label { color: #b45309; }
-blockquote.alert-important { border-left-color: #7c3aed; background: #f6f2fd; }
-blockquote.alert-important .alert-label { color: #7c3aed; }
-blockquote.alert-caution { border-left-color: #b91c1c; background: #fdf2f2; }
-blockquote.alert-caution .alert-label { color: #b91c1c; }
-sup.regid { font-size: 0.66em; color: var(--muted); margin-left: 2px; white-space: nowrap; font-family: ui-monospace, monospace; }
-pre.wireframe { white-space: pre; overflow-x: auto; background: #fffdf5; color: #1f2937; border: 1px dashed #c8b98a; border-radius: 10px; padding: 14px 16px; line-height: 1.35; position: relative; }
-pre.wireframe::before { content: "页面示意（线框）"; display: block; color: #8a7a4a; font-size: 0.78rem; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin-bottom: 8px; }
-.layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 0 8px; max-width: 1220px; margin: 0 auto; }
+blockquote.alert .alert-label { margin: 0 0 4px; font-weight: 600; font-size: 13px; letter-spacing: 0.04em; color: var(--tone); }
+blockquote.alert-tip { --tone: var(--tip); }
+blockquote.alert-warning { --tone: var(--warn); }
+blockquote.alert-important { --tone: var(--important); }
+blockquote.alert-caution { --tone: var(--caution); }
+sup.regid { font-size: 0.66em; color: var(--faint); margin-left: 2px; white-space: nowrap; font-family: ui-monospace, monospace; }
+pre.wireframe { white-space: pre; overflow-x: auto; background: var(--surface); color: var(--text); border: 1px dashed var(--border); border-radius: 8px; padding: 14px 16px; line-height: 1.35; }
+pre.wireframe::before { content: "页面示意（线框）"; display: block; color: var(--muted); font-size: 12px; font-family: var(--sans); margin-bottom: 8px; }
+.layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 0 24px; max-width: 1080px; margin: 0 auto; }
 .layout main { margin: 0; min-width: 0; }
-.sidebar { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; box-sizing: border-box; padding: 32px 0 32px 20px; font-size: 0.9rem; }
-.back-link { display: inline-block; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; margin-bottom: 10px; font-weight: 600; }
-.toc-title { color: var(--muted); font-size: 0.8rem; margin: 8px 0 4px; }
+.sidebar { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; padding: 80px 0 32px 16px; font-size: 14px; }
+.back-link { display: inline-block; border: 1px solid var(--border); border-radius: 999px; padding: 4px 14px; margin-bottom: 16px; text-decoration: none; }
+.toc-title { color: var(--faint); font-size: 12px; letter-spacing: 0.06em; margin: 8px 0 4px; }
 ul.toc { list-style: none; padding-left: 0; margin: 0; }
 ul.toc li { margin: 2px 0; }
-ul.toc a { display: block; padding: 4px 8px; border-radius: 6px; color: var(--text); overflow-wrap: anywhere; }
-ul.toc a:hover { background: #e8eefc; color: var(--accent); text-decoration: none; }
+ul.toc a { display: block; padding: 4px 8px; border-radius: 4px; color: var(--muted); text-decoration: none; overflow-wrap: anywhere; }
+ul.toc a:hover { background: var(--accent-soft); color: var(--accent); }
 h2[id], h3[id] { scroll-margin-top: 16px; }
-@media (max-width: 1100px) { .layout { display: block; } .sidebar { position: static; max-height: none; padding: 20px 20px 0; } }
+@media (max-width: 1000px) { .layout { display: block; } .sidebar { position: static; max-height: none; padding: 24px 16px 0; } }
 </style>
 </head>
 <body>
 <div class="layout">
 <nav class="sidebar"><a class="back-link" href="index.html">← 返回导航</a><div class="toc-title">本页目录</div><ul class="toc"><li><a href="#1.-现在哪儿坏了、不改会怎样">1. 现在哪儿坏了、不改会怎样</a></li><li><a href="#2.-要你拍的-0-件事">2. 要你拍的 0 件事</a></li><li><a href="#3.-撤不回来的与会变的">3. 撤不回来的与会变的</a></li><li><a href="#4.-代价、新增依赖与运维负担">4. 代价、新增依赖与运维负担</a></li><li><a href="#5.-分几期、多久、每期拿到什么、怎么算做完">5. 分几期、多久、每期拿到什么、怎么算做完</a></li><li><a href="#6.-最可能翻车的假设">6. 最可能翻车的假设</a></li><li><a href="#7.-已定死不用你看的">7. 已定死不用你看的</a></li><li><a href="#8.-没写进这一页的">8. 没写进这一页的</a></li></ul></nav>
 <main>
-<header>
-<span class="badge">plan</span>
+<header class="masthead">
+<p class="kicker">计划</p>
 <h1>whoate 0.1.2 · 审批投影</h1>
-<div class="meta">Source: /Users/zhenninglang/Projects/whoate-v012-why-slow/docs/specs/v0.1.2-why-slow/approval.md</div>
-<div class="meta">Generated: 2026-11-07T19:36:17+00:00</div>
 </header>
-<section>
+<article class="doc">
 <p>Audience:   P1 审批 owner Scope:      whoate 0.1.2 的审批投影：电脑卡时直接告诉你为什么卡、先做什么；已拍定的决定、会变的东西与验收 / Non-scope: 实现细节（见 overview.md） State:      approved Genre:      G-APPROVAL Code-Root:  /Users/zhenninglang/Projects/whoate-v012-why-slow Prefixes:   U-DEC, U-BEH, U-GATE, U-SPK, U-ACC, U-NG, U-CTR, U-DIAG</p>
 <h1>whoate 0.1.2 · 审批投影</h1>
 <figure class="diagram-figure"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" data-d2-version="v0.9.0" preserveAspectRatio="xMinYMin meet" viewBox="0 0 1066 851" width="1066" height="851"><svg class="d2-3862983076 d2-svg" width="1066" height="851" viewBox="-5 -5 1066 851"><rect x="-5" y="-5" width="1066" height="851" rx="0" fill="#FFFFFF" class=" fill-N7" stroke-width="0" /><style type="text/css"><![CDATA[
@@ -186,6 +212,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <p>文字也一起改：去掉比喻和拟人，用准确的技术词，判语原文不动。逐条对照见 <code>style-samples/copy.html</code>（<sup class="regid" title="登记单元 U-BEH-13 · 指纹 d207">U-BEH-13</sup>）。</p>
 <p>你看过真实界面后又改了几处：去掉条形上的斜线带；按钮改成命令、明细；不显示 <code>%N</code> 窗格编号（你 11-05 定：真实地址如 main:10.1 和详情「位置」行保留）；展开后的每一行能点进 whoate 的详情；头部结论和诊断一致（<sup class="regid" title="登记单元 U-BEH-14 · 指纹 d5ad">U-BEH-14</sup>）。</p>
 <p>发版前你又改了五处：面板保持一个高度，下面的行在面板里滚动；「内存 / CPU」切换挪到左栏最上面；页面文案按你逐句定的版本、句末不带句号，不卡时左栏入口叫「系统正常」；从 HOME 跑 Python 或 Node 的后台服务不再算孤儿；版本号点了打开 GitHub Issues（<sup class="regid" title="登记单元 U-BEH-15 · 指纹 31e4">U-BEH-15</sup>）。</p>
+<p>11-13 你又定了一处：左栏 tmux 的数字包含分屏里的编程助手会话，这些会话在 tmux 和「AI &amp; Agent」两处都列出；卡顿页的内存条不再单画 tmux 段（<sup class="regid" title="登记单元 U-BEH-16 · 指纹 a62b">U-BEH-16</sup>）。</p>
 <h3 id="页面示意">页面示意</h3>
 <figure class="image-figure"><img src="style-samples/a.png" alt="" loading="lazy"></figure>
 <p>上图是方向 A 的样子，其余界面的浅色和深色见 <code>style-samples/index.html</code>。页面会怎样做：上面是结论和说明句，中间两根条画出占用和处理器，下面是三件事，末尾写做完还差多少。点一行展开，看到命令或可勾选的列表。处理器占满、现在不卡、面板、详情和确认框的样子都在 walkthrough 里。</p>
@@ -206,7 +233,8 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <p>沿用的规矩一条不动：JSON 只加可选字段（<sup class="regid" title="登记单元 U-CTR-1 · 指纹 14fb">U-CTR-1</sup>）；冻结文件逐字节不变（<sup class="regid" title="登记单元 U-CTR-2 · 指纹 2ef3">U-CTR-2</sup>）；判语规则和文字不改（<sup class="regid" title="登记单元 U-CTR-3 · 指纹 1a50">U-CTR-3</sup>）；「≥」与「—」的显示规矩不变（<sup class="regid" title="登记单元 U-CTR-5 · 指纹 85cd">U-CTR-5</sup>）；「预计腾出」仍只来自物理估算（<sup class="regid" title="登记单元 U-CTR-6 · 指纹 ea5e">U-CTR-6</sup>）；不能凭未知的活动时间关会话（<sup class="regid" title="登记单元 U-CTR-7 · 指纹 1218">U-CTR-7</sup>）；重启命令只显示，whoate 不执行（<sup class="regid" title="登记单元 U-CTR-8 · 指纹 ae9c">U-CTR-8</sup>）；批量关闭必须一次发出全部进程（<sup class="regid" title="登记单元 U-CTR-9 · 指纹 0c61">U-CTR-9</sup>）；界面只用系统样式和颜色（<sup class="regid" title="登记单元 U-CTR-10 · 指纹 64ec">U-CTR-10</sup>）。</p>
 <h2 id="8.-没写进这一页的">8. 没写进这一页的</h2>
 <p><sup class="regid" title="登记单元 U-NG-*（整类）">U-NG-*</sup> 九条边界——去向：overview.md「边界」节。其中两条值得你留意：截图里的「显示值与排序值不一致」「曲线不跟内存和 CPU 切换」这次不做，留到下一期；命令行这次也不加诊断。除此之外全部登记单元均已在本页出现。</p>
-</section>
+</article>
+<footer class="colophon">来源：approval.md</footer>
 </main>
 </div>
 <style>
@@ -214,7 +242,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 .mz-bar button { border:1px solid var(--border); background:#f8fafc; color:var(--text); border-radius:6px; padding:2px 10px; font-size:0.8rem; cursor:pointer; }
 .mz-bar button:hover { background:#e8eefc; }
 .mz-viewport { overflow:hidden; position:relative; touch-action:none; background:#fff; }
-.mz-viewport svg { cursor:grab; user-select:none; }
+.mz-viewport svg { cursor:grab; user-select:none; display:block; } /* transform 自己居中；行内元素会再被 text-align 推一次 */
 </style>
 <script>
 document.querySelectorAll("figure.diagram-figure > svg").forEach(function (svg) {

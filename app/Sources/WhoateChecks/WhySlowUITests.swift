@@ -1187,9 +1187,10 @@ enum WhySlowUITests {
                                    memoryOwner("system:w", mem: 2 * gib, physical: gib, kind: "system")])
         let bar = WhyPage.physicalMeter(host, rows: list, language: .zh)
         expect(bar.head == "物理内存 20.0G / 24.0G · 83%", bar.head)
-        expect(bar.segments.map(\.text) == ["tmux 1.0G", "AI & Agent 1.0G", "应用 2.0G", "孤儿 1.0G", "系统 1.0G", "压缩 10.0G", "其他 4.0G"], "\(bar.segments.map(\.text))")
-        expect(bar.segments.map(\.category) == [.tmux, .agents, .apps, .orphans, .system, nil, nil], "\(bar.segments.map(\.category))")
-        expect(bar.segments.map(\.gray) == [nil, nil, nil, nil, nil, .compressed, .used], "\(bar.segments.map(\.gray))")
+        // Owner 2026-11-13: tmux shares its sessions with AI & Agent, so the pane's 1G goes to "other".
+        expect(bar.segments.map(\.text) == ["AI & Agent 1.0G", "应用 2.0G", "孤儿 1.0G", "系统 1.0G", "压缩 10.0G", "其他 5.0G"], "\(bar.segments.map(\.text))")
+        expect(bar.segments.map(\.category) == [.agents, .apps, .orphans, .system, nil, nil], "\(bar.segments.map(\.category))")
+        expect(bar.segments.map(\.gray) == [nil, nil, nil, nil, .compressed, .used], "\(bar.segments.map(\.gray))")
         expect(abs(fractions(bar) - Double(20) / 24) < 1e-9, "the segments add up to what is used: \(fractions(bar))")
         expect(bar.trailing == nil && bar.note == nil)
         // Empty kinds are not listed.

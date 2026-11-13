@@ -34,6 +34,9 @@ public struct PanelRow: Identifiable, Equatable, Sendable {
     /// Owners only: the estimate of the part in physical memory (MemoryWording.split), nil
     /// when it cannot be split; owner 2026-10-28 shows it beside the footprint.
     public var physicalBytes: UInt64? = nil
+    /// Owners only: runs in a tmux pane that is still open. The tmux kind adds these
+    /// sessions too (owner 2026-11-13).
+    public var inLivePane = false
 }
 
 extension PanelRow {
@@ -77,7 +80,8 @@ public enum Panel {
                 history: histories.map { $0[o.id] ?? [] } ?? o.history,
                 closable: o.verdict.level == .act && !isProtected(o), insights: o.insights,
                 unknownMemCount: o.unknownMemCount, cpuReadable: o.cpuPctReadable, unknownCPUCount: o.unknownCPUCount,
-                kind: o.kind, rule: o.verdict.rule, physicalBytes: MemoryWording.split(o).physical)
+                kind: o.kind, rule: o.verdict.rule, physicalBytes: MemoryWording.split(o).physical,
+                inLivePane: o.origin?.tmuxPane != nil && o.origin?.paneAlive == true)
         }
         let swarms = report.swarms.map { s in
             // R19: a spread group is normal in the GUI (not in "needs action", grey pill); the core's level stays.

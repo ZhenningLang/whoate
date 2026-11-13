@@ -1,74 +1,100 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>whoate 0.1.2 · 为什么卡 · G-SPEC 机器版 spec</title>
 <style>
-:root { color-scheme: light; --bg: #f8fafc; --panel: #ffffff; --text: #111827; --muted: #64748b; --border: #dbe3ef; --accent: #1f4b99; }
-body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.55; }
-main { max-width: 960px; margin: 0 auto; padding: 32px 20px 48px; }
-header { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 18px; }
-section { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
-h1, h2, h3, h4, h5, h6 { line-height: 1.2; margin: 1.4em 0 0.5em; }
-header h1 { margin-top: 0; }
-p { margin: 0.75em 0; }
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
-ul { padding-left: 1.4rem; }
-pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #0f172a; color: #e5e7eb; padding: 14px; border-radius: 10px; }
-table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
-th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+:root {
+  color-scheme: light dark;
+  --bg: oklch(97.4% 0.009 80); --surface: oklch(99.2% 0.005 80);
+  --text: oklch(23% 0.018 255); --muted: oklch(50% 0.014 255); --faint: oklch(68% 0.012 255);
+  --border: oklch(89% 0.012 80); --accent: oklch(56% 0.14 38); --accent-soft: oklch(93% 0.035 45);
+  --code-bg: oklch(24% 0.015 255); --code-fg: oklch(93% 0.008 80); --paper: oklch(99.2% 0.005 80);
+  --tip: oklch(50% 0.085 170); --warn: oklch(58% 0.12 70); --important: oklch(50% 0.1 300); --caution: oklch(52% 0.16 25);
+  --serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", serif;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: oklch(19% 0.012 255); --surface: oklch(23% 0.014 255);
+    --text: oklch(93% 0.008 80); --muted: oklch(72% 0.012 255); --faint: oklch(55% 0.012 255);
+    --border: oklch(33% 0.014 255); --accent: oklch(72% 0.13 42); --accent-soft: oklch(31% 0.05 42);
+    --code-bg: oklch(15% 0.012 255);
+    --tip: oklch(74% 0.09 170); --warn: oklch(78% 0.11 75); --important: oklch(74% 0.09 300); --caution: oklch(72% 0.13 25);
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 16px; line-height: 1.75; -webkit-font-smoothing: antialiased; }
+main { max-width: 760px; margin: 0 auto; padding: clamp(32px, 7vw, 80px) 16px 64px; }
+.masthead { margin-bottom: 32px; }
+.kicker { margin: 0 0 8px; color: var(--accent); font-size: 13px; font-weight: 600; letter-spacing: 0.08em; }
+.masthead h1 { font-family: var(--serif); font-size: clamp(32px, 6vw, 48px); line-height: 1.15; margin: 0; font-weight: 700; }
+.doc { counter-reset: sec; }
+.doc > p.lede { font-size: 18px; color: var(--muted); margin: -16px 0 32px; }
+h1, h2, h3, h4, h5, h6 { font-family: var(--serif); line-height: 1.3; margin: 2em 0 0.6em; }
+.doc h1 { font-size: 32px; }
+.doc h2 { font-size: 24px; display: flex; align-items: baseline; gap: 12px; margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--border); }
+.doc h2::before { counter-increment: sec; content: counter(sec, decimal-leading-zero); color: var(--accent); font-size: 14px; font-weight: 400; min-width: 1.6em; }
+.doc h3 { font-size: 20px; }
+.doc h4, .doc h5, .doc h6 { font-family: var(--sans); font-size: 16px; }
+p { margin: 0.8em 0; }
+strong { font-weight: 600; }
+a { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+ul, ol { padding-left: 1.4rem; }
+li { margin: 0.35em 0; }
+li::marker { color: var(--faint); }
+ol > li::marker { color: var(--accent); font-weight: 600; }
+code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--code-bg); color: var(--code-fg); padding: 16px; border-radius: 8px; font-size: 14px; line-height: 1.6; }
+pre code { background: none; padding: 0; color: inherit; }
+table { width: 100%; border-collapse: collapse; margin: 24px 0; font-size: 15px; }
+th, td { border-bottom: 1px solid var(--border); padding: 10px 12px 10px 0; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+th { font-weight: 600; color: var(--muted); font-size: 13px; letter-spacing: 0.04em; border-bottom: 2px solid var(--text); }
 td code, th code { overflow-wrap: anywhere; }
-th { background: #eef4ff; }
-.meta { color: var(--muted); font-size: 0.92rem; }
-.diagram-figure { margin: 1.2rem 0; padding: 12px; background: #ffffff; border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; text-align: center; }
+blockquote { margin: 24px 0; padding: 4px 0 4px 20px; border-left: 3px solid var(--accent); color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--border); margin: 40px 0; }
+.colophon { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--faint); font-size: 13px; }
+.diagram-figure { margin: 24px 0; padding: 16px; background: var(--paper); border: 1px solid var(--border); border-radius: 8px; overflow-x: auto; text-align: center; color: oklch(23% 0.018 255); }
 .diagram-figure svg { height: auto; } /* 不设 max-width：宽图保持自然尺寸，figure 的 overflow-x 负责滚动 */
-table.state-transitions { margin-top: -0.4rem; font-size: 0.92rem; }
-table.state-transitions caption { caption-side: top; text-align: left; color: var(--muted); font-size: 0.82rem; padding: 0 0 6px; }
+table.state-transitions { margin-top: -0.4rem; font-size: 14px; }
+table.state-transitions caption { caption-side: top; text-align: left; color: var(--muted); font-size: 13px; padding: 0 0 6px; }
 table.state-transitions td.st-num { width: 2.2em; text-align: center; font-size: 1.1rem; color: var(--accent); }
-.image-figure { margin: 1.2rem 0; padding: 12px; background: #ffffff; border: 1px solid var(--border); border-radius: 10px; text-align: center; }
-.image-figure img { max-width: 100%; height: auto; border-radius: 6px; }
-.image-figure figcaption { color: var(--muted); font-size: 0.85rem; margin-top: 8px; }
-.badge { display: inline-block; background: #e0ecff; color: var(--accent); border-radius: 999px; padding: 2px 10px; font-size: 0.82rem; margin-right: 8px; }
-blockquote.alert { margin: 1rem 0; padding: 10px 14px; border-left: 4px solid var(--accent); background: #f2f6fd; border-radius: 0 8px 8px 0; }
+.image-figure { margin: 24px 0; padding: 12px; background: var(--paper); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+.image-figure img { max-width: 100%; height: auto; border-radius: 4px; }
+.image-figure figcaption { color: oklch(50% 0.014 255); font-size: 13px; margin-top: 8px; }
+blockquote.alert { --tone: var(--accent); color: var(--text); margin: 24px 0; padding: 14px 18px; border-left: 3px solid var(--tone); background: var(--surface); border-radius: 0 8px 8px 0; }
 blockquote.alert p { margin: 0.3em 0; }
-blockquote.alert .alert-label { margin: 0 0 4px; font-weight: 600; font-size: 0.86rem; color: var(--accent); }
-blockquote.alert-tip { border-left-color: #047857; background: #eefaf4; }
-blockquote.alert-tip .alert-label { color: #047857; }
-blockquote.alert-warning { border-left-color: #b45309; background: #fdf6ec; }
-blockquote.alert-warning .alert-label { color: #b45309; }
-blockquote.alert-important { border-left-color: #7c3aed; background: #f6f2fd; }
-blockquote.alert-important .alert-label { color: #7c3aed; }
-blockquote.alert-caution { border-left-color: #b91c1c; background: #fdf2f2; }
-blockquote.alert-caution .alert-label { color: #b91c1c; }
-sup.regid { font-size: 0.66em; color: var(--muted); margin-left: 2px; white-space: nowrap; font-family: ui-monospace, monospace; }
-pre.wireframe { white-space: pre; overflow-x: auto; background: #fffdf5; color: #1f2937; border: 1px dashed #c8b98a; border-radius: 10px; padding: 14px 16px; line-height: 1.35; position: relative; }
-pre.wireframe::before { content: "页面示意（线框）"; display: block; color: #8a7a4a; font-size: 0.78rem; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin-bottom: 8px; }
-.layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 0 8px; max-width: 1220px; margin: 0 auto; }
+blockquote.alert .alert-label { margin: 0 0 4px; font-weight: 600; font-size: 13px; letter-spacing: 0.04em; color: var(--tone); }
+blockquote.alert-tip { --tone: var(--tip); }
+blockquote.alert-warning { --tone: var(--warn); }
+blockquote.alert-important { --tone: var(--important); }
+blockquote.alert-caution { --tone: var(--caution); }
+sup.regid { font-size: 0.66em; color: var(--faint); margin-left: 2px; white-space: nowrap; font-family: ui-monospace, monospace; }
+pre.wireframe { white-space: pre; overflow-x: auto; background: var(--surface); color: var(--text); border: 1px dashed var(--border); border-radius: 8px; padding: 14px 16px; line-height: 1.35; }
+pre.wireframe::before { content: "页面示意（线框）"; display: block; color: var(--muted); font-size: 12px; font-family: var(--sans); margin-bottom: 8px; }
+.layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 0 24px; max-width: 1080px; margin: 0 auto; }
 .layout main { margin: 0; min-width: 0; }
-.sidebar { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; box-sizing: border-box; padding: 32px 0 32px 20px; font-size: 0.9rem; }
-.back-link { display: inline-block; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; margin-bottom: 10px; font-weight: 600; }
-.toc-title { color: var(--muted); font-size: 0.8rem; margin: 8px 0 4px; }
+.sidebar { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; padding: 80px 0 32px 16px; font-size: 14px; }
+.back-link { display: inline-block; border: 1px solid var(--border); border-radius: 999px; padding: 4px 14px; margin-bottom: 16px; text-decoration: none; }
+.toc-title { color: var(--faint); font-size: 12px; letter-spacing: 0.06em; margin: 8px 0 4px; }
 ul.toc { list-style: none; padding-left: 0; margin: 0; }
 ul.toc li { margin: 2px 0; }
-ul.toc a { display: block; padding: 4px 8px; border-radius: 6px; color: var(--text); overflow-wrap: anywhere; }
-ul.toc a:hover { background: #e8eefc; color: var(--accent); text-decoration: none; }
+ul.toc a { display: block; padding: 4px 8px; border-radius: 4px; color: var(--muted); text-decoration: none; overflow-wrap: anywhere; }
+ul.toc a:hover { background: var(--accent-soft); color: var(--accent); }
 h2[id], h3[id] { scroll-margin-top: 16px; }
-@media (max-width: 1100px) { .layout { display: block; } .sidebar { position: static; max-height: none; padding: 20px 20px 0; } }
+@media (max-width: 1000px) { .layout { display: block; } .sidebar { position: static; max-height: none; padding: 24px 16px 0; } }
 </style>
 </head>
 <body>
 <div class="layout">
 <nav class="sidebar"><a class="back-link" href="index.html">← 返回导航</a><div class="toc-title">本页目录</div><ul class="toc"><li><a href="#术语表">术语表</a></li><li><a href="#TL;DR">TL;DR</a></li><li><a href="#现状诊断">现状诊断</a></li><li><a href="#已锁定">已锁定</a></li><li><a href="#既有契约与回归红线">既有契约与回归红线</a></li><li><a href="#有意行为变化">有意行为变化</a></li><li><a href="#单向门">单向门</a></li><li><a href="#待决策">待决策</a></li><li><a href="#边界">边界</a></li><li><a href="#新增依赖">新增依赖</a></li><li><a href="#场景化推演">场景化推演</a></li><li><a href="#方案">方案</a></li><li><a href="#现成方案">现成方案</a></li><li><a href="#风险与验证">风险与验证</a></li><li><a href="#验收承诺">验收承诺</a></li><li><a href="#实施步骤">实施步骤</a></li></ul></nav>
 <main>
-<header>
-<span class="badge">plan</span>
+<header class="masthead">
+<p class="kicker">计划</p>
 <h1>whoate 0.1.2 · 为什么卡 · G-SPEC 机器版 spec</h1>
-<div class="meta">Source: /Users/zhenninglang/Projects/whoate-v012-why-slow/docs/specs/v0.1.2-why-slow/overview.md</div>
-<div class="meta">Generated: 2026-11-07T19:36:17+00:00</div>
 </header>
-<section>
+<article class="doc">
 <p>Audience:   P3 实现 agent Scope:      whoate 0.1.2：在界面上直接回答「为什么卡、先做什么」，含新页面、面板诊断块、批量关闭空闲会话、详情文字改写，以及支撑它们的两个可选新数字 / Non-scope: 命令行诊断、判语规则、磁盘网络显卡、整机时间线、Linux State:      approved Genre:      G-SPEC Code-Root:  /Users/zhenninglang/Projects/whoate-v012-why-slow Prefixes:   U-DEC, U-BEH, U-GATE, U-SPK, U-ACC, U-NG, U-CTR, U-DIAG</p>
 <h1>whoate 0.1.2 · 为什么卡 · G-SPEC 机器版 spec</h1>
 <p>Planned at: ac69578 · 2026-11-03（分支 <code>fix/short-lived-cpu</code> 的 0.1.1 提交，尚未合并；本期依赖它的 <code>attributed_pct</code> 与 <code>cpu_children_pct</code>）</p>
@@ -112,6 +138,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <p><sup class="regid" title="登记单元 U-BEH-13 · 指纹 d207">U-BEH-13</sup> 文案去掉比喻和拟人，用准确的技术词。本期新增的文字以 <code>docs/specs/v0.1.2-why-slow/style-samples/copy.json</code> 为准（owner 2026-11-04 给的样例：「内存不够（含物理内存和磁盘 SWAP 区）」），其中的写法覆盖本文和原型里的旧文字，含义和判断不变。判语原文冻结，不在范围内；「预计腾出」和「最多减少占用」两个既定词不改。</p>
 <p><sup class="regid" title="登记单元 U-BEH-14 · 指纹 d5ad">U-BEH-14</sup> owner 2026-11-04 看真实界面后的修改。内存画两条，都按左栏分类分色，没有分界线和斜线。第一条物理内存（已用 / 总量）：各类的物理内存估算，加压缩和其他。第二条压缩和 SWAP：各类的占用减物理内存估算，按压缩前大小，物理内存读不到的归属计入其他并带「≥」；标题右侧写本地 SWAP 已用 / 当前文件大小，写明文件会按需扩大。whoate 读不到单个程序用了多少 SWAP，所以没有纯 SWAP 分类条（owner 2026-11-05 裁决）。面板头部已有这两条，诊断块不再画条。CPU 条不变。按钮文字改成命令、明细、明细、详情（见 copy.json）。界面不写窗格编号 <code>%N</code>（如 %6）：会话列表和确认框写会话名，CPU 建议写程序名不写窗格号。例外（owner 2026-11-05 裁决）：真实地址如 <code>main:10.1</code> 保留，换成泛称后两个窗格分不清；详情「位置」行的 <code>tmux %6</code> 保留。第 2、3 件展开后的每一行都能点，点了在 whoate 内部切到「全部」并选中那个归属，显示它的详情，不跳到 tmux；勾选框仍然只管勾选。CPU 建议的「跳到窗格」不变。面板和主窗口头部在有诊断时显示诊断结论，不再和下面矛盾（修订 U-BEH-8 的「头部不动」，无诊断时不变）；面板里结论只写一次，头部只留内存数字。条里不写字，CPU 条的段名和数值放在条外。建议卡大数字下面写「最多减少」，不写「占用」。</p>
 <p><sup class="regid" title="登记单元 U-BEH-15 · 指纹 31e4">U-BEH-15</sup> owner 2026-11-06、11-07 看真实界面后的修改，发版前定稿：(1) 面板保持一个高度，诊断块下面是和没有诊断时同一批行，在面板里滚动，取代 U-BEH-8 的「列表最多 2 行」；(2) 主窗口「内存 / CPU」切换从工具栏挪到左栏最上面，英文界面不再收进工具栏的 » 菜单；(3) 页面和面板诊断块的文案按 owner 逐句定稿，以 <code>copy.json</code> 为准，句末不带句号；左栏入口不卡（含内存偏紧）时叫「系统正常」，其余叫「系统卡顿 Tips」，页面头部小字对应「系统正常」或「卡顿排查」；不卡时最后一行的「活动监视器」可点，打开活动监视器；(4) 从 HOME 运行 Python 或 Node 的 LaunchAgent 归为后台服务，按 launchd 任务名命名，不再判成孤儿，新增证据种类 <code>launchd_job</code>；(5) 左栏左下角和面板右上角的版本号是链接，悬停提示反馈问题，点击打开 GitHub Issues。对应 <code>app/DESIGN.md</code> R26、R27、第 2 节和 12a 节已同步修订。</p>
+<p><sup class="regid" title="登记单元 U-BEH-16 · 指纹 a62b">U-BEH-16</sup> owner 2026-11-13 看真实界面后的修改：左栏「tmux」的数字和列表包含开着的分屏里的编程助手会话（原来只算分屏自己的零碎进程，读起来像漏算），这些会话同时列在 tmux 和「AI &amp; Agent」，行的颜色、胶囊和点击落点仍是「AI &amp; Agent」；「系统卡顿 Tips」的两条内存条不再画 tmux 段，分屏自己的部分并进「其他」，保证条加得起来。推翻 R24「一行只属于一个分类」在 tmux 上的部分；<code>app/DESIGN.md</code> R24、R26 已同步。</p>
 <h2 id="单向门">单向门</h2>
 <p><sup class="regid" title="登记单元 U-GATE-1 · 指纹 5958">U-GATE-1</sup> 批量关闭结束真实进程，没保存的工作不能找回。防护：只列 U-BEH-6 全部满足的会话、默认全选但必须再点确认、确认时重新校验、核心保护不变（U-CTR-7）。替代一：只提供逐个关闭——反超条件：用户常误关，或候选判定在实际使用中出现误判；目前只有一次真实样本，[推断：依据是 5 个候选的 status、空闲时长与 CPU 都明确] 判定可靠。替代二：只给命令，whoate 不动手——反超条件：判定不可靠到连确认卡都挡不住；这样会丢掉用户最想要的一键收拾，owner 已选做批量（U-DEC-2）。JSON 新增字段是可选的，不构成单向门（U-CTR-1）。</p>
 <h2 id="待决策">待决策</h2>
@@ -253,7 +280,8 @@ derisk_spikes:
     question: &quot;两栏三栏切换是否丢状态&quot;
     method: &quot;owner 同意后在 GUI 里切换&quot;
     status: &quot;deferred(实现时禁止启动 GUI，并入 U-ACC-7 人工检查，尚未执行)&quot;</code></pre>
-</section>
+</article>
+<footer class="colophon">来源：overview.md</footer>
 </main>
 </div>
 

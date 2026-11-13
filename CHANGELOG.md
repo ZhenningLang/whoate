@@ -36,6 +36,10 @@ All notable changes to whoate are recorded here. The format follows
   colour for each category.
 - The memory/CPU switch of the main window moves from the toolbar to the left
   column, just below Slowdown tips, so English no longer folds it into the toolbar's » menu.
+- The main window's tmux category now adds the agent sessions running in its
+  open panes, so its number is what tmux holds. Those sessions are listed under
+  both tmux and AI & Agent. The Slowdown tips memory bars count tmux panes under
+  Other, so the bars still add up.
 - The menu bar panel keeps one height. With a diagnosis block, the rows below it
   scroll inside the panel instead of the window growing after it opens.
 

@@ -109,7 +109,9 @@ In the app, the left column groups owners into categories such as **AI & Agent**
 (coding-agent sessions and AI apps), apps and orphans. Its numbers, like the
 **Owners · footprint** list, are footprint: physical memory plus compressed or
 swapped memory, so owners can add up to more than your RAM. Each row starts with
-where the owner was launched from, for example `Ghostty · tmux main:1.0`.
+where the owner was launched from, for example `Ghostty · tmux main:1.0`. The
+**tmux** number includes the agent sessions running in its panes; they are listed
+under AI & Agent too.
 
 [whoate.dev](https://whoate.dev/) · [Releases](https://github.com/ZhenningLang/whoate/releases) · [Changelog](CHANGELOG.md) · [中文说明](#中文说明)
 
@@ -231,7 +233,7 @@ Or buy me a hot cup of coffee: it's a cold winter in the software industry (WeCh
 
 whoate 按各个软件自己的结构解释进程，例如编程助手会话和它的 MCP 服务、Chrome 的标签页进程与扩展进程、Docker 的虚拟机与容器、IDE 的语言服务。建议来自内置知识库，每条都附出处和核对日期（`whoate insights --list` 可全部列出）。
 
-应用左栏按类别分组，例如「AI & Agent」（编程助手会话和 AI 应用）、应用、孤儿进程。左栏和「归属 · 占用」列表里的数字是占用：占用 = 物理内存 + 压缩/swap，所以各归属相加可以超过物理内存总量。每行开头写从哪启动，例如 `Ghostty · tmux main:1.0`。
+应用左栏按类别分组，例如「AI & Agent」（编程助手会话和 AI 应用）、应用、孤儿进程。左栏和「归属 · 占用」列表里的数字是占用：占用 = 物理内存 + 压缩/swap，所以各归属相加可以超过物理内存总量。每行开头写从哪启动，例如 `Ghostty · tmux main:1.0`。左栏 tmux 的数字包含分屏里的编程助手会话，这些会话在「AI & Agent」里也会列出。
 
 ### 安装与首次打开
 

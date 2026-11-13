@@ -51,9 +51,12 @@ enum Phase10Round10Tests {
         }
         let rows = Phase10Tests.rows(report)
         // The owner's case (spec R23: "里面 1G，外面 100M"): the kind is never below its largest row.
-        let largestPane = try require(rows.filter { MainWindowModel.matches($0, .tmux) }.map(\.memBytes).max())
-        expect(MainWindowModel.total(rows, .tmux, .zh).text == "319M" && largestPane < 319 << 20 && largestPane > 300 << 20,
-               "\(MainWindowModel.total(rows, .tmux, .zh).text) vs \(largestPane)")
+        // Owner 2026-11-13: tmux also adds the sessions in its open panes (4.5G here, not the panes' 319M).
+        let inTmux = rows.filter { MainWindowModel.matches($0, .tmux) }
+        let largest = try require(inTmux.map(\.memBytes).max())
+        expect(inTmux.contains { $0.kind == .agentSession } && inTmux.contains { $0.kind == .tmuxPane })
+        expect(MainWindowModel.total(rows, .tmux, .zh).text == "4.5G" && largest < UInt64(4.5 * Double(1 << 30)),
+               "\(MainWindowModel.total(rows, .tmux, .zh).text) vs \(largest)")
         expect(!rows.filter { MainWindowModel.matches($0, .agents) }.isEmpty)
         // "≥" as in the list: Brave is partly unreadable, so "Apps" is a lower bound with the list's hover.
         let apps = MainWindowModel.total(rows, .apps, .zh)
@@ -93,10 +96,13 @@ enum Phase10Round10Tests {
             let app = try row(id)
             expect(MainWindowModel.matches(app, .apps) && !MainWindowModel.matches(app, .agents), id)
         }
-        // One category per row: the kinds split "all" without overlap.
+        // One home per row (owner 2026-11-13 lets tmux also list the sessions in its open panes):
+        // the only overlap is tmux + AI & Agent, on such a session, and its home is AI & Agent.
         for r in rows where r.source == .owner {
             let kinds = [MainCategory.tmux, .agents, .apps, .orphans, .system].filter { MainWindowModel.matches(r, $0) }
-            expect(kinds.count == 1, "\(r.id): \(kinds)")
+            let shared = r.kind == .agentSession && r.inLivePane
+            expect(kinds == (shared ? [.tmux, .agents] : kinds) && kinds.count == (shared ? 2 : 1), "\(r.id): \(kinds)")
+            expect(MainWindowModel.category(of: r) == kinds.last, "\(r.id): home \(String(describing: MainWindowModel.category(of: r)))")
         }
         // Sessions and apps in one footprint order.
         let listed = rows.filter { MainWindowModel.matches($0, .agents) }
