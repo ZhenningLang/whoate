@@ -47,4 +47,45 @@ enum TmuxTotalTests {
             expect(!kinds.contains(MainCategory.tmux), "\(kinds)")
         }
     }
+
+    // Owner 2026-11-14: the tmux list shows panes only; a pane's number adds its sessions,
+    // which sit folded under it until the pane is expanded.
+    static func tmuxListNestsSessionsUnderPanes() throws {
+        let rows = Phase10Tests.rows(try report())
+        let groups = MainWindowModel.tmuxGroups(rows, sort: .memory)
+        expect(groups.map(\.head.id) == ["pane:%1"], "\(groups.map(\.head.id))")
+        let group = try require(groups.first)
+        expect(group.children.map(\.id) == ["session:a"], "\(group.children.map(\.id))")
+        expect(group.head.memBytes == (12 << 20) + (1 << 30), "\(group.head.memBytes)")
+        expect(group.own?.memBytes == 12 << 20, "own")
+        expect(group.head.memory(.zh).text == MainWindowModel.total(rows, .tmux, .zh).text)
+        // Collapsed: heads only. Expanded: the pane, then its sessions.
+        expect(MainWindowModel.tmuxList(groups, expanded: []).map(\.row.id) == ["pane:%1"])
+        let open = MainWindowModel.tmuxList(groups, expanded: ["pane:%1"])
+        expect(open.map(\.row.id) == ["pane:%1", "session:a"] && open.map(\.isChild) == [false, true], "\(open.map(\.row.id))")
+        expect(open[0].childCount == 1 && open[0].expanded && !MainWindowModel.tmuxList(groups, expanded: [])[0].expanded)
+    }
+
+    /// Two panes order by what they hold; a session whose pane has no row of its own stands alone.
+    static func tmuxListOrdersByCombinedAndKeepsLoneSessions() throws {
+        let report = try decodeValue(Report.self, reportJSON(owners: [
+            ownerJSON("pane:%1", mem: 900 << 20, kind: "tmux_pane", pids: [1], overrides: [
+                "label": "main:1.0", "origin": R10.origin("tmux", pane: "%1", alive: true, target: "main:1.0")]),
+            ownerJSON("pane:%2", mem: 10 << 20, kind: "tmux_pane", pids: [2], overrides: [
+                "label": "main:2.0", "origin": R10.origin("tmux", pane: "%2", alive: true, target: "main:2.0")]),
+            try R10.session("session:a", tool: "claude", mem: 1 << 30, pid: 3,
+                            origin: R10.origin("tmux", pane: "%2", alive: true, target: "main:2.0")),
+            try R10.session("session:b", tool: "kilo", mem: 300 << 20, pid: 4,
+                            origin: R10.origin("tmux", pane: "%2", alive: true, target: "main:2.0")),
+            try R10.session("session:lone", tool: "kilo", mem: 50 << 20, pid: 5,
+                            origin: R10.origin("tmux", pane: "%3", alive: true, target: "main:3.0")),
+        ]))
+        let rows = Phase10Tests.rows(report)
+        let groups = MainWindowModel.tmuxGroups(rows, sort: .memory)
+        expect(groups.map(\.head.id) == ["pane:%2", "pane:%1", "session:lone"], "\(groups.map(\.head.id))")
+        expect(groups[0].children.map(\.id) == ["session:a", "session:b"], "children by size")
+        expect(groups[2].children.isEmpty && groups[2].own == nil)
+        let sum = groups.reduce(UInt64(0)) { $0 + $1.head.memBytes }
+        expect(sum == rows.filter { MainWindowModel.matches($0, .tmux) }.reduce(UInt64(0)) { $0 + $1.memBytes }, "heads add up to the sidebar")
+    }
 }

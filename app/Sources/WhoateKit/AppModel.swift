@@ -317,6 +317,11 @@ public final class AppModel {
     public static let mainHistoryRows = 20
     /// Panel row whose advice text is expanded.
     public var expandedAdvice: String?
+    /// tmux list (owner 2026-11-14): panes whose sessions are shown; folded by default.
+    public var expandedPanes: Set<String> = []
+    public func togglePane(_ id: String) {
+        if expandedPanes.contains(id) { expandedPanes.remove(id) } else { expandedPanes.insert(id) }
+    }
     /// First launch when the menu bar item cannot be pointed at (Phase 11, research F11):
     /// the main window says where whoate lives instead.
     public var firstLaunchBanner = false

@@ -240,7 +240,7 @@ HIG 默认要求点菜单栏项弹出菜单，不是弹出面板。whoate 属于
 | 由 macOS 启动的桌面应用 | 不写，副标题照旧以「桌面应用」开头 |
 | 判不出来 | 不写，也不写「未知」 |
 
-左栏分类（R24，owner 2026-10-26）：「AI & Agent」（中英文同名，取代「助手会话」）收所有会话行，加上 AI 应用名单里的桌面应用整行，这些应用不再出现在「应用」里；一行只属于一个分类，排序与其他分类一样按占用。例外（owner 2026-11-13）：「tmux」还收开着的分屏里的会话行，所以左栏 tmux 的数字是分屏连同其中会话的合计，这些会话同时出现在 tmux 和「AI & Agent」两处；行的颜色、胶囊和点击落点仍按「AI & Agent」（`MainWindowModel.category(of:)`）。名单只在 `WhoateKit/MainWindow.swift` 的 `MainWindowModel.aiApps` 一处。
+左栏分类（R24，owner 2026-10-26）：「AI & Agent」（中英文同名，取代「助手会话」）收所有会话行，加上 AI 应用名单里的桌面应用整行，这些应用不再出现在「应用」里；一行只属于一个分类，排序与其他分类一样按占用。例外（owner 2026-11-13）：「tmux」还收开着的分屏里的会话行，所以左栏 tmux 的数字是分屏连同其中会话的合计，这些会话同时出现在 tmux 和「AI & Agent」两处；行的颜色、胶囊和点击落点仍按「AI & Agent」（`MainWindowModel.category(of:)`）。tmux 列表只列分屏（owner 2026-11-14）：分屏行的数字和曲线是分屏连同其中会话的合计，胶囊行右侧小字写「pane 自己 …」；会话默认收起，点行首的箭头展开，展开后缩进列在分屏下面；所在分屏没有自己那一行的会话单独成行。各分屏行相加等于左栏 tmux 的数字（`MainWindowModel.tmuxGroups`，展开状态在 `AppModel.expandedPanes`）。名单只在 `WhoateKit/MainWindow.swift` 的 `MainWindowModel.aiApps` 一处。
 
 种类词：桌面应用、孤儿进程、后台服务、系统（英文 App、Orphan、Background service、System）。
 

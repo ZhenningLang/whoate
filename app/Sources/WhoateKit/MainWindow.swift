@@ -141,6 +141,78 @@ public enum MainWindowModel {
         return rows.filter { $0.source == .owner && members.contains($0.id) }.max { $0.memBytes < $1.memBytes }?.id
     }
 
+    /// Owner 2026-11-14: the tmux list. One group per open pane: `head` carries the pane's
+    /// name with the numbers of the pane plus its sessions, `own` the pane alone, `children`
+    /// the sessions (folded until expanded). A session whose pane has no row of its own is a
+    /// group by itself. Ordered by the head's number, so the heads add up to the sidebar.
+    public struct TmuxGroup: Equatable, Sendable {
+        public var head: PanelRow
+        public var own: PanelRow?
+        public var children: [PanelRow]
+    }
+
+    public struct TmuxItem: Identifiable, Equatable, Sendable {
+        public var row: PanelRow
+        public var isChild = false
+        public var childCount = 0
+        public var expanded = false
+        /// With sessions inside: the pane alone, shown small under the combined number.
+        public var own: PanelRow? = nil
+        public var id: String { row.id }
+    }
+
+    public static func tmuxGroups(_ rows: [PanelRow], sort: SortKey) -> [TmuxGroup] {
+        let listed = rows.filter { $0.source == .owner && matches($0, .tmux) }
+        let value: (PanelRow) -> Double = { sort == .memory ? Double($0.memBytes) : ($0.cpuPct ?? $0.cpuReadable ?? -1) }
+        let sessions = Dictionary(grouping: listed.filter { $0.kind == .agentSession }) { $0.livePane ?? "" }
+        var claimed = Set<String>()
+        var groups = listed.filter { $0.kind == .tmuxPane }.map { pane -> TmuxGroup in
+            let children = (pane.livePane.flatMap { sessions[$0] } ?? []).sorted { value($0) > value($1) }
+            guard !children.isEmpty, let id = pane.livePane else { return TmuxGroup(head: pane, own: nil, children: []) }
+            claimed.insert(id)
+            return TmuxGroup(head: combined(pane, children), own: pane, children: children)
+        }
+        groups += sessions.filter { !claimed.contains($0.key) }.flatMap(\.value).map { TmuxGroup(head: $0, own: nil, children: []) }
+        return groups.enumerated().sorted { a, b in
+            value(a.element.head) != value(b.element.head) ? value(a.element.head) > value(b.element.head) : a.offset < b.offset
+        }.map(\.element)
+    }
+
+    /// The pane's row with the numbers and the curve of the pane plus its sessions.
+    static func combined(_ pane: PanelRow, _ children: [PanelRow]) -> PanelRow {
+        var row = pane
+        let all = [pane] + children
+        row.memBytes = all.reduce(0) { $0 + $1.memBytes }
+        row.unknownMemCount = all.reduce(0) { $0 + $1.unknownMemCount }
+        row.physicalBytes = all.allSatisfy { $0.physicalBytes != nil } ? all.reduce(0) { $0 + ($1.physicalBytes ?? 0) } : nil
+        let unknownCPU = all.reduce(0) { $0 + ($1.cpuPct == nil ? max($1.unknownCPUCount ?? 1, 1) : 0) }
+        let parts = all.compactMap { $0.cpuPct ?? $0.cpuReadable }
+        row.cpuPct = unknownCPU == 0 ? parts.reduce(0, +) : nil
+        row.cpuReadable = unknownCPU == 0 || parts.isEmpty ? nil : parts.reduce(0, +)
+        row.unknownCPUCount = unknownCPU == 0 ? nil : unknownCPU
+        // The curve adds the sessions at the pane's own sample times; a session without
+        // a sample there (not fetched yet) adds nothing.
+        let extra = children.map { Dictionary($0.history.map { ($0.timestampS, $0) }, uniquingKeysWith: { a, _ in a }) }
+        row.history = pane.history.map { point in
+            var point = point
+            for session in extra {
+                guard let s = session[point.timestampS] else { continue }
+                point.memBytes += s.memBytes
+                if let cpu = point.cpuPct, let more = s.cpuPct { point.cpuPct = cpu + more }
+            }
+            return point
+        }
+        return row
+    }
+
+    public static func tmuxList(_ groups: [TmuxGroup], expanded: Set<String>) -> [TmuxItem] {
+        groups.flatMap { group -> [TmuxItem] in
+            let open = !group.children.isEmpty && expanded.contains(group.head.id)
+            return [TmuxItem(row: group.head, childCount: group.children.count, expanded: open, own: group.own)]
+                + (open ? group.children.map { TmuxItem(row: $0, isChild: true) } : [])
+        }
+    }
+
     /// The kind category that lists `row`; nil for process groups and unknown kinds.
     /// The row's one home (colour, pill, where a click lands): AI & Agent before tmux, so a
     /// session in a pane stays a session.

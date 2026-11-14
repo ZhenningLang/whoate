@@ -248,15 +248,20 @@ struct OwnerListView: View {
     @Bindable var model: AppModel
     var body: some View {
         let language = model.language
-        let rows = model.report.map { report in
+        let listed = model.report.map { report in
             model.rows(limit: .max).filter { MainWindowModel.matches($0, model.category) }
         } ?? []
+        // tmux lists panes; a pane's sessions fold under it.
+        let rows = model.category == .tmux
+            ? MainWindowModel.tmuxList(MainWindowModel.tmuxGroups(listed, sort: model.sort), expanded: model.expandedPanes)
+            : listed.map { MainWindowModel.TmuxItem(row: $0) }
+        let count = rows.filter { !$0.isChild }.count
         let metric = L10n.text(model.sort == .memory ? .sortMemory : .sortCPU, language)
         VStack(spacing: 0) {
             HStack {
                 // R21: in memory order the number is the footprint, and the header says so.
-                Text(model.sort == .memory ? L10n.format(.memListHeader, language, "\(rows.count)")
-                     : L10n.format(.ownersCount, language, "\(rows.count)") + " · " + L10n.format(.sortedBy, language, metric))
+                Text(model.sort == .memory ? L10n.format(.memListHeader, language, "\(count)")
+                     : L10n.format(.ownersCount, language, "\(count)") + " · " + L10n.format(.sortedBy, language, metric))
                 Spacer()
                 Text(L10n.text(.last30Minutes, language))
             }
@@ -270,11 +275,28 @@ struct OwnerListView: View {
             Divider()
             ScrollViewReader { proxy in
                 List(selection: $model.selectedOwnerID) {
-                    ForEach(rows) { row in
-                        MainRowView(row: row, sort: model.sort, language: language).tag(row.id)
-                            // Rows on screen get full histories on the next refresh.
-                            .onAppear { model.setMainRow(row.id, visible: true) }
-                            .onDisappear { model.setMainRow(row.id, visible: false) }
+                    ForEach(rows) { item in
+                        HStack(alignment: .top, spacing: 4) {
+                            if item.childCount > 0 {
+                                Button { model.togglePane(item.id) } label: {
+                                    Image(systemName: item.expanded ? "chevron.down" : "chevron.right")
+                                        .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                                        .frame(width: 16, height: 24).contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .help(item.expanded ? L10n.text(.paneCollapse, language)
+                                      : L10n.format(.paneExpand, language, "\(item.childCount)"))
+                                .accessibilityLabel(item.expanded ? L10n.text(.paneCollapse, language)
+                                                    : L10n.format(.paneExpand, language, "\(item.childCount)"))
+                            } else if model.category == .tmux {
+                                Color.clear.frame(width: item.isChild ? 36 : 16, height: 1)
+                            }
+                            MainRowView(row: item.row, sort: model.sort, language: language, own: item.own)
+                        }
+                        .tag(item.id)
+                        // Rows on screen get full histories on the next refresh.
+                        .onAppear { model.setMainRow(item.id, visible: true) }
+                        .onDisappear { model.setMainRow(item.id, visible: false) }
                     }
                 }
                 .listStyle(.inset)
@@ -301,6 +323,8 @@ struct MainRowView: View {
     let row: PanelRow
     let sort: SortKey
     let language: Language
+    /// tmux list: the pane alone, when `row` adds its sessions.
+    var own: PanelRow? = nil
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -333,6 +357,10 @@ struct MainRowView: View {
             HStack(spacing: 8) {
                 Pill(row: row)
                 Spacer(minLength: 8)
+                if let own {
+                    Text(L10n.format(.paneOwn, language, (sort == .memory ? own.memory(language) : own.cpu(language)).text))
+                        .font(.caption).monospacedDigit().foregroundStyle(.secondary).fixedSize()
+                }
                 Sparkline(points: row.history, color: Palette.tint(row.level), language: language, metric: sort,
                           hasHistory: row.source == .owner)
                     .frame(width: 72, height: 16).clipped()

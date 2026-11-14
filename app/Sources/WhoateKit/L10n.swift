@@ -101,6 +101,7 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case systemCard, restartNotRun, facts, linuxNote
     case confirmSummary, confirmSummaryUnknown
     case paneSessions, paneSessionsLine, andMore, codexSession, byFolder, other
+    case paneOwn, paneExpand, paneCollapse
     case relationHow, relationGuess, relationRest, relationStarter, relationMarked, relationPane, relationPaneOnly, relationWindow
     case relationPaneClosed, relationApp, relationSession, relationMCP, relationExited, copyEvidence
     case howOwnApp, howOpenedFromPane, howSession, howCodex, howPane, howLauncher, howNoSession, howPaneClosed, howOrphan
@@ -503,6 +504,9 @@ public enum L10n {
         .confirmSummaryUnknown: ("会结束 %@ 个进程，腾出多少内存无法预估。", "Ends %@ processes; cannot estimate the memory freed."),
         .paneSessions: ("这个 pane 里的 AI & Agent 会话", "AI & Agent sessions in this pane"),
         .paneSessionsLine: ("会话：%@", "Sessions: %@"),
+        .paneOwn: ("pane 自己 %@", "pane alone %@"),
+        .paneExpand: ("展开 %@ 个会话", "Show %@ sessions"),
+        .paneCollapse: ("收起会话", "Hide sessions"),
         .andMore: ("等 %@ 个", "%@ in all"),
         .codexSession: ("Codex 会话", "Codex session"),
         .byFolder: ("按工作目录分组", "By working folder"),
