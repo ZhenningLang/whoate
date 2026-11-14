@@ -159,6 +159,9 @@ public enum MainWindowModel {
         /// With sessions inside: the pane alone, shown small under the combined number.
         public var own: PanelRow? = nil
         public var id: String { row.id }
+        public init(row: PanelRow, isChild: Bool = false, childCount: Int = 0, expanded: Bool = false, own: PanelRow? = nil) {
+            self.row = row; self.isChild = isChild; self.childCount = childCount; self.expanded = expanded; self.own = own
+        }
     }
 
     public static func tmuxGroups(_ rows: [PanelRow], sort: SortKey) -> [TmuxGroup] {
