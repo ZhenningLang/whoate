@@ -126,7 +126,7 @@ it conflicts with `--prompts`. Signatures are projected without raw argument val
 
 For explicitly authorized single-session validation, set `WHOATE_SESSION_PID` to
 one positive Claude PID before starting whoate. This only narrows reads: all other
-Claude/OpenCode/Kilo session files stay unopened; the selected transcript stops at
+Claude/OpenCode/Kilo/Kimi session files stay unopened; the selected transcript stops at
 the first user record and first assistant record, even if that assistant has no
 text. No tail or read-ahead is used. Title comes only from session metadata (null
 if absent), not later transcript records. Invalid values fail closed. Unset keeps

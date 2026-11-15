@@ -9,6 +9,8 @@ public enum RowNames {
         switch tool {
         case "claude": "Claude Code"
         case "codex": "Codex"
+        case "kimi": "Kimi Code"
+        case "hermes": "Hermes"
         default: tool
         }
     }

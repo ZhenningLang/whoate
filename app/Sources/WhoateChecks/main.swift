@@ -221,6 +221,8 @@ let asyncChecks: [(String, @MainActor () async throws -> Void)] = [
     ("TmuxTotalTests.memoryBarsFoldTmuxIntoOther", TmuxTotalTests.memoryBarsFoldTmuxIntoOther),
     ("TmuxTotalTests.tmuxListNestsSessionsUnderPanes", TmuxTotalTests.tmuxListNestsSessionsUnderPanes),
     ("TmuxTotalTests.tmuxListOrdersByCombinedAndKeepsLoneSessions", TmuxTotalTests.tmuxListOrdersByCombinedAndKeepsLoneSessions),
+    ("AgentToolsTests.openDesignHermesAndTheGatewayAreUnderAIAndAgent", AgentToolsTests.openDesignHermesAndTheGatewayAreUnderAIAndAgent),
+    ("AgentToolsTests.kimiAndHermesHaveDisplayNames", AgentToolsTests.kimiAndHermesHaveDisplayNames),
     ("WhySlowUITests.ownerRound_pagedBar", WhySlowUITests.ownerRound_pagedBar),
     ("WhySlowUITests.ownerRound_memoryBarsWiring", WhySlowUITests.ownerRound_memoryBarsWiring),
     ("WhySlowUITests.ownerRound_amountCaption", WhySlowUITests.ownerRound_amountCaption),

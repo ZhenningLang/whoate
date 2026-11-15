@@ -15,7 +15,8 @@ brew install zhenninglang/tap/whoate
 
 - **Grouped by who started it.** Memory and CPU are added up per coding-agent
   session, tmux pane and app, helpers included, instead of a long list of
-  process names.
+  process names. Sessions of Claude Code, Codex (in ChatGPT), OpenCode, Kilo,
+  Kimi Code and Hermes are recognised.
 - **Leftovers show up.** whoate finds orphans: processes a closed terminal left
   running. It says where each one came from.
 - **A CLI your coding agent can use.** One command returns JSON and exit codes.
@@ -213,7 +214,7 @@ Or buy me a hot cup of coffee: it's a cold winter in the software industry (WeCh
 
 ### 和活动监视器有什么不同
 
-- **按「谁启动的」归到一起**：内存和 CPU 按编程助手会话、tmux 分屏和应用合计，连同各自带起来的子进程，而不是一长串进程名。
+- **按「谁启动的」归到一起**：内存和 CPU 按编程助手会话、tmux 分屏和应用合计，连同各自带起来的子进程，而不是一长串进程名。能认出 Claude Code、Codex（ChatGPT 里的）、OpenCode、Kilo、Kimi Code 和 Hermes 的会话。
 - **能看出孤儿进程**：找出终端关掉后还在跑的进程，并写明它们从哪来。
 - **给 agent 用的命令行**：一条命令输出 JSON 和退出码；诊断在本机按规则完成，whoate 本身不调用模型，零 token。
 

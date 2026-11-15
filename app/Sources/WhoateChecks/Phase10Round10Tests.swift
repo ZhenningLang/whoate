@@ -108,7 +108,7 @@ enum Phase10Round10Tests {
         let listed = rows.filter { MainWindowModel.matches($0, .agents) }
         expect(listed.contains { $0.kind == .app } && listed.contains { $0.kind == .agentSession })
         expect(zip(listed, listed.dropFirst()).allSatisfy { $0.memBytes >= $1.memBytes }, "\(listed.map(\.memBytes))")
-        expect(MainWindowModel.aiApps.count == 7 && MainWindowModel.aiApps.contains("com.openai.chat"))
+        expect(MainWindowModel.aiApps.count == 9 && MainWindowModel.aiApps.contains("com.openai.chat"))
         // The name, and no "助手会话" / bare "Agent session" left in the interface.
         expect(MainCategory.agents.title(.zh) == "AI & Agent" && MainCategory.agents.title(.en) == "AI & Agent")
         for key in L10nKey.allCases {

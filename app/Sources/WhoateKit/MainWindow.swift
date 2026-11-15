@@ -57,10 +57,21 @@ public enum MainWindowModel {
     public static let aiApps: Set<String> = [
         "com.openai.chat", "com.openai.codex", "com.anthropic.claudefordesktop", "com.anysphere.sand",
         "com.moonshot.kimichat", "com.google.Gemini", "ai.perplexity.mac",
+        // Owner 2026-11-15: Open Design and the Hermes desktop app.
+        "io.open-design.desktop", "com.nousresearch.hermes",
     ]
 
     public static func isAIApp(_ row: PanelRow) -> Bool {
         row.kind == .app && aiApps.contains(String(row.id.dropFirst("app:".count)))
+    }
+
+    /// Owner 2026-11-15: background services that are an AI tool's engine, listed under
+    /// "AI & Agent" instead of "System". Each is a launchd job label, which is the row's
+    /// title. The Hermes gateway runs the agents; the Hermes app is only its window.
+    public static let aiServices: Set<String> = ["ai.hermes.gateway"]
+
+    public static func isAIService(_ row: PanelRow) -> Bool {
+        row.kind == .service && aiServices.contains(row.title)
     }
 
     /// The engine's verdict rules the "growing" filter (and its notifications) mean.
@@ -78,10 +89,10 @@ public enum MainWindowModel {
         // Owner 2026-11-13: tmux adds what runs in an open pane, sessions included, so a
         // session there is listed under both tmux and AI & Agent. `category(of:)` keeps one home.
         case .tmux: return row.kind == .tmuxPane || (row.kind == .agentSession && row.inLivePane)
-        case .agents: return row.kind == .agentSession || isAIApp(row)
+        case .agents: return row.kind == .agentSession || isAIApp(row) || isAIService(row)
         case .apps: return row.kind == .app && !isAIApp(row)
         case .orphans: return row.kind == .orphan
-        case .system: return row.kind == .system || row.kind == .service
+        case .system: return row.kind == .system || (row.kind == .service && !isAIService(row))
         }
     }
 

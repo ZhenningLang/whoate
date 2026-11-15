@@ -23,6 +23,15 @@ All notable changes to whoate are recorded here. The format follows
 - The version at the bottom of the left column and at the top of the panel is a
   link: hovering says it reports an issue, and a click opens the GitHub issues
   page.
+- Kimi Code and Hermes sessions are recognised as agent sessions (`agent.tool`
+  is `kimi` or `hermes`). A Kimi session is the one its working folder changed
+  most recently since the process started; whoate shows the title Kimi gives it
+  (the first prompt's opening words until Kimi names the session) and reads no
+  conversation files. The JSON has no session id for Kimi. A Kimi
+  session started by a desktop app, such as Open Design, is split out of the app
+  and says which app started it. A Hermes chat is named by its folder.
+- Open Design, the Hermes desktop app and the Hermes gateway (the launchd job
+  `ai.hermes.gateway`) are listed under **AI & Agent** in the app.
 - Optional JSON fields: owner/swarm `cpu_children_pct`; host
   `cpu.attributed_pct` and `cpu.unattributed_pct` (the CLI and the CPU hover show
   this split); host `swap_in_bytes_per_s`, `swap_out_bytes_per_s` and
