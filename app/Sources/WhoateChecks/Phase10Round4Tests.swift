@@ -237,7 +237,7 @@ enum Phase10Round4Tests {
     // QA52
     static func cpuReadsAsALowerBound() throws {
         expect(Format.cpu(nil, readable: 12.5, unknown: 2, .zh) == Format.Memory(text: "≥ 12%", help: "2 个进程读不到 CPU"))
-        expect(Format.cpu(nil, readable: 3.25, unknown: 1, .en) == Format.Memory(text: "≥ 3.2%", help: "CPU unreadable for 1 processes"))
+        expect(Format.cpu(nil, readable: 3.25, unknown: 1, .en) == Format.Memory(text: "≥ 3.2%", help: "CPU unreadable for 1 process"))
         expect(Format.cpu(nil, readable: nil, unknown: 3, .zh) == Format.Memory(text: "—", help: "3 个进程读不到 CPU"))
         expect(Format.cpu(nil, readable: nil, unknown: nil, .zh) == Format.Memory(text: "—", help: nil))
         expect(Format.cpu(5, readable: nil, unknown: nil, .zh) == Format.Memory(text: "5.0%", help: nil))

@@ -55,6 +55,9 @@ All notable changes to whoate are recorded here. The format follows
 
 ### Fixed
 
+- English counts of one read singular: "1 owner", "1 process", "1 session",
+  not "1 owners".
+
 - Short-lived, reaped child processes now count their CPU for the owner that
   started them, without recounting CPU already observed in children or
   grandchildren.

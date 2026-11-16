@@ -664,7 +664,30 @@ public enum L10n {
         for arg in args {
             guard let range = result.range(of: "%@") else { break }
             result.replaceSubrange(range, with: arg)
+            // Owner 2026-11-16: "1 owners" read wrong. A count of exactly 1 takes the
+            // singular of the noun right after it; only the text after this argument is read.
+            if language == .en, arg == "1" {
+                let after = result.index(range.lowerBound, offsetBy: 1)
+                result.replaceSubrange(after..<result.endIndex, with: singular(String(result[after...])))
+            }
         }
         return result
+    }
+
+    /// English plurals that follow a count in the strings above; "are" agrees with "process".
+    private static let singulars: [(String, String)] = [
+        (" processes are ", " process is "), (" processes", " process"), (" copies", " copy"),
+        (" owners", " owner"), (" sessions", " session"), (" suggestions", " suggestion"),
+        (" cores", " core"), (" apps", " app"),
+    ]
+
+    private static func singular(_ tail: String) -> String {
+        for (plural, one) in singulars where tail.hasPrefix(plural) {
+            let rest = tail.dropFirst(plural.count)
+            // A whole word only: " cores" but not " coresident".
+            guard one.hasSuffix(" ") || rest.first.map({ !$0.isLetter }) ?? true else { continue }
+            return one + rest
+        }
+        return tail
     }
 }
