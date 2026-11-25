@@ -24,12 +24,20 @@ pub fn parse(stdout: &[u8]) -> BTreeMap<i32, String> {
         .collect()
 }
 
-/// The launchd-adopted roots (pid, start time) above this user's runtimes.
+/// A program the user installed with Homebrew (review L2, owner 2026-11-25: Homebrew's
+/// MySQL is `/bin/sh mysqld_safe` → `/opt/homebrew/.../mysqld`, run by launchd).
+fn homebrew(p: &Proc) -> bool {
+    p.exe_path
+        .as_deref()
+        .is_some_and(|exe| exe.starts_with("/opt/homebrew/") || exe.starts_with("/usr/local/"))
+}
+
+/// The launchd-adopted roots (pid, start time) above this user's runtimes and Homebrew programs.
 pub fn candidate_roots(procs: &[Proc], uid: u32) -> BTreeSet<(i32, Option<u64>)> {
     let index: BTreeMap<_, _> = procs.iter().map(|p| (p.pid, p)).collect();
     procs
         .iter()
-        .filter(|p| p.uid == uid && !p.exited && is_runtime(p))
+        .filter(|p| p.uid == uid && !p.exited && (is_runtime(p) || homebrew(p)))
         .filter_map(|p| {
             let mut cur = p;
             // Bounded: a cyclic or broken chain has no root.

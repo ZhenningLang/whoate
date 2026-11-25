@@ -456,6 +456,9 @@ impl<S: Sampler, C: Clock> Engine<S, C> {
                 owner.history = self.history.series(&owner.id);
             }
             let mut platform = false;
+            // Review L2 (owner 2026-11-25): one platform binary (`/bin/sh` running a
+            // Homebrew script) does not make a service the system's; every member must be.
+            let mut foreign = false;
             let mut platform_pids = BTreeSet::new();
             if owner.kind == OwnerKind::Service
                 || owner.kind == OwnerKind::System
@@ -472,7 +475,7 @@ impl<S: Sampler, C: Clock> Engine<S, C> {
                                 report.verified_platform.insert(*pid, (p.uid, p.start_time));
                             }
                         }
-                        Ok(false) => {}
+                        Ok(false) => foreign = true,
                         Err(code) => report.issues.push(SampleIssue {
                             stage: "platform_signature".into(),
                             pid: Some(*pid),
@@ -494,7 +497,7 @@ impl<S: Sampler, C: Clock> Engine<S, C> {
                     &current,
                     &self.history,
                     continuous,
-                    platform,
+                    platform && !foreign,
                     self.context.language,
                 )
             });
