@@ -200,7 +200,9 @@ then reports an issue with `stage: "user_rules"` in the JSON `issues[]`.
 
 ## Privacy
 
-whoate only reads local process and session information. It does not use the
+whoate only reads local process and session information. For Chrome and Brave it
+also opens the session file to count open tabs: it reads only tab and window
+numbers, never the pages' addresses or titles. It does not use the
 network, does not call any model, and never changes another application's
 settings; advice is for you to act on. The only way out is a link you click, such
 as the version number, which opens the GitHub issues page in your browser.
@@ -273,7 +275,7 @@ brew install --cask zhenninglang/tap/whoate     # 菜单栏应用
 
 ### 隐私
 
-whoate 只读本机的进程和会话信息，不联网、不调用任何模型，也不改别的应用的设置。唯一会打开外部页面的，是你自己点的链接，比如点版本号会在浏览器里打开 GitHub 的问题反馈页。
+whoate 只读本机的进程和会话信息。Chrome 和 Brave 还会读会话文件来数开着几个标签，只读标签和窗口的编号，不读网址和标题。whoate 不联网、不调用任何模型，也不改别的应用的设置。唯一会打开外部页面的，是你自己点的链接，比如点版本号会在浏览器里打开 GitHub 的问题反馈页。
 
 ### 支持 whoate
 

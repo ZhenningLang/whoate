@@ -117,6 +117,21 @@ impl ConfigReader {
             .map_err(|_| "config_cache_poisoned")?
             .read(path)
     }
+    /// A number parsed from a large file, re-read only when the file changes (review H3).
+    pub fn read_counted(
+        &self,
+        path: &Path,
+        max_len: u64,
+        parse: fn(&[u8]) -> Option<u32>,
+    ) -> Result<Option<u32>, &'static str> {
+        if !self.allows(path) {
+            return Err("outside_fixture_root");
+        }
+        self.files
+            .lock()
+            .map_err(|_| "config_cache_poisoned")?
+            .read_counted(path, max_len, parse)
+    }
     pub fn read_jsonc(&self, path: &Path) -> Result<Value, &'static str> {
         jsonc::parse(&self.read_text(path)?)
     }

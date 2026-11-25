@@ -79,7 +79,12 @@ public struct Diagnosis: Equatable, Sendable {
             let tabs = browsers.flatMap(\.parts).filter { tabNames.contains($0.name) }
             if !tabs.isEmpty {
                 let members = browsers.filter { $0.parts.contains { tabNames.contains($0.name) } }
-                let names = members.compactMap { browserNames[$0.bundleID ?? ""] }.sorted().joined(separator: " + ")
+                // Review H3: each browser with its open tabs, when its session file was read.
+                let names = members.compactMap { member -> (String, UInt64?)? in
+                    browserNames[member.bundleID ?? ""].map { ($0, member.openTabs) }
+                }.sorted { $0.0 < $1.0 }.map { name, tabs in
+                    tabs.map { fmt(.whyTabsBrowser, name, "\($0)") } ?? name
+                }.joined(separator: " + ")
                 add("browser-tabs", .browserTabs, members, tabs.reduce(0) { $0 + $1.memBytes },
                     members.contains { $0.unknownMemCount > 0 } || tabs.contains { $0.unknownMemCount > 0 }, text(.whyTabs), text(.whyTabsCost), names)
                 grouped.formUnion(members.map(\.id))

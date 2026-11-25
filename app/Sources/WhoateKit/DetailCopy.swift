@@ -64,6 +64,11 @@ public struct DetailCopy: Equatable, Sendable {
         let rule = owner.verdict.rule
         guard covers(owner), let parts = table[rule] else { return nil }
         var impact = L10n.text(parts.impact, language), action = L10n.text(parts.action, language)
+        // Review H3: a growing browser is its tabs, not "a large task".
+        if rule == "fast-growth" || rule == "leak-suspect", let tabs = owner.openTabs {
+            impact = L10n.format(.detailBrowserGrowthImpact, language, "\(tabs)")
+            action = L10n.text(.detailBrowserGrowthAction, language)
+        }
         if rule.hasPrefix("system.") {
             let cores = cores(owner)
             if rule == "system.kernel_task" {

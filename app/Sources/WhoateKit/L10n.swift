@@ -55,6 +55,7 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case whySessionOne, whySessionCountOne
     case whyPagingCPU, whyCulpritUnknown, whyTightUnknownPaging, whyMemoryOK, whyCPUPane, whyOnlyOne, whyNoPaging
     case whyMemoryCPUAlso, whyMemoryCPUAlsoKernel, whyCPUMemoryTight
+    case tabsOpen, whyTabsBrowser, detailBrowserGrowthImpact, detailBrowserGrowthAction
     case whyCategory, whyCategoryCalm, whyDotLabel, whyEyebrow, whyEyebrowName, whyHeadingTry
     case whyHeadingCPUNote, whyStillSlow, whyActivityMonitor
     case whyButtonCommand, whyButtonParts, whyButtonSessions, whyButtonJump, whyButtonDetails
@@ -282,6 +283,10 @@ public enum L10n {
         .whyCulpritUnknown: ("很遗憾，暂时无法读取核心数，无法给出有效建议", "Sorry, the core count is unavailable, so there is no useful suggestion"),
         .whyTightUnknownPaging: ("内存偏紧", "Memory is tight"),
         .whyMemoryOK: ("内存无压力", "No memory pressure"),
+        .tabsOpen: ("开着 %@ 个标签", "%@ tabs open"),
+        .whyTabsBrowser: ("%@ %@ 个标签", "%@ %@ tabs"),
+        .detailBrowserGrowthImpact: ("浏览器开着 %@ 个标签。标签多时，新开和在后台刷新的标签会让占用一直上升，挤占其他程序的内存。", "The browser has %@ tabs open. With many tabs, new ones and those refreshing in the background keep its footprint rising and take memory from other programs."),
+        .detailBrowserGrowthAction: ("把暂时不看的标签存成书签或关掉；浏览器的省内存模式能让后台标签休眠。", "Bookmark or close the tabs you are not reading; the browser's Memory Saver lets background tabs sleep."),
         .whyMemoryCPUAlso: ("CPU 也满了：使用 %@ / %@ 核", "CPU is full too: %@ of %@ cores in use"),
         .whyMemoryCPUAlsoKernel: ("CPU 也满了：使用 %@ / %@ 核，其中内核 %@ 核，多半在压缩内存和换页，先腾内存", "CPU is full too: %@ of %@ cores in use, %@ cores in the kernel, most likely compressing memory and paging; free memory first"),
         .whyCPUMemoryTight: ("内存也偏紧（swap 已用 %@），下面也列了能腾内存的做法", "Memory is tight too (%@ of swap in use); ways to free memory are listed below as well"),
@@ -686,7 +691,7 @@ public enum L10n {
     private static let singulars: [(String, String)] = [
         (" processes are ", " process is "), (" processes", " process"), (" copies", " copy"),
         (" owners", " owner"), (" sessions", " session"), (" suggestions", " suggestion"),
-        (" cores", " core"), (" apps", " app"),
+        (" cores", " core"), (" apps", " app"), (" tabs", " tab"),
     ]
 
     private static func singular(_ tail: String) -> String {

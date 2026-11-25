@@ -114,6 +114,11 @@ other query flags remain unsupported by kill, insights and agent-guide.
 An act diagnosis anywhere in the selected population can produce exit 1 even if
 `-n` hides that row. Only top/orphans/agents use this diagnostic exit status.
 
+A Chrome or Brave owner may carry the fact `chrome.open_tabs` / `brave.open_tabs`: open
+tabs in the profiles the browser has open, counted from its session file (tab and window
+IDs only; URLs and titles are not parsed). Absent when the file could not be read. Tabs
+are not processes: one tab process can hold several tabs, and a sleeping tab has none.
+
 `--fresh` does not read the slow system-memory disk cache. It does not wait for top;
 the report marks system data missing and records `fresh_requested`.
 Other-account CPU remains null. It does not delete or replace the normal cache.

@@ -45,12 +45,19 @@ pub(crate) fn configure(owner: &mut Owner, snap: &Snapshot, cfg: &mut ConfigRead
             ),
             FactValue::Bool(true),
         );
-        let path = cfg
-            .home
-            .join("Library/Application Support")
-            .join(relative)
-            .join("Local State");
-        let state = cfg.read_json(&path).and_then(|value| {
+        let root = cfg.home.join("Library/Application Support").join(relative);
+        let path = root.join("Local State");
+        let local = cfg.read_json(&path);
+        // Review H3 (owner 2026-11-25): open tabs, counted from the session file, no URLs read.
+        if let Some(tabs) = super::browser_tabs::count(cfg, &root, local.as_ref().ok()) {
+            fact(
+                owner,
+                &format!("{family_name}.open_tabs"),
+                cfg.language.choose("开着的标签", "Open tabs"),
+                FactValue::Count(tabs.into()),
+            );
+        }
+        let state = local.and_then(|value| {
             if !value.is_object() {
                 return Err("invalid_browser_config");
             }

@@ -110,4 +110,38 @@ enum UserReviewTests {
         try expect(share("app:unread", .zh) == nil, "nothing read: no share")
         try expect(share("app:mid", .zh, total: nil) == nil && share("app:mid", .zh, total: 0) == nil, "no machine size: no share")
     }
+
+    /// H3 (owner chose reading the session file, count only): the browser says how many
+    /// tabs are open, next to its tab processes, in the row, the slowdown advice and the
+    /// "still growing" card.
+    static func browserSaysHowManyTabsAreOpen() throws {
+        func browser(_ id: String, tabs: UInt64?, rule: String = "default", level: String = "ok") -> [String: Any] {
+            let key = id.contains("brave") ? "brave.open_tabs" : "chrome.open_tabs"
+            return ownerJSON(id, mem: 10 * gib, level: level, rule: rule, pids: [1, 2, 3], overrides: [
+                "parts": [W.part("标签页进程", mem: 4 * gib), W.part("GPU", mem: gib)],
+                "facts": tabs.map { [["key": key, "label": "开着的标签", "value": $0]] } ?? []])
+        }
+        let chrome = try decodeValue(Owner.self, browser("app:com.google.Chrome", tabs: 234))
+        expect(chrome.openTabs == 234)
+        let sub = Panel.subtitle(chrome, .zh)
+        expect(sub.hasPrefix("开着 234 个标签 · "), sub)
+        expect(Panel.subtitle(chrome, .en).hasPrefix("234 tabs open · "), Panel.subtitle(chrome, .en))
+        let one = try decodeValue(Owner.self, browser("app:com.google.Chrome", tabs: 1))
+        expect(Panel.subtitle(one, .en).hasPrefix("1 tab open · "), Panel.subtitle(one, .en))
+        let unknown = try decodeValue(Owner.self, browser("app:com.google.Chrome", tabs: nil))
+        expect(unknown.openTabs == nil && !Panel.subtitle(unknown, .zh).contains("个标签"))
+        // The slowdown advice names the count.
+        let d = Diagnosis.make(try W.report([browser("app:com.google.Chrome", tabs: 234), browser("app:com.brave.Browser", tabs: 33)],
+                                            host: W.host(pressure: "critical")), language: .zh)
+        let tabs = try require(d.suggestions.first { $0.kind == .browserTabs })
+        expect(tabs.secondary == "Brave 33 个标签 + Chrome 234 个标签", tabs.secondary ?? "nil")
+        // "Still growing" on a browser points at the tabs, not at "a large task".
+        let growing = try decodeValue(Owner.self, browser("app:com.google.Chrome", tabs: 234, rule: "fast-growth", level: "watch"))
+        let copy = try require(DetailCopy.make(growing, catalog: [:], language: .zh))
+        let impact = copy.sections[1].text, action = copy.sections[2].text
+        expect(impact.contains("234 个标签") && !impact.contains("大任务"), impact)
+        expect(action.contains("书签"), action)
+        let other = try decodeValue(Owner.self, ownerJSON("app:other", mem: gib, level: "watch", rule: "fast-growth"))
+        try expect(require(DetailCopy.make(other, catalog: [:], language: .zh)).sections[1].text.contains("大任务"))
+    }
 }

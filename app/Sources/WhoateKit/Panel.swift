@@ -212,7 +212,10 @@ public enum Panel {
         }
         // An app's working directory says nothing; its largest parts do.
         if o.kind == .app {
-            parts += o.parts.sorted { $0.memBytes > $1.memBytes }.prefix(2)
+            // Review H3: a browser says how many tabs are open before its largest part.
+            let tabs = o.openTabs.map { L10n.format(.tabsOpen, language, "\($0)") }
+            parts += [tabs].compactMap { $0 }
+            parts += o.parts.sorted { $0.memBytes > $1.memBytes }.prefix(tabs == nil ? 2 : 1)
                 .map(\.displayName)
         } else if let cwd = o.origin?.cwd ?? o.agent?.cwd, cwd != "/" {
             parts.append(abbreviate(cwd))

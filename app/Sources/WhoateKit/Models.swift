@@ -310,6 +310,16 @@ public enum FactValue: Decodable, Sendable, Equatable {
         else { self = .strings(try c.decode([String].self)) }
     }
 }
+extension Owner {
+    /// Review H3: open tabs a browser's session file holds (chrome/brave `.open_tabs` fact).
+    public var openTabs: UInt64? {
+        facts.lazy.compactMap { fact -> UInt64? in
+            guard fact.key == "chrome.open_tabs" || fact.key == "brave.open_tabs", case .count(let n) = fact.value else { return nil }
+            return n
+        }.first
+    }
+}
+
 public struct Fact: Decodable, Sendable, Equatable {
     public var key: String
     public var label: String
