@@ -404,3 +404,95 @@ fn m3_watch_text_shows_the_top_rows_and_redraws_in_a_terminal() {
     let by_cpu = args(&["watch", "--by", "cpu"]);
     assert!(matches!(by_cpu.by, cli::Sort::Cpu));
 }
+
+// Independent review of the 11-25 batch.
+
+#[test]
+fn review_a_number_is_only_ever_a_pid() {
+    let mut r = review_report();
+    let base = r.owners[0].clone();
+    r.owners.push(owner(
+        &base,
+        "service:14242",
+        "worker",
+        OwnerKind::Service,
+        9 * MIB,
+        Level::Ok,
+    ));
+    let snap = Snapshot::historical(r.taken_at.clone(), vec![]);
+    // PID 4242 has exited; service:14242 must not answer for it.
+    assert_eq!(
+        cli::view(&r, &snap, &args(&["why", "4242"])).unwrap_err(),
+        "target_missing"
+    );
+    assert_eq!(
+        cli::view(&r, &snap, &args(&["why", "42"])).unwrap_err(),
+        "target_missing"
+    );
+}
+
+#[test]
+fn review_why_explains_and_prompts_show_when_asked() {
+    let mut r = review_report();
+    r.owners.retain(|o| o.agent.is_some());
+    let text = render::explain(&r, Language::En, &[]);
+    for want in [
+        "MCP: demo-service",
+        "1000M",
+        "pane_ancestor",
+        "%demo",
+        "Not a live observation",
+    ] {
+        assert!(text.contains(want), "missing {want:?}:\n{text}");
+    }
+    assert!(!text.contains("PROMPT-SENTINEL"));
+    // --prompts keeps them in the projection; the people's text prints them too.
+    r.owners[0].agent.as_mut().unwrap().first_prompt = Some("PROMPT-SENTINEL".into());
+    assert!(render::summary(&r, Language::En, &[]).contains("PROMPT-SENTINEL"));
+    assert!(render::explain(&r, Language::En, &[]).contains("PROMPT-SENTINEL"));
+}
+
+#[test]
+fn review_kill_preview_describes_from_the_projected_report() {
+    use whoate_core::kill::{KillPlan, PlannedPid};
+    let mut r = review_report();
+    // A session whose first prompt is "deploy-the-secret-thing", and an orphan whose label repeats it.
+    r.owners[3].agent.as_mut().unwrap().first_prompt = Some("deploy-the-secret-thing".into());
+    r.owners[0].label = "node deploy-the-secret-thing".into();
+    r.owners[0].pids = vec![70947];
+    let mut p = whoate_core::snapshot::Proc::identity(70947, 1, 501, Some(1), "node".into());
+    p.cwd = Some("/Users/demo/scratchpad/mock".into());
+    p.argv = vec!["node".into(), "deploy-the-secret-thing".into()];
+    let snap = Snapshot::historical(r.taken_at.clone(), vec![p]);
+    let plan = KillPlan {
+        pids: vec![PlannedPid {
+            pid: 70947,
+            expected: None,
+        }],
+        missing_targets: vec![],
+    };
+    let described = crate::describe(&plan, &r, &snap, &args(&["kill", "70947"]));
+    let line = described.get(&70947).unwrap();
+    assert!(
+        line.starts_with("node · /Users/demo/scratchpad/mock"),
+        "{line}"
+    );
+    assert!(!line.contains("deploy-the-secret-thing"), "{line}");
+}
+
+#[test]
+fn review_watch_by_cpu_orders_by_cpu() {
+    let mut r = review_report();
+    for (o, cpu) in r.owners.iter_mut().zip([5.0, 1.0, 90.0, 3.0]) {
+        o.cpu_pct = Some(cpu);
+    }
+    let frame = crate::watch::text_frame(
+        &r,
+        &args(&["watch", "--by", "cpu", "-n", "2"]),
+        Language::En,
+        false,
+    );
+    let proto = frame.find("12M").expect("90% row shown");
+    let mock = frame.find("23M").expect("5% row shown");
+    assert!(proto < mock && !frame.contains("Google Chrome"), "{frame}");
+}

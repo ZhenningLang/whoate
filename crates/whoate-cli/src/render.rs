@@ -88,13 +88,24 @@ fn kind(kind: whoate_core::model::OwnerKind, lang: Language) -> &'static str {
 /// and no process IDs or sampling internals; `-v` prints `report`. `act` says the exit
 /// status will be 1, so the reason is on screen.
 pub fn summary(report: &Report, lang: Language, act: &[String]) -> String {
-    summary_in(report, lang, act, true)
+    summary_in(report, lang, act, true, false)
 }
 /// `top` has already ordered and cut its rows (by memory or CPU): keep them as they are.
 pub fn summary_as_listed(report: &Report, lang: Language, act: &[String]) -> String {
-    summary_in(report, lang, act, false)
+    summary_in(report, lang, act, false, false)
 }
-fn summary_in(report: &Report, lang: Language, act: &[String], by_memory: bool) -> String {
+/// `why`: the summary plus each owner's parts, facts, evidence and place (review of the
+/// 11-25 batch: a one-line `why` explained nothing without -v).
+pub fn explain(report: &Report, lang: Language, act: &[String]) -> String {
+    summary_in(report, lang, act, true, true)
+}
+fn summary_in(
+    report: &Report,
+    lang: Language,
+    act: &[String],
+    by_memory: bool,
+    explain: bool,
+) -> String {
     use whoate_core::snapshot::Pressure;
     let mut out = String::new();
     writeln!(out, "whoate · {}", safe(&report.taken_at)).unwrap();
@@ -173,6 +184,58 @@ fn summary_in(report: &Report, lang: Language, act: &[String], by_memory: bool) 
         .unwrap();
         if o.verdict.level != whoate_core::model::Level::Ok {
             writeln!(out, "{:>17}{}", "", safe(&o.verdict.text)).unwrap();
+        }
+        // Present only with --prompts (the projection nulls them otherwise).
+        if let Some(a) = &o.agent {
+            for (label, text) in [
+                (lang.choose("首条提问", "First prompt"), &a.first_prompt),
+                (lang.choose("首条回复", "First reply"), &a.first_reply),
+            ] {
+                if let Some(text) = text {
+                    writeln!(out, "{:>17}{label}: {}", "", safe(text)).unwrap();
+                }
+            }
+        }
+        if explain {
+            if let Some(origin) = &o.origin {
+                let place = [
+                    origin.cwd.as_deref().map(safe),
+                    origin
+                        .tmux_pane
+                        .as_deref()
+                        .map(|p| format!("tmux {}", safe(p))),
+                ];
+                let place: Vec<_> = place.into_iter().flatten().collect();
+                if !place.is_empty() {
+                    writeln!(out, "{:>17}{}", "", place.join(" · ")).unwrap();
+                }
+            }
+            for p in &o.parts {
+                writeln!(
+                    out,
+                    "{:>17}{}: {} · {} {}",
+                    "",
+                    safe(&p.name),
+                    bytes(p.mem_bytes),
+                    p.process_count,
+                    lang.choose("个进程", "processes")
+                )
+                .unwrap();
+            }
+            for f in &o.facts {
+                writeln!(out, "{:>17}{}: {}", "", safe(&f.label), fact(&f.value)).unwrap();
+            }
+            for e in &o.evidence {
+                writeln!(
+                    out,
+                    "{:>17}{} {}: {}",
+                    "",
+                    lang.choose("依据", "Evidence"),
+                    safe(&e.kind),
+                    safe(&e.detail)
+                )
+                .unwrap();
+            }
         }
     }
     for g in &report.swarms {

@@ -57,6 +57,7 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case whyMemoryCPUAlso, whyMemoryCPUAlsoKernel, whyCPUMemoryTight
     case tabsOpen, whyTabsBrowser, detailBrowserGrowthImpact, detailBrowserGrowthAction
     case copyTabs, copyTrend, copyTrendUp, copyTrendDown, copyTrendFlat, copySlowdown, copyProcessesTop
+    case copyTrendMinutes
     case whyCategory, whyCategoryCalm, whyDotLabel, whyEyebrow, whyEyebrowName, whyHeadingTry
     case whyHeadingCPUNote, whyStillSlow, whyActivityMonitor
     case whyButtonCommand, whyButtonParts, whyButtonSessions, whyButtonJump, whyButtonDetails
@@ -287,6 +288,7 @@ public enum L10n {
         .tabsOpen: ("开着 %@ 个标签", "%@ tabs open"),
         .copyTabs: ("开着的标签", "Open tabs"),
         .copyTrend: ("最近 30 分钟", "Last 30 minutes"),
+        .copyTrendMinutes: ("最近 %@ 分钟", "Last %@ minutes"),
         .copyTrendUp: ("从 %@ 涨到 %@", "rose from %@ to %@"),
         .copyTrendDown: ("从 %@ 降到 %@", "fell from %@ to %@"),
         .copyTrendFlat: ("基本持平，约 %@", "about flat, around %@"),
@@ -699,7 +701,7 @@ public enum L10n {
     private static let singulars: [(String, String)] = [
         (" processes are ", " process is "), (" processes", " process"), (" copies", " copy"),
         (" owners", " owner"), (" sessions", " session"), (" suggestions", " suggestion"),
-        (" cores", " core"), (" apps", " app"), (" tabs", " tab"),
+        (" cores", " core"), (" apps", " app"), (" tabs", " tab"), (" minutes", " minute"),
     ]
 
     private static func singular(_ tail: String) -> String {

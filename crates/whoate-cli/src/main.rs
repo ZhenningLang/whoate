@@ -113,7 +113,7 @@ fn run(args: &cli::Cli) -> io::Result<i32> {
                 dry_run: *dry_run,
                 tty: io::stdin().is_terminal(),
                 language,
-                describe: describe(&plan, &report, snapshot),
+                describe: describe(&plan, &report, snapshot, args),
             },
             &mut whoate_core::kill::MacBackend,
             &mut io::stdin().lock(),
@@ -132,7 +132,9 @@ fn run(args: &cli::Cli) -> io::Result<i32> {
         render::report(&output, engine.catalog.all(), language)
     } else {
         let act = cli::act_names(&projected(&report, snapshot, args), args);
-        if matches!(args.command, None | Some(cli::Command::Top)) {
+        if matches!(args.command, Some(cli::Command::Why { .. })) {
+            render::explain(&output, language, &act)
+        } else if matches!(args.command, None | Some(cli::Command::Top)) {
             render::summary_as_listed(&output, language, &act)
         } else {
             render::summary(&output, language, &act)
@@ -185,12 +187,15 @@ fn ambiguous(
     Ok(2)
 }
 
-/// Review L3: each PID in a kill preview with its command and folder.
+/// Review L3: each PID in a kill preview with its command and folder. Labels come from
+/// the privacy projection, as everywhere else in the default output.
 fn describe(
     plan: &whoate_core::kill::KillPlan,
     report: &whoate_core::model::Report,
     snapshot: &whoate_core::snapshot::Snapshot,
+    args: &cli::Cli,
 ) -> std::collections::BTreeMap<i32, String> {
+    let report = &projected(report, snapshot, args);
     plan.pids
         .iter()
         .filter_map(|p| {

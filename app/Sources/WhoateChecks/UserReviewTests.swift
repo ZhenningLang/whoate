@@ -182,4 +182,30 @@ enum UserReviewTests {
         expect(copied.contains("70947  node  23M  node ~/scratchpad/mock/server.js --port 4000"), copied)
         expect(copied.contains("under 1% of physical memory"), copied)
     }
+
+    /// Review of the 11-25 batch: the trend compared the first and last points without
+    /// their times. It now covers at most the last 30 minutes, says how long it covers,
+    /// skips a span under a minute, and never compares points read differently.
+    static func copyTrendUsesTimeAndLikeForLikePoints() throws {
+        func point(_ t: Int64, _ mem: UInt64, unknown: Int = 0) throws -> HistoryPoint {
+            try decodeValue(HistoryPoint.self, ["timestamp_s": t, "mem_bytes": mem, "unknown_mem_count": unknown])
+        }
+        let owner = try decodeValue(Owner.self, ownerJSON("app:x", mem: 2 * gib))
+        func trend(_ points: [HistoryPoint]) -> String? {
+            CopyInfo.text(owner: owner, procs: [], report: nil, language: .zh, history: points)
+                .split(separator: "\n").first { $0.hasPrefix("最近") }.map(String.init)
+        }
+        // Two hours of history: only the last 30 minutes count.
+        let long = try [point(0, 100 << 20), point(5400, gib), point(7200, 2 * gib)]
+        expect(trend(long) == "最近 30 分钟：从 1.0G 涨到 2.0G", trend(long) ?? "nil")
+        // Ten minutes so far: it says ten.
+        let short = try [point(0, gib), point(600, 2 * gib)]
+        expect(trend(short) == "最近 10 分钟：从 1.0G 涨到 2.0G", trend(short) ?? "nil")
+        // Just opened: no trend.
+        let opened = try [point(0, gib), point(4, 2 * gib)]
+        expect(trend(opened) == nil)
+        // A point with processes unread is not compared with fully read ones.
+        let mixed = try [point(0, 100 << 20, unknown: 2), point(300, gib), point(900, gib)]
+        expect(trend(mixed) == "最近 10 分钟：基本持平，约 1.0G", trend(mixed) ?? "nil")
+    }
 }

@@ -220,6 +220,56 @@ mod tests {
         assert_eq!(count(&cfg, &home.0.join("missing"), None), None);
     }
 
+    /// Review of the 11-25 batch: on macOS, closing Chrome's last window writes no close
+    /// commands, so the file still lists the tabs. With no tab process there is no open
+    /// window, and no count is reported.
+    #[test]
+    fn h3_no_tab_process_means_no_tab_count() {
+        use crate::model::{Owner, OwnerKind};
+        use crate::snapshot::{Proc, Snapshot};
+        let home = Temp::new();
+        home.write(
+            "Library/Application Support/Google/Chrome/Default/Sessions/Session_1",
+            snss(&[tab(1, 1), tab(1, 2)]),
+        );
+        let exe = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+        let helper = "/Applications/Google Chrome.app/Contents/Frameworks/Helper (Renderer).app/Contents/MacOS/Helper";
+        let mut browser = Proc::identity(10, 1, 501, Some(1), "Google Chrome".into());
+        browser.exe_path = Some(exe.into());
+        let mut renderer = Proc::identity(11, 10, 501, Some(2), "Helper".into());
+        renderer.exe_path = Some(helper.into());
+        renderer.argv = vec![helper.into(), "--type=renderer".into()];
+        let mut extension = renderer.clone();
+        extension.pid = 12;
+        extension.argv.push("--extension-process".into());
+        let tabs = |procs: Vec<Proc>| {
+            let mut owner = Owner::new(
+                "app:com.google.Chrome".into(),
+                OwnerKind::App,
+                "Google Chrome".into(),
+            );
+            owner.pids = procs.iter().map(|p| p.pid).collect();
+            let snap = Snapshot::historical("2026-11-25T13:00:00+08:00".into(), procs);
+            let mut cfg = ConfigReader::isolated(home.0.clone());
+            super::super::chromium::configure(&mut owner, &snap, &mut cfg);
+            owner
+                .facts
+                .iter()
+                .find(|f| f.key == "chrome.open_tabs")
+                .map(|f| f.value.clone())
+        };
+        assert_eq!(
+            tabs(vec![browser.clone(), renderer]),
+            Some(crate::model::FactValue::Count(2))
+        );
+        assert_eq!(
+            tabs(vec![browser.clone(), extension]),
+            None,
+            "an extension is not a tab"
+        );
+        assert_eq!(tabs(vec![browser]), None, "no window open");
+    }
+
     #[test]
     fn h3_a_session_is_parsed_once_until_it_changes() {
         let home = Temp::new();

@@ -285,6 +285,10 @@ pub fn view(
             };
             if output.owners.iter().any(exact) {
                 output.owners.retain(exact);
+            } else if target.parse::<i32>().is_ok() {
+                // A number is only ever a PID: owner IDs such as service:14242 hold
+                // PIDs, so a name match would answer for an exited PID 4242.
+                output.owners.clear();
             } else {
                 let ids: Vec<String> = why_candidates(target, &output)
                     .into_iter()

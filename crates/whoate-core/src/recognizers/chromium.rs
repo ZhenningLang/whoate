@@ -49,7 +49,18 @@ pub(crate) fn configure(owner: &mut Owner, snap: &Snapshot, cfg: &mut ConfigRead
         let path = root.join("Local State");
         let local = cfg.read_json(&path);
         // Review H3 (owner 2026-11-25): open tabs, counted from the session file, no URLs read.
-        if let Some(tabs) = super::browser_tabs::count(cfg, &root, local.as_ref().ok()) {
+        // Closing the last window on macOS writes no close commands, so without a tab
+        // process (no open window) the file's tabs are stale: report nothing.
+        let tab_process = snap.procs.iter().any(|p| {
+            owner.pids.contains(&p.pid)
+                && family(p) == Some(family_name)
+                && p.argv.iter().any(|a| a == "--type=renderer")
+                && !p.argv.iter().any(|a| a == "--extension-process")
+        });
+        if let Some(tabs) = tab_process
+            .then(|| super::browser_tabs::count(cfg, &root, local.as_ref().ok()))
+            .flatten()
+        {
             fact(
                 owner,
                 &format!("{family_name}.open_tabs"),

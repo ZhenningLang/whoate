@@ -45,12 +45,22 @@ public enum CopyInfo {
             zh ? "（\($0)\(rest ? "，只计读得到的" : "")）" : " (\($0)\(rest ? "; counted the rest" : ""))"
         } ?? ""))
         add(.copyTabs, owner.openTabs.map { "\($0)" })
+        // The last 30 minutes at most, by timestamp, between points read alike (a point with
+        // unread processes is a lower bound); under a minute says nothing.
         let points = history.isEmpty ? owner.history : history
-        if let first = points.first, let last = points.last, points.count >= 2 {
-            let (a, b) = (Double(first.memBytes), Double(last.memBytes))
-            add(.copyTrend, b > a * 1.05 ? L10n.format(.copyTrendUp, language, Format.bytes(first.memBytes), Format.bytes(last.memBytes))
-                : b < a * 0.95 ? L10n.format(.copyTrendDown, language, Format.bytes(first.memBytes), Format.bytes(last.memBytes))
-                : L10n.format(.copyTrendFlat, language, Format.bytes(last.memBytes)))
+        if let last = points.last {
+            let alike = points.filter {
+                $0.timestampS >= last.timestampS - 1800 && ($0.unknownMemCount ?? 0) == (last.unknownMemCount ?? 0)
+            }
+            if let first = alike.first, last.timestampS - first.timestampS >= 60 {
+                let minutes = Int((last.timestampS - first.timestampS + 30) / 60)
+                let (a, b) = (Double(first.memBytes), Double(last.memBytes))
+                let change = b > a * 1.05 ? L10n.format(.copyTrendUp, language, Format.bytes(first.memBytes), Format.bytes(last.memBytes))
+                    : b < a * 0.95 ? L10n.format(.copyTrendDown, language, Format.bytes(first.memBytes), Format.bytes(last.memBytes))
+                    : L10n.format(.copyTrendFlat, language, Format.bytes(last.memBytes))
+                lines.append((minutes >= 30 ? L10n.text(.copyTrend, language)
+                              : L10n.format(.copyTrendMinutes, language, "\(minutes)")) + colon + change)
+            }
         }
         if let report {
             let diagnosis = Diagnosis.make(report, language: language)

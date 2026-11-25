@@ -230,6 +230,7 @@ let asyncChecks: [(String, @MainActor () async throws -> Void)] = [
     ("UserReviewTests.shareOfPhysicalMemory", UserReviewTests.shareOfPhysicalMemory),
     ("UserReviewTests.browserSaysHowManyTabsAreOpen", UserReviewTests.browserSaysHowManyTabsAreOpen),
     ("UserReviewTests.copyDetailsLeadsWithTheConclusionAndKeyNumbers", UserReviewTests.copyDetailsLeadsWithTheConclusionAndKeyNumbers),
+    ("UserReviewTests.copyTrendUsesTimeAndLikeForLikePoints", UserReviewTests.copyTrendUsesTimeAndLikeForLikePoints),
     ("WhySlowUITests.ownerRound_pagedBar", WhySlowUITests.ownerRound_pagedBar),
     ("WhySlowUITests.ownerRound_memoryBarsWiring", WhySlowUITests.ownerRound_memoryBarsWiring),
     ("WhySlowUITests.ownerRound_amountCaption", WhySlowUITests.ownerRound_amountCaption),
