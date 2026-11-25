@@ -91,7 +91,6 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <nav class="sidebar"><a class="back-link" href="index.html">← 返回导航</a><div class="toc-title">本页目录</div><ul class="toc"><li><a href="#1.-现在哪儿坏了、不改会怎样">1. 现在哪儿坏了、不改会怎样</a></li><li><a href="#2.-要你拍的-0-件事">2. 要你拍的 0 件事</a></li><li><a href="#3.-撤不回来的与会变的">3. 撤不回来的与会变的</a></li><li><a href="#4.-代价、新增依赖与运维负担">4. 代价、新增依赖与运维负担</a></li><li><a href="#5.-分几期、多久、每期拿到什么、怎么算做完">5. 分几期、多久、每期拿到什么、怎么算做完</a></li><li><a href="#6.-最可能翻车的假设">6. 最可能翻车的假设</a></li><li><a href="#7.-已定死不用你看的">7. 已定死不用你看的</a></li><li><a href="#8.-没写进这一页的">8. 没写进这一页的</a></li></ul></nav>
 <main>
 <header class="masthead">
-<p class="kicker">计划</p>
 <h1>whoate 0.1.2 · 审批投影</h1>
 </header>
 <article class="doc">
@@ -196,14 +195,14 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <rect x="1279" y="78" width="14" height="21" fill="black"></rect>
 </mask></svg></svg>
 </figure><table class="state-transitions"><caption>状态转移表 · 由上图自动生成，编号对应图上的边；反向边为「无」表示图上没画回头路</caption><thead><tr><th>#</th><th>从 → 到</th><th>谁 · 什么时候</th><th>做了什么</th><th>反向边</th></tr></thead><tbody><tr><td class="st-num">①</td><td>开始 → 正在判断</td><td>whoate · 打开窗口时</td><td>等第一份数据</td><td>——</td></tr><tr><td class="st-num">②</td><td>正在判断 → 现在不卡<br>正在判断 → 内存不够<br>正在判断 → 处理器占满</td><td>whoate · 第一份数据</td><td>直接给结论</td><td>无</td></tr><tr><td class="st-num">③</td><td>现在不卡 → 内存不够</td><td>whoate · 连续 3 次符合</td><td>亮橙点、给三件事</td><td>⑤</td></tr><tr><td class="st-num">④</td><td>现在不卡 → 处理器占满</td><td>whoate · 连续 3 次符合</td><td>亮橙点、点名谁在占</td><td>⑤</td></tr><tr><td class="st-num">⑤</td><td>内存不够 → 现在不卡<br>处理器占满 → 现在不卡</td><td>whoate · 连续 5 次不符合</td><td>收起建议</td><td>③④</td></tr><tr><td class="st-num">⑥</td><td>处理器占满 → 内存不够</td><td>whoate · 连续 3 次符合</td><td>换成内存的结论</td><td>⑦</td></tr><tr><td class="st-num">⑦</td><td>内存不够 → 处理器占满</td><td>whoate · 连续 3 次符合</td><td>换成处理器的结论</td><td>⑥</td></tr></tbody></table>
-<p>这张图想让读者看懂：结论不会一跳一跳地闪。进入要连续 3 次，离开要连续 5 次，刚打开窗口时直接用第一份数据（<sup class="regid" title="登记单元 U-BEH-3 · 指纹 6d40">U-BEH-3</sup>）。</p>
+<p>这张图想让读者看懂：结论不会一跳一跳地闪。进入要连续 3 次，离开要连续 5 次，刚打开窗口时直接用第一份数据（<sup class="regid" title="登记单元 U-BEH-3 · 指纹 d688">U-BEH-3</sup>）。</p>
 <h2 id="2.-要你拍的-0-件事">2. 要你拍的 0 件事</h2>
 <p>本轮没有要你拍的事：原有两条已于 2026-11-03 拍完，结论见第 7 节。</p>
 <h2 id="3.-撤不回来的与会变的">3. 撤不回来的与会变的</h2>
 <p>只有一件撤不回来：批量关闭会结束真实进程，没保存的工作找不回。防护有三层：只列明确空闲的会话（列表默认全选，可以逐个取消），必须再点一次确认，确认时重新检查一遍（<sup class="regid" title="登记单元 U-GATE-1 · 指纹 5958">U-GATE-1</sup>）。</p>
 <p>会变的有十二处，前十处都按你看过的原型做。</p>
 <p>核心多三个可选数字：每秒换入、每秒换出、内核占比，其余命令行文本不变，只有一处关闭结果例外：进程在检查或发送时已经消失，改报「不存在」，退出码从 4 变 3（<sup class="regid" title="登记单元 U-BEH-1 · 指纹 d030">U-BEH-1</sup>）。</p>
-<p>左栏最上面多一项「为什么卡」，有问题时带橙点，打开主窗口默认落在这里（<sup class="regid" title="登记单元 U-BEH-2 · 指纹 d78d">U-BEH-2</sup>）。判断规则见上面的状态图（<sup class="regid" title="登记单元 U-BEH-3 · 指纹 6d40">U-BEH-3</sup>）。</p>
+<p>左栏最上面多一项「为什么卡」，有问题时带橙点，打开主窗口默认落在这里（<sup class="regid" title="登记单元 U-BEH-2 · 指纹 d78d">U-BEH-2</sup>）。判断规则见上面的状态图（<sup class="regid" title="登记单元 U-BEH-3 · 指纹 d688">U-BEH-3</sup>）。</p>
 <p>内存不够时按能减少的占用排，最多三件，并写做完还差多少（<sup class="regid" title="登记单元 U-BEH-4 · 指纹 4ae3">U-BEH-4</sup>）。处理器占满时只点名真正占用高的程序，whoate 不判断它该不该跑（<sup class="regid" title="登记单元 U-BEH-5 · 指纹 5293">U-BEH-5</sup>）。</p>
 <p>只有状态明确是空闲、超过 2 小时、处理器不超过 5% 的会话才算候选。kilo 和 opencode 的会话这次都看不出是否空闲，不算进来，页面明写「看不出」，所以它们不会进一键关闭（<sup class="regid" title="登记单元 U-BEH-6 · 指纹 9775">U-BEH-6</sup>、<sup class="regid" title="登记单元 U-SPK-5 · 指纹 21e9">U-SPK-5</sup>）。批量确认框确认时再查一遍，全部一次结束，结果逐个汇报。单项确认框确认时也查当前报告：只发送卡上还属于这个会话的进程，一个都不剩或名字变了就作废。这只是报告级检查，同名程序占同一进程号且归属相同，或报告比核心快照晚一拍时，仍可能错发（<sup class="regid" title="登记单元 U-BEH-7 · 指纹 ff3a">U-BEH-7</sup>）。</p>
 <p>面板有问题时多一块诊断，没问题时和现在一样（<sup class="regid" title="登记单元 U-BEH-8 · 指纹 7daf">U-BEH-8</sup>）。详情改成四段，原文收进「依据」（<sup class="regid" title="登记单元 U-BEH-9 · 指纹 3050">U-BEH-9</sup>）。设计文档跟着改三处，新增三条规矩（<sup class="regid" title="登记单元 U-BEH-10 · 指纹 520b">U-BEH-10</sup>）。</p>
@@ -212,7 +211,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <p>文字也一起改：去掉比喻和拟人，用准确的技术词，判语原文不动。逐条对照见 <code>style-samples/copy.html</code>（<sup class="regid" title="登记单元 U-BEH-13 · 指纹 d207">U-BEH-13</sup>）。</p>
 <p>你看过真实界面后又改了几处：去掉条形上的斜线带；按钮改成命令、明细；不显示 <code>%N</code> 窗格编号（你 11-05 定：真实地址如 main:10.1 和详情「位置」行保留）；展开后的每一行能点进 whoate 的详情；头部结论和诊断一致（<sup class="regid" title="登记单元 U-BEH-14 · 指纹 d5ad">U-BEH-14</sup>）。</p>
 <p>发版前你又改了五处：面板保持一个高度，下面的行在面板里滚动；「内存 / CPU」切换挪到左栏最上面；页面文案按你逐句定的版本、句末不带句号，不卡时左栏入口叫「系统正常」；从 HOME 跑 Python 或 Node 的后台服务不再算孤儿；版本号点了打开 GitHub Issues（<sup class="regid" title="登记单元 U-BEH-15 · 指纹 31e4">U-BEH-15</sup>）。</p>
-<p>11-13 你又定了一处：左栏 tmux 的数字包含分屏里的编程助手会话，这些会话在 tmux 和「AI &amp; Agent」两处都列出；卡顿页的内存条不再单画 tmux 段；11-14 再定 tmux 列表只列分屏，会话收在分屏下面，点箭头展开（<sup class="regid" title="登记单元 U-BEH-16 · 指纹 3f33">U-BEH-16</sup>）。11-15 首发前你追加：认 Kimi Code 和 Hermes 的会话，Open Design 启动的 Kimi 会话单独成行，Open Design、Hermes 应用和 Hermes 网关列在「AI &amp; Agent」（<sup class="regid" title="登记单元 U-BEH-17 · 指纹 6f4d">U-BEH-17</sup>）。</p>
+<p>11-13 你又定了一处：左栏 tmux 的数字包含分屏里的编程助手会话，这些会话在 tmux 和「AI &amp; Agent」两处都列出；卡顿页的内存条不再单画 tmux 段；11-14 再定 tmux 列表只列分屏，会话收在分屏下面，点箭头展开（<sup class="regid" title="登记单元 U-BEH-16 · 指纹 3f33">U-BEH-16</sup>）。11-15 首发前你追加：认 Kimi Code 和 Hermes 的会话，Open Design 启动的 Kimi 会话单独成行，Open Design、Hermes 应用和 Hermes 网关列在「AI &amp; Agent」（<sup class="regid" title="登记单元 U-BEH-17 · 指纹 6f4d">U-BEH-17</sup>）。11-25 你按用户视角评审定了「都修」：卡顿页把内存和 CPU 两个结论一起说，内核加 swap 也算内存不够的依据；建议旁边写占物理内存的比例；Chrome、Brave 报出开着几个标签（读会话文件，只数不读网址）；命令行默认给人看、帮助写清楚、能按名字查；复制相关信息先给结论；另修了 kilo 占位标题、Homebrew 服务被当系统进程、切筛选后详情不跟着换这三处（<sup class="regid" title="登记单元 U-BEH-18 · 指纹 a452">U-BEH-18</sup>）。</p>
 <h3 id="页面示意">页面示意</h3>
 <figure class="image-figure"><img src="style-samples/a.png" alt="" loading="lazy"></figure>
 <p>上图是方向 A 的样子，其余界面的浅色和深色见 <code>style-samples/index.html</code>。页面会怎样做：上面是结论和说明句，中间两根条画出占用和处理器，下面是三件事，末尾写做完还差多少。点一行展开，看到命令或可勾选的列表。处理器占满、现在不卡、面板、详情和确认框的样子都在 walkthrough 里。</p>
@@ -222,7 +221,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <p>一期做完。开发约几小时，加 24 小时后台采样，它不占开发时间。算做完要满足这几条：</p>
 <ul><li>用 11-02 的数字构造数据，判为内存不够，三件事依次是 fseventsd、浏览器标签、5 个会话，合计 12.5G，「仍比机器多 15.2G」（<sup class="regid" title="登记单元 U-ACC-1 · 指纹 79c3">U-ACC-1</sup>）。</li><li>三个新数字首次为空，第二次算对，旧数据格式不变（<sup class="regid" title="登记单元 U-ACC-2 · 指纹 2b36">U-ACC-2</sup>）。</li><li>忙碌、活动时间未知、处理器超过 5% 的会话都不进候选；确认时变忙的会话被剔除；全部进程一次结束（<sup class="regid" title="登记单元 U-ACC-3 · 指纹 884e">U-ACC-3</sup>）。</li><li>14 组详情文字中英齐全，命令行和 JSON 的判语一字不变（<sup class="regid" title="登记单元 U-ACC-4 · 指纹 7c21">U-ACC-4</sup>）。</li><li>用这台机器的真实数据走一遍，不开界面，结论和当时情况一致（<sup class="regid" title="登记单元 U-ACC-5 · 指纹 e617">U-ACC-5</sup>）。</li><li>全部自动检查通过，冻结文件没有改动（<sup class="regid" title="登记单元 U-ACC-6 · 指纹 3715">U-ACC-6</sup>）。</li><li>最后要你同意后看一次界面：三种页面、面板、详情、确认框（按要求构建并写全启动变量才是演示数据、不会真的结束进程；只设演示数据路径不生效，界面是真实数据，点关闭会发真实信号），关主窗口后 whoate 自己不到 1% 处理器（这一步用发布包，读真实数据、发真实信号，不点任何关闭）（<sup class="regid" title="登记单元 U-ACC-7 · 指纹 a153">U-ACC-7</sup>）。</li><li>观感：没有写死的字号和颜色，文案和 <code>copy.json</code> 逐条一致，逻辑检查一条不放松（<sup class="regid" title="登记单元 U-ACC-9 · 指纹 fc3c">U-ACC-9</sup>）。</li><li>设计文档、README、技能说明和更新记录都写好（<sup class="regid" title="登记单元 U-ACC-8 · 指纹 ab99">U-ACC-8</sup>）。</li></ul>
 <h2 id="6.-最可能翻车的假设">6. 最可能翻车的假设</h2>
-<p>最大的风险是门槛定不准：平时也常来回换页的话，橙点会一直亮。需要先做：只读采样 24 小时，平时被判成内存不够的比例要 ≤ 10%，不然调门槛再采一轮。没有结论不发版（<sup class="regid" title="登记单元 U-SPK-3 · 指纹 ff1e">U-SPK-3</sup>）。</p>
+<p>最大的风险是门槛定不准：平时也常来回换页的话，橙点会一直亮。需要先做：只读采样 24 小时，平时被判成内存不够的比例要 ≤ 10%，不然调门槛再采一轮。没有结论不发版。11-25 有了第一段确认的真卡，换页速度在门槛上下跳，所以内核加 swap 这条也算依据了（<sup class="regid" title="登记单元 U-SPK-3 · 指纹 e2f1">U-SPK-3</sup>）。</p>
 <p>两栏和三栏来回切换可能丢状态。需要你同意后开界面试 30 分钟；不行就改成三栏、把中栏收起（<sup class="regid" title="登记单元 U-SPK-7 · 指纹 9f30">U-SPK-7</sup>）。</p>
 <p>占用只能当上限，已验证：40 次大进程退出，回落中位数是占用的 58%，四分位 41%–69%（<sup class="regid" title="登记单元 U-SPK-1 · 指纹 7556">U-SPK-1</sup>）。</p>
 <p>重启 fseventsd 能要回内存，已验证：本机四次，23G 到 4M、5.8G 到 5M、5.7G 到 0.6G、21.0G 到 4.8M。它还会再涨：11-03 这一天从 5.3G 涨到 21.0G（<sup class="regid" title="登记单元 U-SPK-2 · 指纹 56d1">U-SPK-2</sup>）。对话记录能恢复，已核实 claude、kilo、opencode 都有按会话继续的参数，没有逐个关了再试（<sup class="regid" title="登记单元 U-SPK-6 · 指纹 2e10">U-SPK-6</sup>）。</p>

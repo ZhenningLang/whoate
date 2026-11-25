@@ -38,8 +38,33 @@ All notable changes to whoate are recorded here. The format follows
   `cpu.system_pct`. Required fields are unchanged.
 - Owner and swarm CPU are each capped at logical cores × 100, with an explicit
   `child_cpu_clamped` issue when the cap applies.
+- Chrome and Brave say how many tabs are open, in the row, the Slowdown tips
+  advice and the "still growing" card. whoate opens the browser's session file
+  for this and reads only tab and window numbers, never addresses or titles. JSON:
+  optional facts `chrome.open_tabs` and `brave.open_tabs`.
+- A row with a suggestion, and every Details header, says how big it is next to
+  the machine: "12% of physical memory", or "under 1%".
+- `whoate why` takes part of a name or a session title. When several owners match
+  equally it lists their IDs and exits 2.
+- `-v` / `--verbose` prints the full text output (the old default).
+- `whoate watch` takes `-n` and `--by` for its text list and redraws it in place
+  in a terminal. `--json-lines` is unchanged.
 
 ### Changed
+
+- The CLI's default text is for people: sizes in G/M, the app's words in your
+  Mac's language, one line per owner, and which rows need attention when the exit
+  code is 1. Process IDs and sampling notes move to `-v`. `--help` explains every
+  command and option, lists only the options a command takes, and states the exit
+  codes. The language now follows `LC_ALL`, `LC_MESSAGES`, then the macOS
+  language, then `LANG`.
+- Slowdown tips says both sides: when the CPU is full too, the memory page says
+  how many cores the kernel uses; when memory is tight, the CPU page keeps the
+  advice that frees memory.
+- Copy details puts the suggestion first, adds the share of physical memory, open
+  tabs, the last 30 minutes and the Slowdown tips advice that names the owner,
+  and lists the top 10 processes. Command lines are kept only where they identify
+  a process (orphans, services).
 
 - The main window, panel and confirmation dialogs use a card layout, with a
   colour for each category.
@@ -55,6 +80,17 @@ All notable changes to whoate are recorded here. The format follows
 
 ### Fixed
 
+- Slowdown tips no longer flips between "Not enough memory" and "CPU is full"
+  during a real slowdown. Kernel CPU of 30% or more with swap of a quarter of
+  memory counts as memory evidence even when the paging rate is known.
+- A launchd service whose root is a shell (Homebrew's `mysqld_safe`) is no longer
+  a "system process": every member must be an Apple platform binary. Roots above
+  Homebrew programs are named by their launchd job label.
+- kilo and OpenCode placeholder titles ("New session - <time>") are treated as no
+  title, so the folder is shown.
+- Switching to a filter that does not list the selected row selects its first row,
+  so Details matches the list.
+- `kill` previews name each process and its folder; reclaim estimates read in G/M.
 - English counts of one read singular: "1 owner", "1 process", "1 session",
   not "1 owners".
 - Short-lived, reaped child processes now count their CPU for the owner that
