@@ -81,4 +81,33 @@ enum UserReviewTests {
         expect(model.selectedOwnerID == "app:com.google.Chrome")
         model.stop()
     }
+
+    /// H1 (owner chose the GUI-layer fix; the frozen verdict table stays): a row says how big
+    /// it is next to the machine, so a 12M orphan marked "close" and a 26G browser marked
+    /// normal are no longer read on one scale.
+    static func shareOfPhysicalMemory() throws {
+        let report = try W.report([
+            ownerJSON("orphan:mock", mem: 23 << 20, level: "act", kind: "orphan"),
+            ownerJSON("app:com.google.Chrome", mem: 26 * gib),
+            ownerJSON("app:mid", mem: UInt64(2.3 * Double(gib))),
+            ownerJSON("app:partial", mem: UInt64(2.3 * Double(gib)), overrides: ["unknown_mem_count": 2]),
+            ownerJSON("app:unread", mem: 0, overrides: ["unknown_mem_count": 3]),
+        ], host: W.host())
+        let rows = Phase10Tests.rows(report)
+        func share(_ id: String, _ language: Language, total: UInt64? = 24 * gib) throws -> String? {
+            MemoryWording.share(try require(rows.first { $0.id == id }), physicalTotal: total, language)
+        }
+        for (id, zh, en) in [
+            ("orphan:mock", "不到物理内存的 1%", "under 1% of physical memory"),
+            ("app:com.google.Chrome", "相当于物理内存的 108%", "108% of physical memory"),
+            ("app:mid", "相当于物理内存的 10%", "10% of physical memory"),
+            ("app:partial", "至少相当于物理内存的 10%", "at least 10% of physical memory"),
+        ] {
+            let gotZh = try share(id, .zh), gotEn = try share(id, .en)
+            expect(gotZh == zh, "\(id): \(gotZh ?? "nil")")
+            expect(gotEn == en, "\(id): \(gotEn ?? "nil")")
+        }
+        try expect(share("app:unread", .zh) == nil, "nothing read: no share")
+        try expect(share("app:mid", .zh, total: nil) == nil && share("app:mid", .zh, total: 0) == nil, "no machine size: no share")
+    }
 }

@@ -72,6 +72,7 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case considerClosing, possibleLeak, growing, idleFor, possibleRunaway, usedByApps, watch, eachAbout, adviceOne
     case webContent, spreadUnknown, spreadSomeApps, spreadUnknownClause, spreadAndMore, spreadWebKit, spreadGeneric, spreadAdvice
     case memPhysicalLine, memCompressedOf, memSwapLine, memSwapUsed, memHostHelp, memSplit, memSplitHover, memSplitUnknown
+    case memShare, memShareAtLeast, memShareUnderOne
     case memSplitNote, memFootprint, memSectionOwners, cpuSectionOwners, cpuKindHelp, memListHeader, memCardSuffix, memProcessCaption, memPanelCaption
     case memOverviewPhysical, memOverviewCompressed, memOverviewWired, memWiredOf, memSwapGrows
     case memSplitPartial, memSplitNoneRead, memPartOfUsed, memOtherUsed, memFootprintAfter, memFootprintInline
@@ -334,6 +335,9 @@ public enum L10n {
                        "Physical memory: used / total. Compressed: physical memory the compressor holds, part of used. swap: swap files on disk, used / their current total; macOS grows them on demand. The sidebar and the list show each owner's footprint (footprint = physical + compressed/swap), so they can add up to more than physical memory."),
         .memSplit: ("（物理内存约 %@ + 压缩/swap 约 %@）", " (~%@ physical + ~%@ compressed/swap)"),
         .memSplitHover: ("物理内存约 %@ + 压缩/swap 约 %@", "~%@ physical + ~%@ compressed/swap"),
+        .memShare: ("相当于物理内存的 %@", "%@ of physical memory"),
+        .memShareAtLeast: ("至少相当于物理内存的 %@", "at least %@ of physical memory"),
+        .memShareUnderOne: ("不到物理内存的 1%", "under 1% of physical memory"),
         .memSplitUnknown: ("合计（占用）%@ · 物理内存部分读不到", "Total (footprint) %@ · physical part not readable"),
         .memSplitPartial: ("合计（占用）%@ · 有进程读不到，拆不出物理内存和压缩/swap",
                            "Total (footprint) %@ · some processes unreadable, no physical / compressed split"),

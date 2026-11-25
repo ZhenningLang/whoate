@@ -291,7 +291,8 @@ struct OwnerListView: View {
                             } else if model.category == .tmux {
                                 Color.clear.frame(width: item.isChild ? 36 : 16, height: 1)
                             }
-                            MainRowView(row: item.row, sort: model.sort, language: language, own: item.own)
+                            MainRowView(row: item.row, sort: model.sort, language: language, own: item.own,
+                                        physicalTotal: model.report?.host?.memTotalBytes)
                         }
                         .tag(item.id)
                         // Rows on screen get full histories on the next refresh.
@@ -325,6 +326,8 @@ struct MainRowView: View {
     let language: Language
     /// tmux list: the pane alone, when `row` adds its sessions.
     var own: PanelRow? = nil
+    /// The machine's physical memory, for the size next to a suggestion (review 11-25 H1).
+    var physicalTotal: UInt64? = nil
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -356,6 +359,10 @@ struct MainRowView: View {
             }
             HStack(spacing: 8) {
                 Pill(row: row)
+                // Owner 2026-11-25 (review H1): a suggestion says how big its row is next to the machine.
+                if row.level == .act || row.level == .watch, let share = MemoryWording.share(row, physicalTotal: physicalTotal, language) {
+                    Text(share).font(.caption).monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
+                }
                 Spacer(minLength: 8)
                 if let own {
                     Text(L10n.format(.paneOwn, language, (sort == .memory ? own.memory(language) : own.cpu(language)).text))

@@ -60,6 +60,8 @@ struct DetailHeaderView: View {
     let header: DetailHeader
     let row: PanelRow
     let language: Language
+    /// The machine's physical memory, for "相当于物理内存的 X%" (review 11-25 H1).
+    var physicalTotal: UInt64? = nil
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let category = MainWindowModel.category(of: row) {
@@ -80,6 +82,9 @@ struct DetailHeaderView: View {
                     HStack(spacing: 12) { Pill(row: row); footprint; cpu }
                     inline(fixed: false)
                 }
+            }
+            if let share = MemoryWording.share(row, physicalTotal: physicalTotal, language) {
+                Text(share).font(.callout).monospacedDigit().foregroundStyle(.secondary)
             }
             if let split = header.memorySplit {
                 VStack(alignment: .leading, spacing: 2) {
@@ -127,7 +132,8 @@ struct OwnerDetail: View {
     var select: (String) -> Void
 
     var body: some View {
-        DetailHeaderView(header: Detail.header(owner, row: row, language: language), row: row, language: language)
+        DetailHeaderView(header: Detail.header(owner, row: row, language: language), row: row, language: language,
+                         physicalTotal: report?.host?.memTotalBytes)
         ForEach(Array(Detail.cards(owner, history: row.history, catalog: Advice.catalog, language: language,
                                    procs: procs, report: report).enumerated()),
                 id: \.offset) { _, card in
