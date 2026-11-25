@@ -224,6 +224,8 @@ let asyncChecks: [(String, @MainActor () async throws -> Void)] = [
     ("AgentToolsTests.openDesignHermesAndTheGatewayAreUnderAIAndAgent", AgentToolsTests.openDesignHermesAndTheGatewayAreUnderAIAndAgent),
     ("AgentToolsTests.kimiAndHermesHaveDisplayNames", AgentToolsTests.kimiAndHermesHaveDisplayNames),
     ("PluralTests.englishCountsOfOneAreSingular", PluralTests.englishCountsOfOneAreSingular),
+    ("UserReviewTests.kernelAndSwapMeanMemoryEvenWithKnownPaging", UserReviewTests.kernelAndSwapMeanMemoryEvenWithKnownPaging),
+    ("UserReviewTests.cpuPageKeepsMemoryAdviceWhenMemoryIsTight", UserReviewTests.cpuPageKeepsMemoryAdviceWhenMemoryIsTight),
     ("WhySlowUITests.ownerRound_pagedBar", WhySlowUITests.ownerRound_pagedBar),
     ("WhySlowUITests.ownerRound_memoryBarsWiring", WhySlowUITests.ownerRound_memoryBarsWiring),
     ("WhySlowUITests.ownerRound_amountCaption", WhySlowUITests.ownerRound_amountCaption),

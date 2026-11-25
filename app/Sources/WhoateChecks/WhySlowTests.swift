@@ -129,9 +129,13 @@ enum WhySlowTests {
             try expect(Diagnosis.make(report(host: host(pressure: pressure, swapIn: io, usage: usage)), language: .zh).state == want,
                    "\(pressure) io=\(io) usage=\(usage)")
         }
+        // Owner 2026-11-25 overturned "known zero paging stays tight": kernel CPU with a large
+        // swap is memory evidence on its own (UserReviewTests). A small kernel share stays tight.
         let zero = Diagnosis.make(try report(host: host(pressure: "warn", system: 70)), language: .zh)
-        expect(zero.state == .calm(tight: true))
-        expect(zero.explanation.contains("内存偏紧"))
+        expect(zero.state == .memoryShort, "\(zero.state)")
+        let quiet = Diagnosis.make(try report(host: host(pressure: "warn", system: 29.9)), language: .zh)
+        expect(quiet.state == .calm(tight: true))
+        expect(quiet.explanation.contains("内存偏紧"))
     }
 
     static func qa2_missingEvidence() throws {

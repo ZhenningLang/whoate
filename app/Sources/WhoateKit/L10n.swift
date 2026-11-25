@@ -54,6 +54,7 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case whyAlsoCPU, whySessionCount, whySaveAndRecover
     case whySessionOne, whySessionCountOne
     case whyPagingCPU, whyCulpritUnknown, whyTightUnknownPaging, whyMemoryOK, whyCPUPane, whyOnlyOne, whyNoPaging
+    case whyMemoryCPUAlso, whyMemoryCPUAlsoKernel, whyCPUMemoryTight
     case whyCategory, whyCategoryCalm, whyDotLabel, whyEyebrow, whyEyebrowName, whyHeadingTry
     case whyHeadingCPUNote, whyStillSlow, whyActivityMonitor
     case whyButtonCommand, whyButtonParts, whyButtonSessions, whyButtonJump, whyButtonDetails
@@ -280,6 +281,9 @@ public enum L10n {
         .whyCulpritUnknown: ("很遗憾，暂时无法读取核心数，无法给出有效建议", "Sorry, the core count is unavailable, so there is no useful suggestion"),
         .whyTightUnknownPaging: ("内存偏紧", "Memory is tight"),
         .whyMemoryOK: ("内存无压力", "No memory pressure"),
+        .whyMemoryCPUAlso: ("CPU 也满了：使用 %@ / %@ 核", "CPU is full too: %@ of %@ cores in use"),
+        .whyMemoryCPUAlsoKernel: ("CPU 也满了：使用 %@ / %@ 核，其中内核 %@ 核，多半在压缩内存和换页，先腾内存", "CPU is full too: %@ of %@ cores in use, %@ cores in the kernel, most likely compressing memory and paging; free memory first"),
+        .whyCPUMemoryTight: ("内存也偏紧（swap 已用 %@），下面也列了能腾内存的做法", "Memory is tight too (%@ of swap in use); ways to free memory are listed below as well"),
         .whyCPUPane: ("可查看 %@ 在运行什么", "Check what %@ is running"),
         .whyOnlyOne: ("仅一条建议", "Only one suggestion"),
         .whyNoPaging: ("，没有明显的换页", ", with no noticeable paging"),
