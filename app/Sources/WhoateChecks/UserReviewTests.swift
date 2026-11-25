@@ -144,4 +144,42 @@ enum UserReviewTests {
         let other = try decodeValue(Owner.self, ownerJSON("app:other", mem: gib, level: "watch", rule: "fast-growth"))
         try expect(require(DetailCopy.make(other, catalog: [:], language: .zh)).sections[1].text.contains("大任务"))
     }
+
+    /// M7: "Copy details" was 23KB: 30 processes with long command lines, and none of the
+    /// numbers that decide it. Now: the conclusion first, the key numbers (share of the
+    /// machine, open tabs, the last 30 minutes, the slowdown advice that names it), the top
+    /// ten process names; command lines only where they say what a process is.
+    static func copyDetailsLeadsWithTheConclusionAndKeyNumbers() throws {
+        typealias R3 = Phase10Round3Tests
+        let chromeJSON = ownerJSON("app:com.google.Chrome", mem: 26 * gib, cpu: 293, pids: Array(1...30).map { Int32(5000 + $0) }, overrides: [
+            "label": "Google Chrome",
+            "parts": [W.part("标签页进程", mem: UInt64(4.3 * Double(gib)))],
+            "facts": [["key": "chrome.open_tabs", "label": "开着的标签", "value": 234]]])
+        let report = try W.report([chromeJSON], host: W.host(pressure: "critical"))
+        let chrome = try require(report.owners.first)
+        let procs = (1...30).map { i in
+            R3.proc(Int32(5000 + i), 5000, "Google Chrome Helper (Renderer)", member: true, mem: UInt64(200 + i) << 20,
+                    argv: ["Google Chrome Helper (Renderer)", "--type=renderer", "--lang=zh-CN", String(repeating: "--flag ", count: 20)])
+        }
+        let history = [HistoryPoint](arrayLiteral:
+            try decodeValue(HistoryPoint.self, ["timestamp_s": 1000, "mem_bytes": UInt64(954) << 20]),
+            try decodeValue(HistoryPoint.self, ["timestamp_s": 2800, "mem_bytes": UInt64(2.8 * Double(gib))]))
+        let text = CopyInfo.text(owner: chrome, procs: procs, report: report, language: .zh, history: history)
+        let lines = text.split(separator: "\n").map(String.init)
+        expect(lines.count > 2 && lines[1].hasPrefix("建议："), "conclusion first:\n\(text)")
+        for want in ["相当于物理内存的 108%", "开着的标签：234", "最近 30 分钟：从 954M 涨到 2.8G",
+                     "卡顿 Tips：内存不够", "关闭不用的浏览器标签页", "进程（30 个），按内存前 10 个", "另有 20 个未列出"] {
+            expect(text.contains(want), "missing: \(want)\n\(text)")
+        }
+        expect(!text.contains("--type=renderer") && !text.contains("--flag"), "an app's command lines are noise:\n\(text)")
+        expect(lines.filter { $0.hasPrefix("  50") }.count == 10, "ten processes")
+        expect(text.utf8.count < 3000, "\(text.utf8.count) bytes")
+        // An orphan's command line is what says what it is: kept, top ten only.
+        let orphan = try decodeValue(Owner.self, ownerJSON("orphan:mock", mem: 23 << 20, level: "act", rule: "orphan-dev-server",
+                                                            kind: "orphan", pids: [70947]))
+        let node = [R3.proc(70947, 1, "node", member: true, mem: 23 << 20, argv: ["node", "~/scratchpad/mock/server.js", "--port", "4000"])]
+        let copied = CopyInfo.text(owner: orphan, procs: node, report: report, language: .en)
+        expect(copied.contains("70947  node  23M  node ~/scratchpad/mock/server.js --port 4000"), copied)
+        expect(copied.contains("under 1% of physical memory"), copied)
+    }
 }

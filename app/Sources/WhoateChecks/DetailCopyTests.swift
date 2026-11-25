@@ -421,22 +421,20 @@ enum DetailCopyTests {
     ]
     /// Fixed from a clean d38d845 before any production change (see the phase's qa.md).
     static let golden: [String: [String]] = [
-        "orphan-heavy zh": ["whoate 归属信息 ·  · 帮我判断保留还是关闭。不含对话内容。", "软件/会话：orphan:1", "种类：孤儿进程", "内存：9.0G", "CPU：1.0%",
-                            "归属理由：启动它的程序已经退出，macOS 收养了这些进程。", "原始证据：", "建议：无人管理的开发进程，占 9.00 GiB",
-                            "进程（1 个）：", "  命令行不可用", "  100"],
-        "orphan-heavy en": ["whoate owner info ·  · Help me decide whether to keep or close it. No conversation content.", "Software/session: orphan:1",
+        "orphan-heavy zh": ["whoate 归属信息 ·  · 帮我判断保留还是关闭。不含对话内容。", "建议：无人管理的开发进程，占 9.00 GiB", "软件/会话：orphan:1", "种类：孤儿进程", "内存：9.0G", "CPU：1.0%",
+                            "归属理由：启动它的程序已经退出，macOS 收养了这些进程。", "原始证据：", "进程（1 个）：", "  命令行不可用", "  100"],
+        "orphan-heavy en": ["whoate owner info ·  · Help me decide whether to keep or close it. No conversation content.", "Suggestion: Unmanaged development process; using 9.00 GiB", "Software/session: orphan:1",
                             "Kind: Orphan", "Memory: 9.0G", "CPU: 1.0%",
                             "Why grouped here: The program that started it has exited; macOS adopted these processes.", "Raw evidence: ",
-                            "Suggestion: Unmanaged development process; using 9.00 GiB", "Processes (1): ", "  Command lines unavailable", "  100"],
-        "system.fseventsd zh": ["whoate 归属信息 ·  · 帮我判断保留还是关闭。不含对话内容。", "软件/会话：system:1", "种类：系统", "内存：9.0G", "CPU：1.0%",
+                            "Processes (1): ", "  Command lines unavailable", "  100"],
+        "system.fseventsd zh": ["whoate 归属信息 ·  · 帮我判断保留还是关闭。不含对话内容。", "建议：fseventsd: 5769265152 bytes; 产品启发式，非 Apple 常态基线. 文件事件服务长期高占用，可能累积内存。", "软件/会话：system:1", "种类：系统", "内存：9.0G", "CPU：1.0%",
                                 "归属理由：按进程的父子关系归到这里。", "原始证据：",
-                                "建议：fseventsd: 5769265152 bytes; 产品启发式，非 Apple 常态基线. 文件事件服务长期高占用，可能累积内存。",
                                 "进程（1 个）：", "  命令行不可用", "  100"],
-        "system.fseventsd en": ["whoate owner info ·  · Help me decide whether to keep or close it. No conversation content.", "Software/session: system:1",
+        "system.fseventsd en": ["whoate owner info ·  · Help me decide whether to keep or close it. No conversation content.", "Suggestion: fseventsd: 5769265152 bytes; Product heuristic, not an Apple baseline. File event service stays large.", "Software/session: system:1",
                                 "Kind: System", "Memory: 9.0G", "CPU: 1.0%", "Why grouped here: Grouped here by parent and child processes.", "Raw evidence: ",
-                                "Suggestion: fseventsd: 5769265152 bytes; Product heuristic, not an Apple baseline. File event service stays large.",
                                 "Processes (1): ", "  Command lines unavailable", "  100"],
     ]
+    // Owner 2026-11-25 (review M7): the suggestion moved to the second line; the rest is unchanged.
     static func qa9_copiedTextIsUnchanged() throws {
         for (id, rule, kind, zh, en) in goldenInputs {
             for (language, text, name) in [(Language.zh, zh, "zh"), (Language.en, en, "en")] {

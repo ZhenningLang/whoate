@@ -56,6 +56,7 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case whyPagingCPU, whyCulpritUnknown, whyTightUnknownPaging, whyMemoryOK, whyCPUPane, whyOnlyOne, whyNoPaging
     case whyMemoryCPUAlso, whyMemoryCPUAlsoKernel, whyCPUMemoryTight
     case tabsOpen, whyTabsBrowser, detailBrowserGrowthImpact, detailBrowserGrowthAction
+    case copyTabs, copyTrend, copyTrendUp, copyTrendDown, copyTrendFlat, copySlowdown, copyProcessesTop
     case whyCategory, whyCategoryCalm, whyDotLabel, whyEyebrow, whyEyebrowName, whyHeadingTry
     case whyHeadingCPUNote, whyStillSlow, whyActivityMonitor
     case whyButtonCommand, whyButtonParts, whyButtonSessions, whyButtonJump, whyButtonDetails
@@ -284,6 +285,13 @@ public enum L10n {
         .whyTightUnknownPaging: ("内存偏紧", "Memory is tight"),
         .whyMemoryOK: ("内存无压力", "No memory pressure"),
         .tabsOpen: ("开着 %@ 个标签", "%@ tabs open"),
+        .copyTabs: ("开着的标签", "Open tabs"),
+        .copyTrend: ("最近 30 分钟", "Last 30 minutes"),
+        .copyTrendUp: ("从 %@ 涨到 %@", "rose from %@ to %@"),
+        .copyTrendDown: ("从 %@ 降到 %@", "fell from %@ to %@"),
+        .copyTrendFlat: ("基本持平，约 %@", "about flat, around %@"),
+        .copySlowdown: ("卡顿 Tips", "Slowdown tips"),
+        .copyProcessesTop: ("进程（%@ 个），按内存前 %@ 个", "Processes (%@), the top %@ by memory"),
         .whyTabsBrowser: ("%@ %@ 个标签", "%@ %@ tabs"),
         .detailBrowserGrowthImpact: ("浏览器开着 %@ 个标签。标签多时，新开和在后台刷新的标签会让占用一直上升，挤占其他程序的内存。", "The browser has %@ tabs open. With many tabs, new ones and those refreshing in the background keep its footprint rising and take memory from other programs."),
         .detailBrowserGrowthAction: ("把暂时不看的标签存成书签或关掉；浏览器的省内存模式能让后台标签休眠。", "Bookmark or close the tabs you are not reading; the browser's Memory Saver lets background tabs sleep."),

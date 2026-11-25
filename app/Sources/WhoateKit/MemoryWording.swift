@@ -88,11 +88,14 @@ public enum MemoryWording {
     /// (a footprint counts compressed and swapped memory, so it can pass 100%). Nil when
     /// nothing was read or the machine's size is unknown.
     public static func share(_ row: PanelRow, physicalTotal: UInt64?, _ language: Language) -> String? {
-        guard let total = physicalTotal, total > 0, row.memBytes > 0 else { return nil }
-        let pct = Double(row.memBytes) / Double(total) * 100
-        if pct < 1 { return row.unknownMemCount > 0 ? nil : L10n.text(.memShareUnderOne, language) }
+        share(row.memBytes, unknown: row.unknownMemCount, physicalTotal: physicalTotal, language)
+    }
+    public static func share(_ bytes: UInt64, unknown: Int, physicalTotal: UInt64?, _ language: Language) -> String? {
+        guard let total = physicalTotal, total > 0, bytes > 0 else { return nil }
+        let pct = Double(bytes) / Double(total) * 100
+        if pct < 1 { return unknown > 0 ? nil : L10n.text(.memShareUnderOne, language) }
         let value = String(format: "%.0f%%", pct)
-        return L10n.format(row.unknownMemCount > 0 ? .memShareAtLeast : .memShare, language, value)
+        return L10n.format(unknown > 0 ? .memShareAtLeast : .memShare, language, value)
     }
 
     /// A row's estimated part in physical memory; nil when it cannot be split.

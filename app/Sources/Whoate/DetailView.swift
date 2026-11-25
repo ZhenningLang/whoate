@@ -372,7 +372,8 @@ struct OwnerActions: View {
                 }
             }
             Button(L10n.text(.copyInfo, language)) {
-                copy(CopyInfo.text(owner: owner, procs: model.procs(owner.id), report: model.report, language: language))
+                copy(CopyInfo.text(owner: owner, procs: model.procs(owner.id), report: model.report, language: language,
+                                   history: model.histories[owner.id] ?? []))
                 model.markCopied(owner.id)
             }
             if let notice = model.notice {
