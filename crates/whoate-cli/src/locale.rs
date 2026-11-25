@@ -5,16 +5,19 @@ pub fn resolve(
     mut lookup: impl FnMut(&str) -> Option<OsString>,
     apple: impl FnOnce() -> Option<String>,
 ) -> Language {
-    for key in ["LC_ALL", "LC_MESSAGES", "LANG"] {
-        if let Some(raw) = lookup(key) {
-            let raw = raw.to_string_lossy();
-            let raw = raw.trim();
-            if raw.is_empty() || matches!(raw, "C" | "POSIX" | "C.UTF-8" | "C.utf8") {
-                continue;
-            }
-            return language(raw);
-        }
+    let mut setting = |key: &str| {
+        let raw = lookup(key)?;
+        let raw = raw.to_string_lossy();
+        let raw = raw.trim();
+        (!raw.is_empty() && !matches!(raw, "C" | "POSIX" | "C.UTF-8" | "C.utf8"))
+            .then(|| language(raw))
+    };
+    // LC_ALL and LC_MESSAGES are set on purpose. LANG is usually the terminal's default, so
+    // the macOS language (the app's) wins over it (owner 2026-11-25, review L6).
+    if let Some(chosen) = setting("LC_ALL").or_else(|| setting("LC_MESSAGES")) {
+        return chosen;
     }
+    let lang = setting("LANG");
     apple()
         .as_deref()
         .and_then(|text| {
@@ -36,6 +39,7 @@ pub fn resolve(
             let first = values.next()??;
             values.all(|item| item.is_some()).then(|| language(first))
         })
+        .or(lang)
         .unwrap_or(Language::En)
 }
 fn language(value: &str) -> Language {
@@ -96,7 +100,16 @@ mod tests {
                 None,
                 Language::Zh,
             ),
-            (vec![("LANG", "zh_CN.UTF-8")], Some("(en)"), Language::Zh),
+            // Owner 2026-11-25 (review L6): LANG is usually the terminal's default, so the
+            // macOS language (the app's) comes first; LANG is the fallback without one.
+            (vec![("LANG", "zh_CN.UTF-8")], Some("(en)"), Language::En),
+            (
+                vec![("LANG", "en_US.UTF-8")],
+                Some("(zh-Hans-CN)"),
+                Language::Zh,
+            ),
+            (vec![("LANG", "zh_CN.UTF-8")], None, Language::Zh),
+            (vec![("LANG", "zh_CN.UTF-8")], Some("broken"), Language::Zh),
             (
                 vec![("LANG", "C")],
                 Some("(\n \"zh-Hans\",\n en\n)"),
@@ -105,7 +118,8 @@ mod tests {
             (vec![], Some("(en, zh-Hans)"), Language::En),
             (vec![], Some("broken"), Language::En),
             (vec![], None, Language::En),
-            (vec![("LANG", "de_DE")], Some("(zh-Hans)"), Language::En),
+            (vec![("LANG", "de_DE")], Some("(zh-Hans)"), Language::Zh),
+            (vec![("LANG", "de_DE")], None, Language::En),
         ] {
             assert_eq!(
                 resolve(

@@ -56,7 +56,10 @@ fn phase04_args_reject_flags_without_a_contract_on_that_command() {
         vec!["kill", "123", "--prompts"],
         vec!["why", "123", "--by", "mem"],
         vec!["agents", "-n", "10"],
-        vec!["watch", "-n", "10"],
+        // Owner 2026-11-25 (review M3): watch's text list takes -n; its JSON lines stay whole.
+        vec!["watch", "-n", "10", "--json-lines"],
+        vec!["watch", "--by", "cpu", "--json-lines"],
+        vec!["kill", "123", "-v"],
     ] {
         let result = cli(&args);
         assert_eq!(result.status.code(), Some(2), "{args:?}");

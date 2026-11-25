@@ -26,6 +26,7 @@ whoate top --json
 whoate top --by cpu -n 20 --json
 whoate why 12345 --json
 whoate why 'agent:claude:session-id' --json
+whoate why chrome --json             # a name or session title works too
 whoate orphans --json
 whoate agents --json
 whoate pane '%12' --json
@@ -104,7 +105,10 @@ when whoate cannot tell, and for app, system and git fsmonitor owners.
 
 The default top sort is memory, descending. CPU sort uses `cpu_pct ?? cpu_pct_readable`;
 only rows with neither value sort last. Lower-bound displays keep their `≥` marker.
-`--by` and `-n` apply only to top. JSON is available on the single-query commands;
+`--by` and `-n` apply to top and to watch's text list (not to `--json-lines`). `why`
+also takes part of a name or session title, ignoring case; when several owners match
+equally it lists their IDs on stderr and exits 2. Text output is for people and may change:
+read `--json`; `-v` prints the full text. JSON is available on the single-query commands;
 watch uses `--json-lines`. Kill also accepts `--json` for its separate result envelope;
 other query flags remain unsupported by kill, insights and agent-guide.
 An act diagnosis anywhere in the selected population can produce exit 1 even if
@@ -204,7 +208,7 @@ EOF or refusal never auto-escalates. `still_alive` is not proof of termination.
 - 0: request processed normally, **not necessarily all processes exited**.
 - 1: act diagnosis (top/orphans/agents) **or a fatal runtime error**.
   With JSON, an `error` object distinguishes a fatal error from a report.
-- 2: invalid arguments.
+- 2: invalid arguments, or a `why` name that matches more than one owner.
 - 3: requested target does not exist. `missing process_missing` means the PID was
   confirmed absent when its turn came; it does not prove this run's signal arrived.
   `missing not_in_snapshot` does not prove the process exited.

@@ -3,6 +3,8 @@ mod locale;
 mod platform;
 mod privacy;
 mod render;
+#[cfg(test)]
+mod review_tests;
 mod terminate;
 mod watch;
 #[cfg(test)]
@@ -111,6 +113,7 @@ fn run(args: &cli::Cli) -> io::Result<i32> {
                 dry_run: *dry_run,
                 tty: io::stdin().is_terminal(),
                 language,
+                describe: describe(&plan, &report, snapshot),
             },
             &mut whoate_core::kill::MacBackend,
             &mut io::stdin().lock(),
@@ -120,15 +123,106 @@ fn run(args: &cli::Cli) -> io::Result<i32> {
     }
     let (output, code) = match public_view(&report, snapshot, args) {
         Ok(result) => result,
+        Err("ambiguous_target") => return ambiguous(&report, snapshot, args, language),
         Err(reason) => return fatal(args, 3, reason),
     };
     let text = if args.json {
         serde_json::to_string(&output).map_err(io::Error::other)? + "\n"
-    } else {
+    } else if args.verbose {
         render::report(&output, engine.catalog.all(), language)
+    } else {
+        let act = cli::act_names(&projected(&report, snapshot, args), args);
+        if matches!(args.command, None | Some(cli::Command::Top)) {
+            render::summary_as_listed(&output, language, &act)
+        } else {
+            render::summary(&output, language, &act)
+        }
     };
     io::stdout().lock().write_all(text.as_bytes())?;
     Ok(code)
+}
+
+/// Review M5: a name that matches several owners lists them and exits 2.
+fn ambiguous(
+    report: &whoate_core::model::Report,
+    snapshot: &whoate_core::snapshot::Snapshot,
+    args: &cli::Cli,
+    language: locale::Language,
+) -> io::Result<i32> {
+    let Some(cli::Command::Why { target }) = &args.command else {
+        return fatal(args, 3, "target_missing");
+    };
+    let projected = projected(report, snapshot, args);
+    let mut err = io::stderr().lock();
+    writeln!(
+        err,
+        "whoate: {}",
+        match language {
+            locale::Language::Zh =>
+                format!("“{}”匹配到多个，请用其中一个 ID：", render::safe(target)),
+            locale::Language::En => format!(
+                "\"{}\" matches more than one owner; use one of these IDs:",
+                render::safe(target)
+            ),
+        }
+    )?;
+    for o in cli::why_candidates(target, &projected) {
+        writeln!(
+            err,
+            "  {}  {}  {}",
+            render::safe(&o.id),
+            render::bytes(o.mem_bytes),
+            render::safe(&o.label)
+        )?;
+    }
+    if args.json {
+        writeln!(
+            io::stdout().lock(),
+            "{}",
+            serde_json::json!({"schema":"whoate/v1","error":{"code":2,"message":"ambiguous_target"}})
+        )?;
+    }
+    Ok(2)
+}
+
+/// Review L3: each PID in a kill preview with its command and folder.
+fn describe(
+    plan: &whoate_core::kill::KillPlan,
+    report: &whoate_core::model::Report,
+    snapshot: &whoate_core::snapshot::Snapshot,
+) -> std::collections::BTreeMap<i32, String> {
+    plan.pids
+        .iter()
+        .filter_map(|p| {
+            let proc = snapshot.procs.iter().find(|x| x.pid == p.pid)?;
+            let owner = report.owners.iter().find(|o| o.pids.contains(&p.pid));
+            let folder = proc
+                .cwd
+                .clone()
+                .or_else(|| owner.and_then(|o| o.origin.as_ref()?.cwd.clone()));
+            let mut parts = vec![proc.comm.clone()];
+            parts.extend(folder);
+            if let Some(o) = owner.filter(|o| o.label != proc.comm) {
+                parts.push(o.label.clone());
+            }
+            Some((p.pid, parts.join(" · ")))
+        })
+        .collect()
+}
+
+fn projected(
+    report: &whoate_core::model::Report,
+    snapshot: &whoate_core::snapshot::Snapshot,
+    args: &cli::Cli,
+) -> whoate_core::model::Report {
+    privacy::project(
+        report,
+        snapshot,
+        privacy::Policy {
+            prompts: args.prompts,
+            redact: args.redact,
+        },
+    )
 }
 
 fn public_view(

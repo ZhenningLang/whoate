@@ -42,6 +42,10 @@ whoate kill 12345 --dry-run          # preview; --yes only after a human approve
 whoate insights --list               # every knowledge-base entry, with source and date
 ```
 
+In a terminal, `whoate` prints a short list in your Mac's language (`LC_ALL` overrides
+it). `-v` adds process IDs and every detail, `whoate why chrome` finds an owner by name,
+and `whoate watch -n 15` redraws the top 15 in place. `whoate --help` lists the exit codes.
+
 - Every JSON document has `schema: "whoate/v1"`. Memory is in **bytes**; CPU is
   percent of one core. `null` means unknown, never zero.
 - Exit codes: `0` normal, `1` something needs action, or a fatal error (JSON then
@@ -57,7 +61,7 @@ whoate insights --list               # every knowledge-base entry, with source a
   Optional `cpu_children_pct` is the included reaped-child portion (omitted at zero).
   CPU sorting uses `cpu_pct_readable` when the total is unknown; the app still shows `≥`.
 - A full report's `host.cpu.attributed_pct` and `unattributed_pct` use one-core units
-  (100 = one core). The host CPU line and hover split the total into these two parts.
+  (100 = one core). The CLI's `-v` host line and the app's hover split the total into these two parts.
 - Optional `host.swap_in_bytes_per_s`, `host.swap_out_bytes_per_s` and
   `host.cpu.system_pct` give the paging rate and the kernel's CPU share.
 - Each owner's optional `origin.launched_from` says where it was started (a
@@ -252,12 +256,13 @@ brew install --cask zhenninglang/tap/whoate     # 菜单栏应用
 ### 给 agent 用
 
 - 让 agent 运行 `whoate top --json`（谁占内存）、`whoate why <pid>`（某个进程归谁、为什么）、`whoate agent-guide`（给 agent 的完整说明）；内存单位是字节，`null` 表示未知、不是 0。
+- 自己在终端里用：`whoate` 按 Mac 的系统语言列出前几名（设了 `LC_ALL` 就按它）；`-v` 显示进程号和全部细节；`whoate why chrome` 可以按名字查；`whoate watch -n 15` 原地刷新前 15 名；退出码含义见 `whoate --help`。
 
 <details>
 <summary>更多 JSON 细节</summary>
 
 - CPU 含已回收子进程，但不重复计算之前已经算过的部分。可选 `cpu_children_pct` 标出其中的已回收子进程部分，零值省略。按 CPU 排序时，读不全的行按读到的部分排序，界面仍显示「≥」。
-- 完整报告的 `host.cpu.attributed_pct` / `unattributed_pct` 分别表示已归属 / 未归属 CPU，100 表示一核；命令行主机块与界面整机 CPU 悬停显示这两部分。
+- 完整报告的 `host.cpu.attributed_pct` / `unattributed_pct` 分别表示已归属 / 未归属 CPU，100 表示一核；命令行加 `-v` 的主机块与界面整机 CPU 悬停显示这两部分。
 
 </details>
 

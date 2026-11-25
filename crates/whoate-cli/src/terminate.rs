@@ -7,6 +7,8 @@ pub struct Options {
     pub dry_run: bool,
     pub tty: bool,
     pub language: Language,
+    /// Review L3: what each PID is ("python3.13 · ~/project"), shown in the preview.
+    pub describe: std::collections::BTreeMap<i32, String>,
 }
 pub fn run(
     plan: &KillPlan,
@@ -47,16 +49,21 @@ fn run_inner(
     );
     if !json {
         out.write_all(preview.as_bytes())?;
+        for pid in &ids {
+            if let Some(what) = options.describe.get(pid) {
+                writeln!(out, "  {pid}  {}", crate::render::safe(what))?;
+            }
+        }
         writeln!(
             out,
-            "{}: {} bytes; {}",
+            "{}: {}; {}",
             options
                 .language
                 .choose("预计可腾出物理内存", "Estimated physical reclaim"),
             before
                 .target_resident_bytes
-                .map(|n| n.to_string())
-                .unwrap_or_else(|| "missing".into()),
+                .map(crate::render::bytes)
+                .unwrap_or_else(|| options.language.choose("未知", "unknown").into()),
             options.language.choose(
                 "RSS 粗估，非保证；共享页可能重复",
                 "RSS estimate, not guaranteed; shared pages may overlap"
@@ -308,6 +315,7 @@ mod tests {
                 dry_run: false,
                 tty: false,
                 language: Language::En,
+                describe: Default::default(),
             },
             &mut backend,
             &mut io::Cursor::new(b""),
@@ -334,6 +342,7 @@ mod tests {
                 dry_run: true,
                 tty: true,
                 language: Language::En,
+                describe: Default::default(),
             },
             &mut backend,
             &mut io::Cursor::new(b"yes\n"),
@@ -362,6 +371,7 @@ mod tests {
                 dry_run: true,
                 tty: false,
                 language: Language::En,
+                describe: Default::default(),
             },
             &mut fake,
             &mut io::Cursor::new(b""),
@@ -373,7 +383,8 @@ mod tests {
         assert!(text.contains("Estimated physical reclaim"));
         assert!(
             text.lines()
-                .any(|line| line.starts_with("Estimated physical reclaim: missing bytes;"))
+                // Review M2 (owner 2026-11-25): sizes and "unknown" in words, not "missing bytes".
+                .any(|line| line.starts_with("Estimated physical reclaim: unknown;"))
         );
         assert!(text.contains("not guaranteed"));
         assert!(fake.sent.is_empty());
@@ -395,7 +406,8 @@ mod tests {
                         yes,
                         dry_run,
                         tty,
-                        language: Language::En
+                        language: Language::En,
+                        describe: Default::default(),
                     },
                     &mut fake,
                     &mut &b"yes\n"[..],
@@ -426,6 +438,7 @@ mod tests {
                     dry_run: false,
                     tty,
                     language: Language::En,
+                    describe: Default::default(),
                 },
                 &mut fake,
                 &mut answer.as_bytes(),
@@ -447,6 +460,7 @@ mod tests {
                 dry_run: false,
                 tty: true,
                 language: Language::En,
+                describe: Default::default(),
             },
             &mut fake,
             &mut &b"yes\n"[..],
@@ -491,6 +505,7 @@ mod tests {
                     dry_run: false,
                     tty: false,
                     language: Language::En,
+                    describe: Default::default(),
                 },
                 &mut fake,
                 &mut &b""[..],
@@ -533,6 +548,7 @@ mod tests {
                     dry_run: false,
                     tty: false,
                     language: Language::En,
+                    describe: Default::default(),
                 },
                 &mut backend,
                 &mut &b"yes\n"[..],

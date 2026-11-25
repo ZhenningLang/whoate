@@ -1,93 +1,182 @@
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand, ValueEnum, parser::ValueSource};
 use std::time::Duration;
 
+const EXIT_CODES: &str = "Exit codes:
+  0  done
+  1  something needs attention (top, orphans, agents only), or whoate itself failed
+  2  invalid arguments, or a name that matches more than one owner
+  3  the PID, owner or pane was not found
+  4  refused: a protected process, or not permitted";
+
 #[derive(Debug, Parser)]
 #[command(
     name = "whoate",
     version,
-    about = "Attribute macOS process resources to their owners",
-    after_help = "Read-only validation capability: WHOATE_SESSION_PID=<positive Claude PID> restricts all session sources before open to that PID, and its transcript to the first user/assistant record pair (no tail or read-ahead). Other session sources are not opened. Unset preserves normal behavior; this never grants permission."
+    about = "See which app, coding-agent session or tmux pane is using your Mac's memory and CPU",
+    after_help = concat!(
+        "Exit codes:\n",
+        "  0  done\n",
+        "  1  something needs attention (top, orphans, agents only), or whoate itself failed\n",
+        "  2  invalid arguments, or a name that matches more than one owner\n",
+        "  3  the PID, owner or pane was not found\n",
+        "  4  refused: a protected process, or not permitted\n\n",
+        "Read-only validation capability: WHOATE_SESSION_PID=<positive Claude PID> restricts all session sources before open to that PID, and its transcript to the first user/assistant record pair (no tail or read-ahead). Other session sources are not opened. Unset preserves normal behavior; this never grants permission."
+    )
 )]
 pub struct Cli {
     #[command(subcommand)]
     pub command: Option<Command>,
+    /// Print JSON for programs and agents (schema whoate/v1)
     #[arg(long, global = true)]
     pub json: bool,
+    /// Include each session's first prompt and reply (off by default)
     #[arg(long, global = true, conflicts_with = "redact")]
     pub prompts: bool,
+    /// Hide session titles, folders and other personal text
     #[arg(long, global = true)]
     pub redact: bool,
+    /// Sample system memory now instead of using the cached reading
     #[arg(long, global = true)]
     pub fresh: bool,
+    /// Sort by memory or CPU
     #[arg(long, global = true, value_enum, default_value = "mem")]
     pub by: Sort,
+    /// How many rows to show
     #[arg(short = 'n', global = true, default_value_t = 10)]
     pub count: usize,
+    /// Show every detail: process IDs, evidence and sampling notes
+    #[arg(short = 'v', long, global = true)]
+    pub verbose: bool,
 }
 #[derive(Debug, Clone, Copy, ValueEnum)]
 pub enum Sort {
+    /// Memory footprint
     Mem,
+    /// CPU use
     Cpu,
 }
 #[derive(Debug, Subcommand)]
 pub enum Command {
+    /// List the owners using the most memory or CPU (the default)
+    #[command(after_help = EXIT_CODES)]
     Top,
+    /// Explain one owner, found by PID, owner ID or name
     Why {
-        #[arg(value_parser = kill_target)]
+        /// A PID, an owner ID such as app:com.google.Chrome, or part of a name or session title
+        #[arg(value_parser = why_target)]
         target: String,
     },
+    /// List processes whose terminal or tmux pane is gone
+    #[command(after_help = EXIT_CODES)]
     Orphans,
+    /// List groups of many similar processes
     Swarms,
+    /// List what runs in one tmux pane
     Pane {
+        /// A pane as %id or session:window.pane
         #[arg(value_parser = pane_target)]
         target: String,
     },
+    /// List coding-agent sessions
+    #[command(after_help = EXIT_CODES)]
     Agents,
+    /// Close owners or processes; without --yes it only previews
     Kill {
+        /// PIDs or owner IDs (see top or why)
         #[arg(required = true, num_args = 1.., value_parser = kill_target)]
         targets: Vec<String>,
+        /// Only show what would be closed
         #[arg(long)]
         dry_run: bool,
+        /// Send SIGTERM after the preview
         #[arg(long)]
         yes: bool,
     },
+    /// Refresh the list until Ctrl-C
     Watch {
+        /// How often to print, at least 1s (for example 2s or 1500ms)
         #[arg(long, default_value = "2s", value_parser = interval)]
         interval: Duration,
+        /// Print one JSON report per line instead of the list
         #[arg(long)]
         json_lines: bool,
     },
+    /// Print the guide for coding agents (the bundled SKILL.md)
     AgentGuide,
+    /// List the built-in explanations whoate can attach to an owner
     Insights {
+        /// Print the whole catalog
         #[arg(long, required = true)]
         list: bool,
     },
 }
 
-/// Global flags stay available before/after a subcommand, but only where their
-/// behavior is defined. Check value sources so explicit defaults are not no-ops.
-pub fn parse() -> Cli {
-    let matches = Cli::command().get_matches();
-    let (name, selected) = matches.subcommand().unwrap_or(("top", &matches));
+const GLOBAL_FLAGS: [&str; 7] = [
+    "json", "prompts", "redact", "fresh", "by", "count", "verbose",
+];
+/// Where each global flag has a defined behavior. Owner 2026-11-25 (review M3): watch's
+/// text list takes -n and --by; its JSON lines stay whole reports.
+fn allowed(flag: &str, name: &str) -> bool {
     let query = matches!(
         name,
         "top" | "why" | "orphans" | "swarms" | "pane" | "agents"
     );
-    for flag in ["json", "prompts", "redact", "fresh", "by", "count"] {
-        let supplied = selected.value_source(flag) == Some(ValueSource::CommandLine)
-            || matches.value_source(flag) == Some(ValueSource::CommandLine);
-        let allowed = match flag {
-            "by" | "count" => name == "top",
-            "json" => query || name == "kill",
-            _ => query || name == "watch",
-        };
-        if supplied && !allowed {
-            Cli::command()
-                .error(
-                    clap::error::ErrorKind::ArgumentConflict,
-                    format!("{flag} is not supported by {name}"),
-                )
-                .exit();
+    match flag {
+        "by" | "count" => name == "top" || name == "watch",
+        "json" => query || name == "kill",
+        _ => query || name == "watch",
+    }
+}
+
+/// The command line with help that lists, for each subcommand, only the flags it takes
+/// (review M1). An unsupported global flag is shadowed by a hidden local copy, so it still
+/// parses and `parse` still rejects it with the same message.
+pub fn command() -> clap::Command {
+    let mut cmd = Cli::command();
+    let globals: Vec<clap::Arg> = cmd
+        .get_arguments()
+        .filter(|a| a.is_global_set())
+        .cloned()
+        .collect();
+    let names: Vec<String> = cmd
+        .get_subcommands()
+        .map(|s| s.get_name().to_string())
+        .collect();
+    for name in names {
+        for arg in &globals {
+            if !allowed(arg.get_id().as_str(), &name) {
+                let hidden = arg.clone().global(false).hide(true);
+                cmd = cmd.mut_subcommand(&name, |sub| sub.arg(hidden));
+            }
+        }
+    }
+    cmd
+}
+
+/// Global flags stay available before/after a subcommand, but only where their
+/// behavior is defined. Check value sources so explicit defaults are not no-ops.
+pub fn parse() -> Cli {
+    let matches = command().get_matches();
+    let (name, selected) = matches.subcommand().unwrap_or(("top", &matches));
+    let supplied = |flag: &str| {
+        selected.value_source(flag) == Some(ValueSource::CommandLine)
+            || matches.value_source(flag) == Some(ValueSource::CommandLine)
+    };
+    let reject = |message: String| -> ! {
+        command()
+            .error(clap::error::ErrorKind::ArgumentConflict, message)
+            .exit()
+    };
+    for flag in GLOBAL_FLAGS {
+        if supplied(flag) && !allowed(flag, name) {
+            reject(format!("{flag} is not supported by {name}"));
+        }
+    }
+    if name == "watch" && selected.get_flag("json_lines") {
+        for flag in ["by", "count", "verbose"] {
+            if supplied(flag) {
+                reject(format!("{flag} is not supported by watch --json-lines"));
+            }
         }
     }
     Cli::from_arg_matches(&matches).unwrap_or_else(|error| error.exit())
@@ -104,6 +193,15 @@ fn kill_target(value: &str) -> Result<String, String> {
         positive_pid(value)?;
     } else if !value.contains(':') || value.chars().any(char::is_control) {
         return Err("expected a positive PID or owner-id".into());
+    }
+    Ok(value.into())
+}
+/// Review M5: why also takes a name. Digits and a leading '-' are still PIDs.
+fn why_target(value: &str) -> Result<String, String> {
+    if value.bytes().all(|b| b.is_ascii_digit()) || value.starts_with('-') {
+        positive_pid(value)?;
+    } else if value.trim().is_empty() || value.chars().any(char::is_control) {
+        return Err("expected a positive PID, an owner-id or a name".into());
     }
     Ok(value.into())
 }
@@ -142,6 +240,38 @@ use whoate_core::{
     snapshot::Snapshot,
 };
 
+/// Owners whose name matches `target`, ignoring case: label, owner ID (an app's holds its bundle ID),
+/// session title or name. Ordered by memory, largest first. It reads the projected report,
+/// so `--redact` hides titles from matching as well as from display.
+pub fn why_candidates<'a>(target: &str, report: &'a Report) -> Vec<&'a whoate_core::model::Owner> {
+    let needle = target.to_lowercase();
+    let hit = |text: &str| text.to_lowercase().contains(&needle);
+    // Best tier first: the whole name, part of the name or title, then part of the ID
+    // (a Chrome web app's ID holds "chrome"; its name does not).
+    let tier = |o: &whoate_core::model::Owner| {
+        let title = o.agent.as_ref().is_some_and(|a| {
+            a.title.as_deref().is_some_and(hit) || a.name.as_deref().is_some_and(hit)
+        });
+        if o.label.to_lowercase() == needle {
+            Some(0)
+        } else if hit(&o.label) || title {
+            Some(1)
+        } else if hit(&o.id) {
+            Some(2)
+        } else {
+            None
+        }
+    };
+    let best = report.owners.iter().filter_map(tier).min();
+    let mut found: Vec<_> = report
+        .owners
+        .iter()
+        .filter(|o| best.is_some() && tier(o) == best)
+        .collect();
+    found.sort_by(|a, b| b.mem_bytes.cmp(&a.mem_bytes).then_with(|| a.id.cmp(&b.id)));
+    found
+}
+
 pub fn view(
     input: &Report,
     snapshot: &Snapshot,
@@ -149,9 +279,23 @@ pub fn view(
 ) -> Result<(Report, i32), &'static str> {
     let mut output = input.clone();
     match &args.command {
-        Some(Command::Why { target }) => output.owners.retain(|o| {
-            o.id == *target || target.parse::<i32>().is_ok_and(|pid| o.pids.contains(&pid))
-        }),
+        Some(Command::Why { target }) => {
+            let exact = |o: &whoate_core::model::Owner| {
+                o.id == *target || target.parse::<i32>().is_ok_and(|pid| o.pids.contains(&pid))
+            };
+            if output.owners.iter().any(exact) {
+                output.owners.retain(exact);
+            } else {
+                let ids: Vec<String> = why_candidates(target, &output)
+                    .into_iter()
+                    .map(|o| o.id.clone())
+                    .collect();
+                if ids.len() > 1 {
+                    return Err("ambiguous_target");
+                }
+                output.owners.retain(|o| ids.contains(&o.id));
+            }
+        }
         Some(Command::Pane { target }) => {
             let pane = if target.starts_with('%') {
                 target.as_str()
@@ -185,33 +329,9 @@ pub fn view(
         return Err("target_missing");
     }
     let top = matches!(args.command, None | Some(Command::Top));
-    let act = matches!(
-        args.command,
-        None | Some(Command::Top | Command::Orphans | Command::Agents)
-    ) && (output.owners.iter().any(|o| o.verdict.level == Level::Act)
-        || input.swarms.iter().any(|s| {
-            s.verdict.level == Level::Act
-                && s.owners
-                    .iter()
-                    .any(|r| output.owners.iter().any(|o| o.id == r.id))
-        }));
+    let act = !act_in(input, &output, args).is_empty();
     if top {
-        output.owners.sort_by(|a, b| {
-            let order = match args.by {
-                Sort::Mem => b.mem_bytes.cmp(&a.mem_bytes),
-                Sort::Cpu => match (
-                    a.cpu_pct.or(a.cpu_pct_readable),
-                    b.cpu_pct.or(b.cpu_pct_readable),
-                ) {
-                    (Some(a), Some(b)) => b.total_cmp(&a),
-                    (Some(_), None) => std::cmp::Ordering::Less,
-                    (None, Some(_)) => std::cmp::Ordering::Greater,
-                    _ => std::cmp::Ordering::Equal,
-                },
-            };
-            order.then_with(|| a.id.cmp(&b.id))
-        });
-        output.owners.truncate(args.count);
+        rank(&mut output, args.by, args.count);
     }
     output.swarms.retain(|s| {
         s.owners
@@ -219,6 +339,67 @@ pub fn view(
             .any(|r| output.owners.iter().any(|o| o.id == r.id))
     });
     Ok((output, i32::from(act)))
+}
+
+/// What makes exit status 1: act owners and act swarms in the selected population, before
+/// `-n` cuts it. Only top, orphans and agents use it. Names are the owners' or swarms'
+/// labels, so the text can say which rows they are (review M4).
+fn act_in(input: &Report, population: &Report, args: &Cli) -> Vec<String> {
+    if !matches!(
+        args.command,
+        None | Some(Command::Top | Command::Orphans | Command::Agents)
+    ) {
+        return vec![];
+    }
+    let mut names: Vec<String> = population
+        .owners
+        .iter()
+        .filter(|o| o.verdict.level == Level::Act)
+        .map(|o| o.label.clone())
+        .collect();
+    names.extend(
+        input
+            .swarms
+            .iter()
+            .filter(|s| {
+                s.verdict.level == Level::Act
+                    && s.owners
+                        .iter()
+                        .any(|r| population.owners.iter().any(|o| o.id == r.id))
+            })
+            .map(|s| s.label.clone()),
+    );
+    names
+}
+/// `act_in` for a whole command: its filter, no `-n`.
+pub fn act_names(input: &Report, args: &Cli) -> Vec<String> {
+    let mut population = input.clone();
+    match &args.command {
+        Some(Command::Orphans) => population.owners.retain(|o| o.kind == OwnerKind::Orphan),
+        Some(Command::Agents) => population.owners.retain(|o| o.agent.is_some()),
+        _ => {}
+    }
+    act_in(input, &population, args)
+}
+
+/// top's order and cut, also used by watch's text list.
+pub fn rank(output: &mut Report, by: Sort, count: usize) {
+    output.owners.sort_by(|a, b| {
+        let order = match by {
+            Sort::Mem => b.mem_bytes.cmp(&a.mem_bytes),
+            Sort::Cpu => match (
+                a.cpu_pct.or(a.cpu_pct_readable),
+                b.cpu_pct.or(b.cpu_pct_readable),
+            ) {
+                (Some(a), Some(b)) => b.total_cmp(&a),
+                (Some(_), None) => std::cmp::Ordering::Less,
+                (None, Some(_)) => std::cmp::Ordering::Greater,
+                _ => std::cmp::Ordering::Equal,
+            },
+        };
+        order.then_with(|| a.id.cmp(&b.id))
+    });
+    output.owners.truncate(count);
 }
 
 #[cfg(test)]

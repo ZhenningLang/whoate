@@ -49,6 +49,186 @@ pub fn insights(entries: &[Insight], lang: Language) -> String {
     }
     out
 }
+/// Sizes as the app shows them: 26.2G, 23M, 992K (review M2).
+pub fn bytes(n: u64) -> String {
+    const K: f64 = 1024.0;
+    let v = n as f64;
+    if v >= K * K * K {
+        format!("{:.1}G", v / (K * K * K))
+    } else if v >= K * K {
+        format!("{:.0}M", v / (K * K))
+    } else if v >= K {
+        format!("{:.0}K", v / K)
+    } else {
+        format!("{n}B")
+    }
+}
+fn level(level: whoate_core::model::Level, lang: Language) -> &'static str {
+    use whoate_core::model::Level;
+    // The app's words (review L6): its filter is "需要处理 / Needs attention".
+    match level {
+        Level::Act => lang.choose("需要处理", "Needs attention"),
+        Level::Watch => lang.choose("留意", "Watch"),
+        Level::Ok => lang.choose("正常", "Normal"),
+    }
+}
+fn kind(kind: whoate_core::model::OwnerKind, lang: Language) -> &'static str {
+    use whoate_core::model::OwnerKind;
+    match kind {
+        OwnerKind::TmuxPane => "tmux",
+        OwnerKind::AgentSession => lang.choose("会话", "session"),
+        OwnerKind::App => lang.choose("应用", "app"),
+        OwnerKind::Orphan => lang.choose("孤儿", "orphan"),
+        OwnerKind::Service => lang.choose("服务", "service"),
+        OwnerKind::System => lang.choose("系统", "system"),
+    }
+}
+/// What a person sees by default (owner 2026-11-25, review M2/L5/L6): sizes in G/M, the
+/// app's words in the system language, rows by memory unless top already ordered them,
+/// and no process IDs or sampling internals; `-v` prints `report`. `act` says the exit
+/// status will be 1, so the reason is on screen.
+pub fn summary(report: &Report, lang: Language, act: &[String]) -> String {
+    summary_in(report, lang, act, true)
+}
+/// `top` has already ordered and cut its rows (by memory or CPU): keep them as they are.
+pub fn summary_as_listed(report: &Report, lang: Language, act: &[String]) -> String {
+    summary_in(report, lang, act, false)
+}
+fn summary_in(report: &Report, lang: Language, act: &[String], by_memory: bool) -> String {
+    use whoate_core::snapshot::Pressure;
+    let mut out = String::new();
+    writeln!(out, "whoate · {}", safe(&report.taken_at)).unwrap();
+    if let Some(h) = &report.host {
+        let pressure = match h.pressure {
+            Pressure::Normal => lang.choose("正常", "normal"),
+            Pressure::Warn => lang.choose("偏紧", "tight"),
+            Pressure::Critical => lang.choose("紧张", "critical"),
+        };
+        writeln!(
+            out,
+            "{} {} / {} · {} {} · swap {} · {} {}",
+            lang.choose("内存", "Memory"),
+            bytes(h.mem_used_bytes),
+            bytes(h.mem_total_bytes),
+            lang.choose("压缩", "compressed"),
+            bytes(h.compressed_bytes),
+            bytes(h.swap_used_bytes),
+            lang.choose("压力", "pressure"),
+            pressure
+        )
+        .unwrap();
+        if let Some(cpu) = &h.cpu
+            && cpu.status == whoate_core::snapshot::Freshness::Fresh
+            && let Some((usage, cores)) = cpu.usage_pct.zip(cpu.logical_cores)
+        {
+            let used = usage * f64::from(cores) / 100.0;
+            let kernel = cpu
+                .system_pct
+                .map(|k| k * f64::from(cores) / 100.0)
+                .filter(|k| *k >= 0.05)
+                .map(|k| match lang {
+                    Language::Zh => format!("，其中内核 {k:.1} 核"),
+                    Language::En => format!(", {k:.1} in the kernel"),
+                })
+                .unwrap_or_default();
+            match lang {
+                Language::Zh => writeln!(out, "CPU 使用 {used:.1} / {cores} 核{kernel}"),
+                Language::En => writeln!(out, "CPU {used:.1} of {cores} cores in use{kernel}"),
+            }
+            .unwrap();
+        }
+    }
+    let mut owners: Vec<_> = report.owners.iter().collect();
+    if by_memory {
+        owners.sort_by(|a, b| b.mem_bytes.cmp(&a.mem_bytes).then_with(|| a.id.cmp(&b.id)));
+    }
+    if !owners.is_empty() {
+        writeln!(
+            out,
+            "\n{:>7}  {:>6}  {}",
+            lang.choose("占用", "Memory"),
+            "CPU",
+            lang.choose("名称", "Name")
+        )
+        .unwrap();
+    }
+    for o in owners {
+        let mem = if o.unknown_mem_count > 0 {
+            format!("≥{}", bytes(o.mem_bytes))
+        } else {
+            bytes(o.mem_bytes)
+        };
+        let cpu = match (o.cpu_pct, o.cpu_pct_readable) {
+            (Some(n), _) => format!("{n:.0}%"),
+            (None, Some(n)) => format!("≥{n:.0}%"),
+            _ => "?".into(),
+        };
+        writeln!(
+            out,
+            "{mem:>7}  {cpu:>6}  {}  ({} · {})",
+            safe(&o.label),
+            kind(o.kind, lang),
+            level(o.verdict.level, lang)
+        )
+        .unwrap();
+        if o.verdict.level != whoate_core::model::Level::Ok {
+            writeln!(out, "{:>17}{}", "", safe(&o.verdict.text)).unwrap();
+        }
+    }
+    for g in &report.swarms {
+        writeln!(
+            out,
+            "\n{} {}: {} {} · {}",
+            lang.choose("群组", "Group"),
+            safe(&g.label),
+            g.count,
+            lang.choose("个进程", "processes"),
+            bytes(g.mem_bytes)
+        )
+        .unwrap();
+    }
+    writeln!(out).unwrap();
+    if !act.is_empty() {
+        // Rows past -n count too, so they are named here (seen live 11-25).
+        let mut counts: Vec<(&str, usize)> = vec![];
+        for name in act {
+            match counts.iter_mut().find(|(n, _)| *n == name.as_str()) {
+                Some((_, c)) => *c += 1,
+                None => counts.push((name, 1)),
+            }
+        }
+        let mut names: Vec<String> = counts
+            .iter()
+            .take(5)
+            .map(|(n, c)| {
+                if *c > 1 {
+                    format!("{} ×{c}", safe(n))
+                } else {
+                    safe(n)
+                }
+            })
+            .collect();
+        if counts.len() > 5 {
+            names.push("…".into());
+        }
+        let names = names.join(lang.choose("、", ", "));
+        match lang {
+            Language::Zh => writeln!(out, "需要处理：{names}，所以退出码 1"),
+            Language::En => writeln!(out, "Needs attention: {names}, so the exit code is 1"),
+        }
+        .unwrap();
+    }
+    writeln!(
+        out,
+        "{}",
+        lang.choose(
+            "加 -v 看进程号和全部细节；加 --json 给程序读",
+            "Add -v for process IDs and every detail; --json for programs"
+        )
+    )
+    .unwrap();
+    out
+}
 pub fn report(report: &Report, catalog: &[Insight], lang: Language) -> String {
     let mut out = String::new();
     writeln!(out, "whoate  {}", safe(&report.taken_at)).unwrap();
