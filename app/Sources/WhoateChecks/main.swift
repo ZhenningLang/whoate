@@ -202,6 +202,7 @@ for (name, check) in checks where filter.map({ name.contains($0) }) ?? true {
     }
 }
 let asyncChecks: [(String, @MainActor () async throws -> Void)] = [
+    ("UserReviewTests.filterThatHidesTheSelectionMovesIt", UserReviewTests.filterThatHidesTheSelectionMovesIt),
     ("WhySlowUITests.qa2_defaultLanding", WhySlowUITests.qa2_defaultLanding),
     ("WhySlowUITests.qa2_focusSurvivesTheVisibilityReset", WhySlowUITests.qa2_focusSurvivesTheVisibilityReset),
     ("WhySlowUITests.qa7_browserAndSessions", WhySlowUITests.qa7_browserAndSessions),

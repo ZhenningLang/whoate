@@ -55,4 +55,30 @@ enum UserReviewTests {
         let calm = Diagnosis.make(try W.report([chrome()], host: reviewHost(pressure: "normal", system: 10)), language: .zh)
         expect(!calm.suggestions.contains { $0.kind == .browserTabs } && calm.explanation.contains("内存无压力"), calm.explanation)
     }
+
+    /// L4: the review switched to "needs action" with Chrome selected; the list showed four
+    /// orphans and the detail still showed Chrome. A filter that hides the selection now
+    /// selects its first row; a filter that keeps it leaves it alone.
+    @MainActor static func filterThatHidesTheSelectionMovesIt() async throws {
+        let report = try W.report([
+            ownerJSON("app:com.google.Chrome", mem: 26 * gib),
+            ownerJSON("orphan:big", mem: 23 << 20, level: "act", kind: "orphan"),
+            ownerJSON("orphan:small", mem: 12 << 20, level: "act", kind: "orphan"),
+        ], host: W.host())
+        let (model, _) = try await W.model(report)
+        model.selectCategory(.all)
+        model.selectedOwnerID = "app:com.google.Chrome"
+        model.selectCategory(.needsAction)
+        expect(model.selectedOwnerID == "orphan:big", model.selectedOwnerID ?? "nil")
+        model.selectedOwnerID = "orphan:small"
+        model.selectCategory(.orphans)
+        expect(model.selectedOwnerID == "orphan:small", model.selectedOwnerID ?? "nil")
+        model.selectCategory(.growing)
+        expect(model.selectedOwnerID == nil, model.selectedOwnerID ?? "nil")
+        // The slowdown page has no list; it keeps the selection for the way back.
+        model.selectedOwnerID = "app:com.google.Chrome"
+        model.selectCategory(.why)
+        expect(model.selectedOwnerID == "app:com.google.Chrome")
+        model.stop()
+    }
 }

@@ -142,6 +142,19 @@ public final class AppModel {
         guard next != category else { return }
         markMainSelection()
         category = next
+        keepSelectionInList()
+    }
+    /// Owner 2026-11-25 (review L4): the detail follows the list. A list that does not hold
+    /// the selected row selects its first row instead, or nothing when it is empty. The
+    /// slowdown page has no list and keeps the selection for the way back.
+    func keepSelectionInList() {
+        guard category != .why, report != nil else { return }
+        let listed = rows(limit: .max).filter { MainWindowModel.matches($0, category) }
+        if let id = selectedOwnerID, listed.contains(where: { $0.id == id }) { return }
+        let shown = category == .tmux
+            ? MainWindowModel.tmuxList(MainWindowModel.tmuxGroups(listed, sort: sort), expanded: expandedPanes).map(\.id)
+            : listed.map(\.id)
+        selectedOwnerID = shown.first
     }
     /// Carries out a landing the rules in `decideDefaultTarget` chose, once.
     public func applyDefaultTarget() {
