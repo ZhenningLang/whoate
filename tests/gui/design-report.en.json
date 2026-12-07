@@ -24,6 +24,7 @@
   "共找到 3 个失效链接……": "Found 3 broken links…",
   "可执行文件相同：python3.13": "Same executable: python3.13",
   "分散在多个归属里，各自 1–6 份。": "Spread over several owners, 1–6 copies each.",
-  "各归属分别启动 com.apple.WebKit，共 12 份 1130.8 MiB；关掉闲置归属能一起释放": "Owners independently started com.apple.WebKit: 12 copies, 1130.8 MiB; close idle owners to release them together"
+  "各归属分别启动 com.apple.WebKit，共 12 份 1130.8 MiB；关掉闲置归属能一起释放": "Owners independently started com.apple.WebKit: 12 copies, 1130.8 MiB; close idle owners to release them together",
+  "开着的标签": "Open tabs"
  }
 }

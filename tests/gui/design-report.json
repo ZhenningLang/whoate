@@ -687,7 +687,13 @@
      "unknown_mem_count": 0
     }
    ],
-   "facts": [],
+   "facts": [
+    {
+     "key": "brave.open_tabs",
+     "label": "开着的标签",
+     "value": 46
+    }
+   ],
    "insights": [
     "brave.memory-saver-off",
     "brave.extensions"

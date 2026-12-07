@@ -66,10 +66,10 @@ def part(name, mem, count, first_pid, unknown=0):
 
 
 def owner(id, kind, label, mem, cpu, pids, verdict, origin=None, agent=None, evidence=(), parts=(), insights=(),
-          hist=(), unknown=0, cpu_unknown=None, reclaimable=None, launched=None):
+          hist=(), unknown=0, cpu_unknown=None, reclaimable=None, launched=None, facts=()):
     o = {"id": id, "kind": kind, "label": label, "mem_bytes": int(mem), "unknown_mem_count": unknown,
          "cpu_pct": cpu, "pids": pids, "origin": origin, "agent": agent, "evidence": list(evidence),
-         "parts": list(parts), "facts": [], "insights": list(insights), "history": list(hist), "verdict": verdict}
+         "parts": list(parts), "facts": list(facts), "insights": list(insights), "history": list(hist), "verdict": verdict}
     # R21: every owner of the user's account has an RSS (about 40% of its footprint, the
     # rest compressed or swapped, as on the owner's machine); other accounts' system
     # processes cannot be read.
@@ -177,6 +177,8 @@ def report():
               parts=[part("Brave Browser Helper (Renderer)", 3.1 * G, 14, 951004, unknown=3),
                      part("Brave Browser Helper (GPU)", 0.6 * G, 1, 951002), part("Brave Browser", 0.5 * G, 1, 951000)],
               insights=["brave.memory-saver-off", "brave.extensions"],
+              # 0.1.2 (review H3): the tab count read from the session file; 46 tabs in 14 renderers.
+              facts=[{"key": "brave.open_tabs", "label": "开着的标签", "value": 46}],
               hist=history(3.6 * G, 4.2 * G, cpu=6, unknown=3, cpu_unknown=3), unknown=3, cpu_unknown=3),
         owner("app:com.openai.codex", "app", "ChatGPT", 3.1 * G, 4.2, list(range(960000, 960020)),
               verdict("ok", "default", "正常"),
