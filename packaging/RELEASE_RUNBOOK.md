@@ -86,10 +86,27 @@ git -C "$TAP" push origin HEAD
 
 ## 5. GitHub Pages
 
-First release only:
+First release only (Pages was turned on at 0.1.0):
 
 ```sh
 gh api -X POST repos/ZhenningLang/whoate/pages -f build_type=workflow
+```
+
+Custom domain, once. The site, README, tap and launch drafts all link to
+`https://whoate.dev/`; without this step that address does not resolve.
+DNS lives at Cloudflare (zone `whoate.dev`). Add the apex A and AAAA records
+listed in GitHub's docs ("Managing a custom domain for your GitHub Pages
+site", apex domain section), proxy off (grey cloud). Then:
+
+```sh
+gh api -X PUT repos/ZhenningLang/whoate/pages -f cname=whoate.dev
+gh api repos/ZhenningLang/whoate/pages --jq '.cname,.https_certificate.state'   # whoate.dev, approved
+gh api -X PUT repos/ZhenningLang/whoate/pages -F https_enforced=true            # after the certificate is approved
+```
+
+Every release:
+
+```sh
 gh workflow run Pages --ref main
 gh run list --workflow Pages --limit 1
 curl -sI https://whoate.dev/ | head -1      # HTTP/2 200
