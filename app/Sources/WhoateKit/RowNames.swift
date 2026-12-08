@@ -166,12 +166,16 @@ public enum RowNames {
     /// so the panel's width goes to what differs (design round 1, finding 1).
     static func appSubtitle(_ o: Owner, kind: String, _ language: Language) -> String {
         var parts = [kind]
+        // Review H3: a browser says how many tabs are open right after the kind word; the
+        // process count then gives way (the row has room for three pieces).
+        let tabs = o.openTabs.map { L10n.format(.tabsOpen, language, "\($0)") }
+        if let tabs { parts.append(tabs) }
         if let top = o.parts.max(by: { $0.memBytes < $1.memBytes }), top.name != o.label {
             var part = top
             if part.name.hasPrefix(o.label + " ") { part.name.removeFirst(o.label.count + 1) }
             parts.append(part.displayName)
         }
-        if o.pids.count > 1 { parts.append(L10n.format(.processCount, language, "\(o.pids.count)")) }
+        if tabs == nil, o.pids.count > 1 { parts.append(L10n.format(.processCount, language, "\(o.pids.count)")) }
         return parts.joined(separator: " · ")
     }
 

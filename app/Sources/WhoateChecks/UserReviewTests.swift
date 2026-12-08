@@ -130,6 +130,16 @@ enum UserReviewTests {
         expect(Panel.subtitle(one, .en).hasPrefix("1 tab open · "), Panel.subtitle(one, .en))
         let unknown = try decodeValue(Owner.self, browser("app:com.google.Chrome", tabs: nil))
         expect(unknown.openTabs == nil && !Panel.subtitle(unknown, .zh).contains("个标签"))
+        // 2026-12-07 screenshots: the rows on screen go through RowNames.apply, which
+        // rewrites an app's subtitle; the count must survive that, right after the kind word.
+        let listed = try W.report([browser("app:com.google.Chrome", tabs: 234), browser("app:com.brave.Browser", tabs: nil)])
+        for (language, want) in [(Language.zh, "桌面应用 · 开着 234 个标签 · 标签页进程"), (.en, "App · 234 tabs open · 标签页进程")] {
+            let rows = RowNames.apply(Panel.rows(listed, sort: .memory, language: language, limit: .max), report: listed, language: language)
+            let row = try require(rows.first { $0.id == "app:com.google.Chrome" })
+            expect(row.subtitle == want, row.subtitle)
+            let other = try require(rows.first { $0.id == "app:com.brave.Browser" })
+            expect(!other.subtitle.contains("234") && !other.subtitle.contains("tabs open") && !other.subtitle.contains("个标签"), other.subtitle)
+        }
         // The slowdown advice names the count.
         let d = Diagnosis.make(try W.report([browser("app:com.google.Chrome", tabs: 234), browser("app:com.brave.Browser", tabs: 33)],
                                             host: W.host(pressure: "critical")), language: .zh)
