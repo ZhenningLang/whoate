@@ -92,7 +92,9 @@ struct WhoateApp: App {
     /// row's owner goes through AppModel.select: its category, scrolled into view (R9).
     private func open(_ ownerID: String?) {
         if let ownerID { delegate.model.select(ownerID) }
-        switch WindowPolicy.open(mainWindowExists: delegate.mainWindows.exists) {
+        let action = WindowPolicy.open(mainWindowExists: delegate.mainWindows.exists)
+        delegate.model.noteMainOpen(ownerID: ownerID, isNewWindow: action == .create)
+        switch action {
         case .bringToFront: delegate.mainWindows.bringToFront()
         case .create:
             openWindow(id: "main")
@@ -149,6 +151,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Opt-in safe event log; no process, argv or session source content.
             appendLine("\(Date().timeIntervalSince1970)\t\(mode)\n", to: path, failure: "schedule_log_failed")
         })
+        model.useStandInWhenReplaying(automation)
         model.profile = settings.refreshProfile
         settingsModel = Self.makeSettingsModel(settings, automation: automation)
         firstLaunch = FirstLaunch.shouldRun(store: store, automation: automation.isActive, environment: environment)
@@ -202,6 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         if automation.mainWindow { at(0.5) { open(nil) } }
+        if let change = automation.sortSwitch { at(change.after) { [model] in model.sort = change.sort } }
         if let select = automation.select { Task { await applySelection(select) } }
         if let again = automation.selectAgain, let after = automation.selectAgainAfter {
             at(after) { [model] in model.select(again) }
@@ -214,13 +218,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         if automation.mainWindow, let confirm = automation.confirm {
-            // Keys are pressed into this confirmation: nothing may reach a process.
-            model.kill = { pids, _ in
-                Self.killAttempts.add(pids.count)
-                let error = try? JSONDecoder().decode(FFIError.self, from: Data(#"{"code":1,"message":"automation: no signal sent"}"#.utf8))
-                return (1, .failure(error!))
+            if confirm == "batch" {
+                // Owner acceptance of the batch card: result pages without a signal (QA17).
+                model.kill = AppModel.automationBatchKill(step: automation.closeStep)
+                at(automation.closeAt ?? 4) { [model] in model.requestBatchClose(from: .main) }
+            } else {
+                // Keys are pressed into this confirmation: nothing may reach a process.
+                model.kill = { pids, _ in
+                    Self.killAttempts.add(pids.count)
+                    let error = try? JSONDecoder().decode(FFIError.self, from: Data(#"{"code":1,"message":"automation: no signal sent"}"#.utf8))
+                    return (1, .failure(error!))
+                }
+                at(automation.closeAt ?? 4) { [weak self] in self?.openCloseSheet(confirm, step: automation.closeStep) }
             }
-            at(automation.closeAt ?? 4) { [weak self] in self?.openCloseSheet(confirm, step: automation.closeStep) }
         }
         if let after = automation.escAfter { at(after) { [mainWindows] in Self.press(key: 53, "\u{1b}", in: mainWindows.all.first) } }
         if let after = automation.returnAfter { at(after) { [mainWindows] in Self.press(key: 36, "\r", in: mainWindows.all.first) } }
@@ -273,6 +283,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 "policy=\(policy)", "active=\(NSApp.isActive)", "main_windows=\(mainWindows.count)",
                 "mode=\(model.fullRefresh ? "full" : "host")",
                 "panel_visible=\(panelWindow?.isVisible ?? false)",
+                // Owner 2026-11-06: the panel keeps one height whatever the data.
+                "panel_h=\(panelWindow.map { "\(Int($0.contentRect(forFrameRect: $0.frame).height))" } ?? "-")",
                 "selected=\(model.selectedOwnerID ?? "-")", "category=\(model.category.rawValue)",
                 // Which app has focus: checks tell another app taking it from a key-window bug.
                 "frontmost=\(Self.frontmost())",
@@ -318,6 +330,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return ["list_rows=\(list.numberOfRows)", "list_row=\(row)", "list_row_visible=\(inside)"]
     }
 
+    /// Automation only: the sidebar's table, the leftmost one.
+    static func sidebarTable(_ window: NSWindow) -> NSTableView? {
+        func tables(_ view: NSView) -> [NSTableView] {
+            (view as? NSTableView).map { [$0] } ?? view.subviews.flatMap(tables)
+        }
+        return window.contentView.map(tables)?.min { $0.convert($0.bounds, to: nil).minX < $1.convert($1.bounds, to: nil).minX }
+    }
+
     static func listSelectionTable(_ window: NSWindow) -> NSTableView? {
         func tables(_ view: NSView) -> [NSTableView] {
             (view as? NSTableView).map { [$0] } ?? view.subviews.flatMap(tables)
@@ -326,10 +346,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return found.flatMap { $0.count >= 2 ? $0[1] : nil }
     }
 
-    /// Automation only (R13/R15 check): the toolbar's height, the sort control's distance
-    /// from the window's right edge (hiding the system title turns the toolbar compact and
-    /// pulls that control left), and the title the system draws: whether it is there, how
-    /// far it starts from the list column's left edge (an item in front of it pushes it
+    /// Automation only (R13/R15 check): the toolbar's height, where the sort control is
+    /// (in the sidebar since owner 2026-11-06; its right gap is kept for the receipts), and
+    /// the title the system draws: whether it is there, how far it starts from the list column's left edge (an item in front of it pushes it
     /// right) and its vertical offset from the traffic lights.
     static func toolbarGeometry(_ window: NSWindow) -> [String] {
         func first<T: NSView>(_ view: NSView, _ match: (T) -> Bool) -> T? {
@@ -342,12 +361,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let sort = frame(first(frameView) { (_: NSSegmentedControl) in true })
         let title = frame(first(frameView) { (field: NSTextField) in !field.isHidden && field.stringValue == window.title })
         let list = listSelectionTable(window).flatMap { frame($0.enclosingScrollView) }
+        let sidebar = sidebarTable(window).flatMap { frame($0.enclosingScrollView) }
         let close = frame(window.standardWindowButton(.closeButton))
         return ["toolbar_h=\(Int(window.frame.height - window.contentLayoutRect.height))",
                 "sort_right_gap=\(sort.map { "\(Int(window.frame.width - $0.maxX))" } ?? "-")",
                 // Review round 8 A:B1: the Memory/CPU control whole and inside the window.
                 "sort_w=\(sort.map { "\(Int($0.width))" } ?? "-")", "sort_left=\(sort.map { "\(Int($0.minX))" } ?? "-")",
                 "window_w=\(Int(window.frame.width))",
+                // Owner 2026-11-06: the control heads the sidebar's owner groups.
+                "sort_in_sidebar=\(sort.flatMap { s in sidebar.map { s.minX >= $0.minX - 1 && s.maxX <= $0.maxX + 1 } } ?? false)",
                 "title_drawn=\(title != nil)",
                 "title_lead=\(title.flatMap { t in list.map { "\(Int(t.minX - $0.minX))" } } ?? "-")",
                 "title_dy=\(title.flatMap { t in close.map { "\(Int(abs(t.midY - $0.midY)))" } } ?? "-")"]

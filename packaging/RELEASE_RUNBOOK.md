@@ -4,8 +4,17 @@ Everything here is a remote action. Run it only after `guard-gitops` and an
 explicit owner approval in the current conversation; record each command's
 output. `scripts/release.sh` builds the assets locally and prints the same list.
 
+**Check these two owner points first. No script checks them.**
+
+- **The paging threshold is not proven against real slowness.** It has only been
+  measured against ordinary use (`app/DESIGN.md` R26). The owner approved releasing 0.1.2 on
+  2026-11-05 without a real slow sample, so release notes must not call it verified.
+- **No push until the owner has read what would become public.** The scope is
+  everything new under `docs/specs/` against `origin/main`, images included
+  (phase 05 QA27). A push to this public repository cannot be taken back.
+
 ```sh
-VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)   # 0.1.0
+VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)   # 0.1.2
 OUT=dist/release/v$VERSION
 ```
 
@@ -17,9 +26,11 @@ contract tests run `git show <sha>:<path>` against `7f9c201`, `7f63627`,
 `main`'s history.
 
 ```sh
-git checkout main && git merge --ff-only lr/whoate-v1-per-software-process-attribution
-for sha in 7f9c201 7f63627 8eef7e0 e0d5440; do git merge-base --is-ancestor $sha main || echo "MISSING $sha"; done
-git push origin main
+for sha in 7f9c201 7f63627 8eef7e0 e0d5440; do git merge-base --is-ancestor $sha HEAD || echo "MISSING $sha"; done
+git push -u origin "$(git branch --show-current)"
+gh pr create --base main --fill
+gh pr checks --watch
+gh pr merge --merge                                   # a merge commit, never --squash or --rebase
 gh run list --workflow CI --branch main --limit 1     # record the run URL
 gh run watch <run-id> --exit-status                   # cargo test, clippy, swift build all green
 ```
@@ -33,7 +44,7 @@ not enabled until step 5, so that run is expected to fail; step 5 reruns it.
 ## 2. Build the assets (clean tree)
 
 Before building, date the release in a commit of its own on `main`: in
-`CHANGELOG.md` change `## [0.1.0] - Unreleased` to `## [0.1.0] - <YYYY-MM-DD>`,
+`CHANGELOG.md` change `## [$VERSION] - Unreleased` to `## [$VERSION] - <YYYY-MM-DD>`,
 commit, push, and wait for CI as in step 1.
 
 ```sh
@@ -75,13 +86,30 @@ git -C "$TAP" push origin HEAD
 
 ## 5. GitHub Pages
 
-First release only:
+First release only (Pages was turned on at 0.1.0):
 
 ```sh
 gh api -X POST repos/ZhenningLang/whoate/pages -f build_type=workflow
+```
+
+Custom domain, once. The site, README, tap and launch drafts all link to
+`https://whoate.dev/`; without this step that address does not resolve.
+DNS lives at Cloudflare (zone `whoate.dev`). Add the apex A and AAAA records
+listed in GitHub's docs ("Managing a custom domain for your GitHub Pages
+site", apex domain section), proxy off (grey cloud). Then:
+
+```sh
+gh api -X PUT repos/ZhenningLang/whoate/pages -f cname=whoate.dev
+gh api repos/ZhenningLang/whoate/pages --jq '.cname,.https_certificate.state'   # whoate.dev, approved
+gh api -X PUT repos/ZhenningLang/whoate/pages -F https_enforced=true            # after the certificate is approved
+```
+
+Every release:
+
+```sh
 gh workflow run Pages --ref main
 gh run list --workflow Pages --limit 1
-curl -sI https://zhenninglang.github.io/whoate/ | head -1      # HTTP/2 200
+curl -sI https://whoate.dev/ | head -1      # HTTP/2 200
 ```
 
 ## 6. Install check (U-ACC-7)
@@ -123,7 +151,7 @@ commands change public repository settings; nothing in this repository runs them
 ```sh
 gh repo edit ZhenningLang/whoate \
   --description "See which agent session, tmux pane or app is eating your Mac's memory, and let your coding agent ask too. Menu bar app + CLI with JSON, zero tokens." \
-  --homepage https://zhenninglang.github.io/whoate/ \
+  --homepage https://whoate.dev/ \
   --add-topic macos,memory,menubar,activity-monitor,claude-code,codex,tmux,rust,swiftui
 gh repo view ZhenningLang/whoate --json description,homepageUrl,repositoryTopics
 ```

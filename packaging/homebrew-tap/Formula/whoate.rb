@@ -1,7 +1,7 @@
 # Template: scripts/release.sh fills @VERSION@ and @CLI_SHA256@.
 class Whoate < Formula
   desc "Show which session, pane or app owns the processes eating memory and CPU"
-  homepage "https://zhenninglang.github.io/whoate/"
+  homepage "https://whoate.dev/"
   url "https://github.com/ZhenningLang/whoate/releases/download/v@VERSION@/whoate-v@VERSION@-aarch64-apple-darwin.tar.gz"
   sha256 "@CLI_SHA256@"
   license "MIT"

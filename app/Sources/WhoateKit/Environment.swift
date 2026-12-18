@@ -42,11 +42,15 @@ public struct Automation: Equatable, Sendable {
     public var appearance: Appearance?
     /// Owner id to open the close confirmation for, or "first" for the first row.
     /// In main-window mode (R16) "selected" means the selected owner, opened at `closeAt`.
+    /// In main-window mode, WHOATE_UI_CONFIRM=batch opens the batch close card on the idle
+    /// sessions, with a stand-in that sends no signal (AppModel.automationBatchKill).
     public var confirm: String?
     /// main-window only (R16): when to open the confirmation (seconds since launch);
     /// `closeStep` "force" then shows the second step with every pid still running,
     /// built from the confirmation, no signal sent; `escAfter` and `returnAfter` press
     /// those keys in the sheet. With a main-window confirmation the app sends no signal at all.
+    /// With WHOATE_UI_CONFIRM=batch, WHOATE_UI_CLOSE_STEP picks the stand-in's result: "ok" or
+    /// nothing ends all, "partial" ends some, any other value refuses all.
     public var closeAt: Double?
     public var closeStep: String?
     public var escAfter: Double?
@@ -59,6 +63,15 @@ public struct Automation: Equatable, Sendable {
     public var windowFile: String?
     /// Debug Rust library only: fixture replayed instead of the live engine.
     public var fixture: String?
+    /// The data on screen comes from `fixture`, not this Mac: Main.makeEngine replays it
+    /// and never falls back to the live engine. A release build ignores the variable.
+    public var replaysFixture: Bool {
+        #if WHOATE_FIXTURE
+        fixture != nil
+        #else
+        false
+        #endif
+    }
     public var scheduleLog: String?
     public var panelCloseAfter: Double?
     /// One line per change of activation policy, main windows, key/visible/occlusion or refresh mode.
@@ -86,6 +99,12 @@ public struct Automation: Equatable, Sendable {
     public var detailScroll: String?
     /// panel-window and main-window: start in this sort (memory|cpu).
     public var sort: SortKey?
+    /// Switch the sort at this time ("<seconds> <memory|cpu>"): the panel's content changes height.
+    public struct SortSwitch: Equatable, Sendable {
+        public var after: Double
+        public var sort: SortKey
+    }
+    public var sortSwitch: SortSwitch?
     /// Template PDF for the menu bar logo when the app bundle has none (launch.py wrappers).
     public var menuBarIcon: String?
     /// panel-window only (R14): real double-clicks sent into the panel window, from
@@ -156,6 +175,12 @@ public struct Automation: Equatable, Sendable {
         selectAgainAfter = seconds("WHOATE_UI_SELECT_AGAIN_AFTER")
         detailScroll = environment["WHOATE_UI_DETAIL_SCROLL"]
         sort = environment["WHOATE_UI_SORT"].flatMap(SortKey.init(rawValue:))
+        sortSwitch = environment["WHOATE_UI_SORT_SWITCH"].flatMap { value in
+            let fields = value.split(separator: " ").map(String.init)
+            guard fields.count == 2, let after = Double(fields[0]), after.isFinite, after >= 0,
+                  let sort = SortKey(rawValue: fields[1]) else { return nil }
+            return SortSwitch(after: after, sort: sort)
+        }
         menuBarIcon = environment["WHOATE_UI_MENUBAR_ICON"]
         openSettingsAfter = seconds("WHOATE_UI_OPEN_SETTINGS_AFTER")
         settingsTab = environment["WHOATE_UI_SETTINGS_TAB"]

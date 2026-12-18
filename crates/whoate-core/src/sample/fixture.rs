@@ -730,6 +730,8 @@ impl Redactor {
             }
             // R22: only attribution uses it; a recorded fixture does not carry it.
             proc.launched_app = None;
+            // Job labels can name the user's own agents; same rule.
+            proc.launchd_job = None;
             if let Some(thread) = &mut proc.codex_thread_id {
                 let next = format!("thread-{}", self.threads.len() + 1);
                 *thread = self.threads.entry(thread.clone()).or_insert(next).clone();
@@ -841,6 +843,9 @@ pub fn validate_safe(snapshot: &Snapshot) -> SampleResult<()> {
         }
         if proc.launched_app.is_some() {
             return Err(SampleError::new("privacy", "unsafe_launched_app"));
+        }
+        if proc.launchd_job.is_some() {
+            return Err(SampleError::new("privacy", "unsafe_launchd_job"));
         }
     }
     if snapshot.tmux_clients.is_some() {

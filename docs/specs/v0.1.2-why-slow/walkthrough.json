@@ -1,0 +1,128 @@
+{
+  "title": "whoate 0.1.2 · 电脑卡时看为什么（用户故事对照原型）",
+  "prototype": "mockups",
+  "prototype_version": "2026-11-03 第二版",
+  "scope": "电脑卡时从菜单栏或主窗口看懂原因、做第一件事、批量关闭空闲会话",
+  "non_scope": "命令行诊断、判语规则、磁盘网络显卡",
+  "state": "approved",
+  "code_root": "/Users/zhenninglang/Projects/whoate-v012-why-slow",
+  "viewport": [
+    1320,
+    900
+  ],
+  "steps": [
+    {
+      "id": "S1",
+      "page": "mockups/panel.html",
+      "story": "作为觉得电脑卡的人，我想要点开菜单栏就看到结论，以便不用先读一堆数字",
+      "source": "[U-BEH-8|7daf]",
+      "focus": [
+        "#diagnosis",
+        "#actions"
+      ],
+      "action": "点菜单栏图标，看结论和三件事",
+      "changes": "面板顶部多一块诊断，下面的列表减到 2 行。点任意一件打开主窗口对应位置",
+      "edge": "现在不卡时，面板和现在完全一样"
+    },
+    {
+      "id": "S2",
+      "page": "mockups/main-memory.html",
+      "story": "作为想弄清原因的人，我想要打开主窗口直接看到为什么卡，以便不用自己连数字",
+      "source": "[U-BEH-2|d78d]、[U-BEH-3|6d40]",
+      "focus": [
+        "#nav-why",
+        "#diagnosis",
+        "#meters"
+      ],
+      "action": "打开主窗口，落在「为什么卡」",
+      "changes": "第一屏是一句结论、说明句和两根条。内存条上标出机器只有 24G",
+      "edge": "数据缺失时显示「正在判断…」；有成员读不全时合计带「≥」"
+    },
+    {
+      "id": "S3",
+      "page": "mockups/main-memory.html",
+      "story": "作为要动手的人，我想要知道先做哪件、代价多大、做完够不够，以便判断值不值得做",
+      "source": "[U-BEH-4|4ae3]、[U-DEC-4|db50]",
+      "focus": [
+        "#actions",
+        "#tail"
+      ],
+      "action": "读三件事和最后的总账",
+      "changes": "三件事按最多能减少的占用排。总账写明做完还差 15.2G，并点出 28 个会话共 17.3G",
+      "edge": "一件候选都没有时，写「没有单项值得做」"
+    },
+    {
+      "id": "S4",
+      "page": "mockups/main-expanded.html",
+      "story": "作为要重启系统服务的人，我想要看到准确的命令，以便自己粘到终端运行",
+      "source": "[U-CTR-8|ae9c]",
+      "focus": [
+        "#restart-cmd"
+      ],
+      "action": "展开第 1 件，选中命令",
+      "changes": "显示重启命令，文字可选中。whoate 不替你执行",
+      "edge": "系统可能拒绝重启，命令会报错；页面已写明"
+    },
+    {
+      "id": "S5",
+      "page": "mockups/main-expanded.html",
+      "story": "作为开了很多会话的人，我想要一次关掉确实空闲的，以便不用一个个去找",
+      "source": "[U-BEH-6|9775]",
+      "focus": [
+        "#close-sessions"
+      ],
+      "action": "展开第 3 件，勾选后点「关闭选中的会话…」",
+      "changes": "列出空闲超过 2 小时的会话，默认全选，可以逐个取消。下面写明另有几个看不出是否空闲",
+      "edge": "忙碌、活动时间未知或处理器超过 5% 的会话不会出现"
+    },
+    {
+      "id": "S6",
+      "page": "mockups/main-close.html",
+      "story": "作为要结束进程的人，我想要再看一眼会丢什么，以便不误关",
+      "source": "[U-BEH-7|ff3a]、[U-GATE-1|5958]",
+      "focus": [
+        "#close-card"
+      ],
+      "action": "在确认框里核对后点「结束 5 个会话」",
+      "changes": "确认框写两个数字。确认时重新检查，刚变忙的会话自动剔除并告诉你。完成后逐个汇报结果",
+      "edge": "没有会话 id 或工具没核实过时，不写「可以之后恢复」"
+    },
+    {
+      "id": "S7",
+      "page": "mockups/main-cpu.html",
+      "story": "作为遇到处理器占满的人，我想要知道是谁，以便去看它在跑什么",
+      "source": "[U-BEH-5|5293]",
+      "focus": [
+        "[data-step=\"diagnosis\"]"
+      ],
+      "action": "读结论，点「跳到窗格」",
+      "changes": "结论点名占用最高的会话。whoate 不判断它该不该跑",
+      "edge": "没有单一元凶时明说；主要花在系统内核时也明说"
+    },
+    {
+      "id": "S8",
+      "page": "mockups/main-calm.html",
+      "story": "作为还是觉得卡的人，我想要知道 whoate 看不到什么，以便换地方查",
+      "source": "[U-NG-3|1726]",
+      "focus": [
+        "[data-step=\"diagnosis\"]"
+      ],
+      "action": "点进「为什么卡」，读「如果你还是觉得卡」",
+      "changes": "不硬凑问题，也不给建议。写明 whoate 看不到磁盘、网络和显卡，并指向活动监视器",
+      "edge": "内存偏紧但没在来回换页时，说明句多一句「内存偏紧」"
+    },
+    {
+      "id": "S9",
+      "page": "mockups/detail.html",
+      "story": "作为不认识某个程序的人，我想要看懂它是什么、要不要动它，以便不用去搜",
+      "source": "[U-BEH-9|3050]",
+      "focus": [
+        "#cmd",
+        "#evidence"
+      ],
+      "action": "打开详情，按四段读；要细节时展开「依据」",
+      "changes": "详情固定四段：它是什么、现在的影响、怎么做、代价。原判语默认折叠，字节数只留在这里",
+      "edge": "用户自定义规则没有四段文案，照旧显示原文"
+    }
+  ]
+}

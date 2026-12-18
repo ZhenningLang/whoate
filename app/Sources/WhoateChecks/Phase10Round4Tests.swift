@@ -237,7 +237,7 @@ enum Phase10Round4Tests {
     // QA52
     static func cpuReadsAsALowerBound() throws {
         expect(Format.cpu(nil, readable: 12.5, unknown: 2, .zh) == Format.Memory(text: "≥ 12%", help: "2 个进程读不到 CPU"))
-        expect(Format.cpu(nil, readable: 3.25, unknown: 1, .en) == Format.Memory(text: "≥ 3.2%", help: "CPU unreadable for 1 processes"))
+        expect(Format.cpu(nil, readable: 3.25, unknown: 1, .en) == Format.Memory(text: "≥ 3.2%", help: "CPU unreadable for 1 process"))
         expect(Format.cpu(nil, readable: nil, unknown: 3, .zh) == Format.Memory(text: "—", help: "3 个进程读不到 CPU"))
         expect(Format.cpu(nil, readable: nil, unknown: nil, .zh) == Format.Memory(text: "—", help: nil))
         expect(Format.cpu(5, readable: nil, unknown: nil, .zh) == Format.Memory(text: "5.0%", help: nil))
@@ -248,7 +248,7 @@ enum Phase10Round4Tests {
             ownerJSON("app:brave", mem: 9, cpu: nil, overrides: partial), ownerJSON("app:known", mem: 8, cpu: 1)],
             swarms: [swarm]))
         let rows = Panel.rows(report, sort: .cpu, language: .zh, limit: .max)
-        expect(rows.map(\.id) == ["app:known", "app:brave", "swarm:python"], "CPU order is unchanged: nil sorts last")
+        expect(rows.map(\.id) == ["app:brave", "swarm:python", "app:known"], "0.1.1: CPU order uses the readable lower bound")
         for id in ["app:brave", "swarm:python"] {
             try expect(try require(rows.first { $0.id == id }).cpu(.zh).text == "≥ 12%", id)
         }

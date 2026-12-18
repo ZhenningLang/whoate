@@ -3,6 +3,7 @@ use super::{
     SampleError, SampleResult, Sampler,
     cache::{self, CachedProc, SlowSource, SystemCache, Worker},
     host_cpu::CpuMeter,
+    host_swap::SwapMeter,
     ports, sysctl, tmux, top,
 };
 use crate::snapshot::{Proc, SampleIssue, Snapshot};
@@ -35,6 +36,8 @@ struct NativeHost {
     page_size: u64,
     swap_used: u64,
     swap_total: u64,
+    swapins: u64,
+    swapouts: u64,
     pressure: i32,
 }
 
@@ -138,8 +141,8 @@ fn matches_bsd(proc: &Proc, info: &libc::proc_bsdinfo) -> bool {
 pub trait ProcessReader {
     fn identity(&mut self, pid: i32) -> Option<Proc>;
     fn footprint(&mut self, pid: i32) -> SampleResult<(u64, u64)>;
-    fn resources(&mut self, pid: i32) -> SampleResult<(u64, u64, Option<u64>)> {
-        self.footprint(pid).map(|(mem, cpu)| (mem, cpu, None))
+    fn resources(&mut self, pid: i32) -> SampleResult<(u64, u64, Option<u64>, u64)> {
+        self.footprint(pid).map(|(mem, cpu)| (mem, cpu, None, 0))
     }
     fn exe_path(&mut self, pid: i32) -> SampleResult<String>;
     fn cwd(&mut self, pid: i32) -> SampleResult<String>;
@@ -158,9 +161,11 @@ pub fn enrich_proc(
     reader: &mut impl ProcessReader,
 ) -> Vec<SampleError> {
     let Some(before) = reader.identity(proc.pid) else {
+        proc.exited = true;
         return vec![SampleError::new("bsd_info", "unavailable_or_exited")];
     };
     if !proc.same_identity(&before) {
+        proc.exited = true;
         return vec![SampleError::new("identity", "changed_before_read")];
     }
     let mut errors = Vec::new();
@@ -169,12 +174,18 @@ pub fn enrich_proc(
     candidate.responsible_pid = reader.responsible_pid(proc.pid);
     if proc.uid == account_uid {
         match reader.resources(proc.pid) {
-            Ok((mem, cpu, resident)) => {
+            Ok((mem, cpu, resident, child_cpu)) => {
                 candidate.footprint_bytes = Some(mem);
                 candidate.resident_bytes = resident;
                 candidate.cpu_time_ns = Some(cpu);
+                candidate.child_cpu_time_ns = Some(child_cpu);
             }
-            Err(error) => errors.push(error),
+            Err(error) => {
+                if error.code == format!("errno={}", libc::ESRCH) {
+                    candidate.exited = true;
+                }
+                errors.push(error);
+            }
         }
         match reader.exe_path(proc.pid) {
             Ok(path) => candidate.exe_path = Some(path),
@@ -204,6 +215,7 @@ pub fn enrich_proc(
     {
         *proc = candidate;
     } else {
+        proc.exited = true;
         errors.push(SampleError::new("identity", "changed_during_read"));
     }
     errors
@@ -219,7 +231,7 @@ impl ProcessReader for NativeProcessReader<'_> {
     fn footprint(&mut self, pid: i32) -> SampleResult<(u64, u64)> {
         footprint(pid)
     }
-    fn resources(&mut self, pid: i32) -> SampleResult<(u64, u64, Option<u64>)> {
+    fn resources(&mut self, pid: i32) -> SampleResult<(u64, u64, Option<u64>, u64)> {
         resources(pid)
     }
     fn exe_path(&mut self, pid: i32) -> SampleResult<String> {
@@ -368,7 +380,7 @@ pub fn open_paths(pid: i32) -> Vec<String> {
 }
 
 pub fn footprint(pid: i32) -> SampleResult<(u64, u64)> {
-    resources(pid).map(|(mem, cpu, _)| (mem, cpu))
+    resources(pid).map(|(mem, cpu, _, _)| (mem, cpu))
 }
 fn cpu_nanoseconds(ticks: u64, numer: u32, denom: u32) -> SampleResult<u64> {
     if numer == 0 || denom == 0 {
@@ -392,7 +404,7 @@ fn timebase() -> SampleResult<(u32, u32)> {
         })
         .ok_or_else(|| SampleError::new("rusage_v4", "timebase_unavailable"))
 }
-pub fn resources(pid: i32) -> SampleResult<(u64, u64, Option<u64>)> {
+pub fn resources(pid: i32) -> SampleResult<(u64, u64, Option<u64>, u64)> {
     let mut usage = unsafe { zeroed::<libc::rusage_info_v4>() };
     let result = unsafe {
         libc::proc_pid_rusage(
@@ -413,6 +425,10 @@ pub fn resources(pid: i32) -> SampleResult<(u64, u64, Option<u64>)> {
         .ri_user_time
         .checked_add(usage.ri_system_time)
         .ok_or_else(|| SampleError::new("rusage_v4", "cpu_time_overflow"))?;
+    let child_cpu = usage
+        .ri_child_user_time
+        .checked_add(usage.ri_child_system_time)
+        .ok_or_else(|| SampleError::new("rusage_v4", "cpu_time_overflow"))?;
     // rusage_info CPU counters are Mach ticks, not ns on Apple Silicon.
     // Convert only here; injected samplers and fixtures already supply ns.
     let (numer, denom) = timebase()?;
@@ -420,6 +436,7 @@ pub fn resources(pid: i32) -> SampleResult<(u64, u64, Option<u64>)> {
         usage.ri_phys_footprint,
         cpu_nanoseconds(cpu, numer, denom)?,
         Some(usage.ri_resident_size),
+        cpu_nanoseconds(child_cpu, numer, denom)?,
     ))
 }
 
@@ -495,6 +512,15 @@ pub fn responsible_pid(pid: i32) -> Option<i32> {
 }
 
 pub fn host() -> SampleResult<crate::snapshot::Host> {
+    read_host(None)
+}
+
+/// The same lightweight host read, with rates since this meter's previous read.
+pub fn host_with_swap(meter: &mut SwapMeter) -> SampleResult<crate::snapshot::Host> {
+    read_host(Some(meter))
+}
+
+fn read_host(meter: Option<&mut SwapMeter>) -> SampleResult<crate::snapshot::Host> {
     let mut raw = NativeHost::default();
     let result = unsafe { capture_host(&mut raw) };
     if result != 0 {
@@ -514,6 +540,14 @@ pub fn host() -> SampleResult<crate::snapshot::Host> {
     )?;
     // R21: the swap files' current total (macOS grows them on demand).
     host.swap_total_bytes = Some(raw.swap_total);
+    if let Some(meter) = meter {
+        (host.swap_in_bytes_per_s, host.swap_out_bytes_per_s) = meter.sample(
+            raw.swapins,
+            raw.swapouts,
+            raw.page_size,
+            std::time::Instant::now(),
+        );
+    }
     Ok(host)
 }
 
@@ -521,10 +555,23 @@ fn issue(issues: &mut BTreeMap<(&'static str, String), usize>, error: SampleErro
     *issues.entry((error.stage, error.code)).or_default() += 1;
 }
 
+fn sample_issues(issues: BTreeMap<(&'static str, String), usize>) -> Vec<SampleIssue> {
+    issues
+        .into_iter()
+        .map(|((stage, code), count)| SampleIssue {
+            stage: stage.into(),
+            pid: None,
+            code: format!("{code};count={count}"),
+        })
+        .collect()
+}
+
 pub struct MacSampler {
     worker: Worker,
     arguments: Vec<u8>,
     cpu: CpuMeter,
+    swap: SwapMeter,
+    launchd: super::launchd::Jobs,
 }
 impl MacSampler {
     pub fn new() -> SampleResult<Self> {
@@ -542,6 +589,8 @@ impl MacSampler {
             worker: Worker::start(path, source),
             arguments,
             cpu: CpuMeter::default(),
+            swap: SwapMeter::default(),
+            launchd: super::launchd::Jobs::default(),
         })
     }
     pub fn cache_state(&self) -> cache::CacheState {
@@ -554,6 +603,7 @@ impl Sampler for MacSampler {
         self.worker.set_active(active);
         if !active {
             self.cpu.reset();
+            self.swap.reset();
         }
     }
     fn sample(&mut self) -> SampleResult<Snapshot> {
@@ -569,6 +619,9 @@ impl Sampler for MacSampler {
             for error in enrich_proc(proc, uid, &mut reader) {
                 issue(&mut issues, error);
             }
+        }
+        if let Some(error) = self.launchd.apply(&mut procs, uid, super::launchd::list) {
+            issue(&mut issues, error);
         }
         let (tmux_panes, tmux_clients) = match tmux::capture() {
             Ok((panes, clients)) => (panes, Some(clients)),
@@ -606,7 +659,7 @@ impl Sampler for MacSampler {
                 }
             }
         }
-        let mut host = host()?;
+        let mut host = host_with_swap(&mut self.swap)?;
         host.cpu = Some(self.cpu.sample());
         self.worker.memory().merge(&mut host, now);
         let cache = self.worker.state();
@@ -627,14 +680,7 @@ impl Sampler for MacSampler {
                 SampleError::new("responsible", "symbol_unavailable"),
             );
         }
-        let issues = issues
-            .into_iter()
-            .map(|((stage, code), count)| SampleIssue {
-                stage: stage.into(),
-                pid: None,
-                code: format!("{code};count={count}"),
-            })
-            .collect();
+        let issues = sample_issues(issues);
         Ok(Snapshot {
             taken_at,
             host: Some(host),
@@ -706,5 +752,171 @@ mod phase09_tests {
         assert!(super::cpu_nanoseconds(1, 1, 0).is_err());
         assert!(super::cpu_nanoseconds(1, 0, 1).is_err());
         assert!(super::cpu_nanoseconds(u64::MAX, 2, 1).is_err());
+    }
+}
+
+#[cfg(test)]
+mod child_cpu_tests {
+    use super::*;
+    use crate::engine::{
+        Engine,
+        tests::{Time, context},
+    };
+    use crate::sources::testing::Temp;
+
+    struct Reader {
+        mode: &'static str,
+        proc: Proc,
+        identities: usize,
+    }
+    impl ProcessReader for Reader {
+        fn identity(&mut self, _: i32) -> Option<Proc> {
+            self.identities += 1;
+            let mut p = self.proc.clone();
+            if matches!(p.pid, 20 | 21) {
+                match (self.mode, self.identities) {
+                    ("unavailable_or_exited", _) => return None,
+                    ("changed_before_read", 1) | ("changed_during_read", 2) => {
+                        p.start_time = Some(2)
+                    }
+                    _ => {}
+                }
+            }
+            Some(p)
+        }
+        fn footprint(&mut self, _: i32) -> SampleResult<(u64, u64)> {
+            panic!("single paired read required")
+        }
+        fn resources(&mut self, pid: i32) -> SampleResult<(u64, u64, Option<u64>, u64)> {
+            if pid == 30 {
+                return Err(SampleError::os("rusage_v4", libc::EPERM));
+            }
+            if matches!(pid, 20 | 21) && self.mode == "esrch" {
+                return Err(SampleError::os("rusage_v4", libc::ESRCH));
+            }
+            Ok((1, 0, Some(1), if pid == 10 { 1_500_000_000 } else { 0 }))
+        }
+        fn exe_path(&mut self, _: i32) -> SampleResult<String> {
+            Ok("/demo".into())
+        }
+        fn cwd(&mut self, _: i32) -> SampleResult<String> {
+            Ok("/demo".into())
+        }
+        fn args(&mut self, _: i32) -> SampleResult<sysctl::ProcArgs> {
+            Ok(sysctl::ProcArgs {
+                exe_path: "/demo".into(),
+                argv: vec![],
+                tmux: None,
+                tmux_pane: None,
+                codex_thread_id: None,
+                launched_app: None,
+            })
+        }
+        fn responsible_pid(&mut self, _: i32) -> Option<i32> {
+            None
+        }
+    }
+    struct Enriched {
+        first: Option<Snapshot>,
+        next: Snapshot,
+        mode: &'static str,
+    }
+    impl Sampler for Enriched {
+        fn sample(&mut self) -> SampleResult<Snapshot> {
+            if let Some(first) = self.first.take() {
+                return Ok(first);
+            }
+            let mut snapshot = self.next.clone();
+            let mut issues = BTreeMap::new();
+            for p in &mut snapshot.procs {
+                let mut reader = Reader {
+                    mode: self.mode,
+                    proc: p.clone(),
+                    identities: 0,
+                };
+                for error in enrich_proc(p, 501, &mut reader) {
+                    issue(&mut issues, error);
+                }
+            }
+            snapshot.issues = sample_issues(issues);
+            Ok(snapshot)
+        }
+    }
+    fn exit_path(mode: &'static str) {
+        let procs: Vec<_> = [10, 20, 21, 30]
+            .into_iter()
+            .map(|pid| {
+                Proc::identity(
+                    pid,
+                    if pid == 10 { 1 } else { 10 },
+                    501,
+                    Some(1),
+                    "demo".into(),
+                )
+            })
+            .collect();
+        let mut first = Snapshot::historical("1970-01-01T00:01:40Z".into(), procs.clone());
+        for p in &mut first.procs {
+            p.cpu_time_ns = Some(if p.pid == 20 { 1_000_000_000 } else { 0 });
+            p.child_cpu_time_ns = Some(0);
+        }
+        let next = Snapshot::historical("1970-01-01T00:01:41Z".into(), procs);
+        let temp = Temp::new();
+        let mut engine = Engine::with_sampler(
+            Enriched {
+                first: Some(first),
+                next,
+                mode,
+            },
+            Time::default(),
+            context(temp.0.clone()),
+        );
+        let report = engine.tick().unwrap();
+        let snapshot = engine.latest_snapshot().unwrap();
+        for p in snapshot.procs.iter().filter(|p| matches!(p.pid, 20 | 21)) {
+            assert!(p.exited, "{mode}");
+            assert_eq!(p.cpu_pct_sampled, Some(0.0));
+        }
+        let denied = snapshot.procs.iter().find(|p| p.pid == 30).unwrap();
+        assert!(!denied.exited);
+        assert_eq!(denied.cpu_pct_sampled, None);
+        let owner = report.owners.iter().find(|o| o.pids.contains(&10)).unwrap();
+        assert_eq!(owner.cpu_pct, None);
+        assert_eq!(owner.cpu_pct_readable, Some(100.0)); // 0.5 s unseen tail / 0.5 s wall.
+        assert_eq!(owner.unknown_cpu_count, Some(1));
+        let exit_code = if mode == "esrch" {
+            format!("errno={};count=2", libc::ESRCH)
+        } else {
+            format!("{mode};count=2")
+        };
+        assert!(
+            report
+                .issues
+                .iter()
+                .any(|i| i.code == exit_code && i.pid.is_none())
+        );
+        assert!(
+            report
+                .issues
+                .iter()
+                .any(|i| i.code == format!("errno={};count=1", libc::EPERM) && i.pid.is_none())
+        );
+        assert!(report.issues.iter().all(|i| i.pid.is_none()));
+    }
+    #[test]
+    fn qa3b_identity_none_transfers_exited_but_keeps_permission_unknown() {
+        exit_path("unavailable_or_exited");
+    }
+    #[test]
+    fn qa3b_changed_before_read_marks_exited_and_preserves_aggregates() {
+        exit_path("changed_before_read");
+    }
+    #[test]
+    fn qa3b_changed_during_read_marks_exited_and_preserves_aggregates() {
+        exit_path("changed_during_read");
+    }
+    #[test]
+    fn qa3b_resources_esrch_marks_exited_and_preserves_aggregates() {
+        exit_path("esrch");
     }
 }

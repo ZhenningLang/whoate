@@ -22,7 +22,7 @@ public struct CPUOrder: Equatable, Sendable {
 
     public init() {}
 
-    /// One tick's values (owners and swarms) at `time` seconds. Ids absent from
+    /// One tick's effective CPU (cpu_pct ?? cpu_pct_readable), at `time` seconds. Ids absent from
     /// the tick are dropped; samples at or before `time - window` are dropped.
     public mutating func record(_ values: [(id: String, pct: Double?)], at time: Double) {
         let present = Set(values.map(\.id))

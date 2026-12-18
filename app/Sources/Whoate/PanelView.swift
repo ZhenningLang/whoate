@@ -14,16 +14,22 @@ struct PanelView: View {
     var foundWindow: ((NSWindow) -> Void)?
 
     private var language: Language { model.language }
+    /// The calm panel with its five rows (measured 663 pt, Chinese, memory order); with a
+    /// diagnosis the rows below it scroll.
+    static let height: CGFloat = 664
 
     var body: some View {
         VStack(spacing: 0) {
             header
             Divider()
-            content
+            diagnosisBlock
+            content.frame(maxHeight: .infinity, alignment: .top)
             Divider()
             footer
         }
-        .frame(width: 420)
+        // Owner 2026-11-06: one height whatever the data. A menu bar window that follows its
+        // content opened tall and then shrank, or kept empty bands; the rows scroll instead.
+        .frame(width: 420, height: Self.height)
         .environment(\.curveGapLimit, model.profile.gapLimit)
         .coordinateSpace(.named(RowFrames.space))
         .overlay { CloseFlowView(model: model) }
@@ -36,14 +42,16 @@ struct PanelView: View {
     }
 
     private var header: some View {
-        let header = Panel.header(model.report?.host, sort: model.sort, language)
+        let header = WhyPage.panelHeader(model.report?.host, sort: model.sort, diagnosis: model.diagnosis, language)
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                Text(header.headline).font(.title3.weight(.semibold))
+                if let header {
+                    Text(header.headline).font(.title3.weight(.semibold))
+                        .help(header.help ?? "")
+                }
                 Spacer(minLength: 8)
                 // Owner 2026-10-28: the version, top right.
-                Text(AboutInfo.make(info: AboutInfo.bundleInfo(), language: language).short)
-                    .font(.caption).monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
+                VersionLink(language: language)
             }
             // R21: physical memory with its total and share, the compressor's part of it, swap with its total.
             if let host = model.report?.host {
@@ -54,7 +62,7 @@ struct PanelView: View {
                 .font(.callout).monospacedDigit().foregroundStyle(.secondary)
                 .help(MemoryWording.hostHelp(language))
             }
-            if let detail = header.detail {
+            if let detail = header?.detail {
                 Text(detail).font(.callout).foregroundStyle(.secondary).monospacedDigit()
             }
             if let host = model.report?.host { PressureBar(host: host) }
@@ -81,8 +89,48 @@ struct PanelView: View {
         .font(.subheadline).foregroundStyle(.secondary)
     }
 
+    /// U-BEH-8: words and numbers only. A row opens the main window on that suggestion;
+    /// nothing here closes anything.
+    @ViewBuilder private var diagnosisBlock: some View {
+        if let diagnosis = model.diagnosis, diagnosis.state.isProblem {
+            let rows = model.rows(limit: .max)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(diagnosis.headline).font(.headline)
+                if let sentence = WhyPage.panelSentence(diagnosis, report: model.report, rows: rows, language: language) {
+                    Text(sentence).font(.callout).monospacedDigit().foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let caption = WhyPage.panelCaption(diagnosis, language: language) {
+                    Text(caption).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                }
+                ForEach(Array(diagnosis.suggestions.enumerated()), id: \.element.id) { index, s in
+                    Button {
+                        // Open first: a new window's landing would otherwise replace this page (research F11).
+                        openMain(nil)
+                        model.focusSuggestion(s.id)
+                    } label: {
+                        HStack(alignment: .center, spacing: 8) {
+                            RankCircle(number: index + 1, size: 24, font: .callout.weight(.bold))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(s.title).font(.callout.weight(.medium)).lineLimit(1).truncationMode(.middle)
+                                Text(s.cost).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                            Spacer(minLength: 8)
+                            Text(s.amount).font(.title3.weight(.bold)).monospacedDigit()
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(s.cost)
+                }
+            }
+            .padding(.horizontal, 16).padding(.vertical, 12)
+            Divider()
+        }
+    }
+
     @ViewBuilder private var content: some View {
-        let rows = model.rows
+        let rows = model.panelRows
         if model.engineFailed && model.report == nil {
             message(L10n.text(.engineFailed, language), detail: L10n.text(.engineRetrying, language))
         } else if model.report == nil {
@@ -90,7 +138,7 @@ struct PanelView: View {
         } else if rows.isEmpty {
             message(L10n.text(.noOwners, language), detail: nil)
         } else {
-            VStack(spacing: 0) {
+            ScrollView { VStack(spacing: 0) {
                 // R21: what the rows' number is, in memory order.
                 if model.sort == .memory {
                     Text(L10n.text(.memPanelCaption, language)).font(.caption).foregroundStyle(.secondary)
@@ -104,7 +152,8 @@ struct PanelView: View {
                                  expanded: Binding(get: { model.expandedAdvice == row.id },
                                                    set: { model.expandedAdvice = $0 ? row.id : nil }))
                 }
-            }
+            } }
+            .scrollBounceBehavior(.basedOnSize)
             // CPU order holds still under the pointer so a row can be clicked.
             .onHover { model.setListHovered($0) }
         }
@@ -193,7 +242,7 @@ struct PanelRowView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: 8) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(row.title).font(.headline).lineLimit(1).truncationMode(.middle)
+                    RowName(category: MainWindowModel.category(of: row), title: row.title, language: language)
                     Text(row.subtitle).font(.callout).foregroundStyle(.secondary)
                         .lineLimit(1).truncationMode(row.source == .swarm ? .tail : .middle)
                 }

@@ -59,7 +59,9 @@ enum Phase10Tests {
         expect(Detail.cards(bare, history: [], catalog: Advice.catalog, language: .zh).isEmpty, "no data, no card")
         let session = try require(report.owners.first { $0.kind == .agentSession && $0.agent?.nameSource == "derived" })
         let cards = Detail.cards(session, history: session.history, catalog: Advice.catalog, language: .zh)
-        guard case .session(let card) = try require(cards.first) else { return fail("session card first") }
+        // U-BEH-9: this session's verdict (fast-growth) has copy, so its parts come first.
+        guard case .session(let card) = try require(cards.first(where: { if case .session = $0 { true } else { false } }))
+        else { return fail("session card") }
         let fields = Dictionary(uniqueKeysWithValues: card.fields.map { ($0.label, $0.value) })
         expect(fields["会话名"] == "7-74（自动命名）", fields["会话名"] ?? "")
         expect(fields["状态"] == "正在干活")
@@ -67,7 +69,8 @@ enum Phase10Tests {
         expect(fields["位置"] == "tmux %15 · main (claude)")
         expect(fields["项目"]?.hasSuffix("atlas · fix/orphan-chain") == true)
         expect(card.prompt != nil && card.reply != nil && card.confidence == "确定")
-        expect(cards.contains(.curve) && cards.contains { if case .advice = $0 { true } else { false } })
+        // With copy the suggestions are in the evidence (U-BEH-9, plan D4).
+        expect(cards.contains(.curve) && cards.contains { if case .fixed(let copy) = $0 { !copy.advice.isEmpty } else { false } })
         // Since R10 the evidence is a sentence in the process relation card (Phase10Round4Tests).
         guard case .relation(let relation) = try require(cards.first(where: { if case .relation = $0 { true } else { false } }))
         else { return fail("relation card") }
@@ -79,11 +82,22 @@ enum Phase10Tests {
 
     static func systemServiceCardIsDisplayOnly() throws {
         let catalog = Advice.catalog
-        let id = try require(catalog.values.first { $0.system?.command != nil }?.id)
+        let id = "system.fseventsd"
+        expect(catalog[id]?.system?.command == "sudo killall fseventsd")
+        expect(catalog.values.first { $0.system?.restart == "spotlight" }?.system?.command
+            == "sudo killall mds")
         let owner = try decodeValue(Owner.self, ownerJSON("system:1", mem: 1, rule: id, kind: "system"))
+        // A rule with copy shows its command in the parts (U-BEH-9); a future rule keeps the card (plan D3).
         let cards = Detail.cards(owner, history: [], catalog: catalog, language: .zh)
-        guard case .system(let card) = try require(cards.first) else { return fail("system card") }
-        expect(card.command?.hasPrefix("sudo launchctl kickstart -k system/") == true)
+        guard case .fixed(let copy) = try require(cards.first) else { return fail("the parts") }
+        expect(copy.sections[2].command == "sudo killall fseventsd")
+        expect(!cards.contains { if case .system = $0 { true } else { false } }, "the command is shown once")
+        var entry = try require(catalog[id])
+        entry.id = "system.future"
+        let future = try decodeValue(Owner.self, ownerJSON("system:1", mem: 1, rule: entry.id, kind: "system"))
+        let futureCards = Detail.cards(future, history: [], catalog: [entry.id: entry], language: .zh)
+        guard case .system(let card) = try require(futureCards.first) else { return fail("system card") }
+        expect(card.command == "sudo killall fseventsd")
         expect(card.permissions.contains("管理员") && card.launchd.contains("launchd") && !card.sideEffects.isEmpty)
         let actions = Detail.actions(owner)
         expect(actions.closeDisabled, "system processes: close is greyed")
@@ -125,8 +139,9 @@ enum Phase10Tests {
             let header = Detail.header(owner, row: same, language: .zh)
             expect(header.title == row.title && header.subtitle == row.subtitle && header.pill == row.pill)
             var advice: [Advice.Item] = []
-            for case .advice(let items) in Detail.cards(owner, history: [], catalog: Advice.catalog, language: .zh) {
-                advice = items
+            for card in Detail.cards(owner, history: [], catalog: Advice.catalog, language: .zh) {
+                if case .advice(let items) = card { advice = items }
+                if case .fixed(let copy) = card { advice = copy.advice }
             }
             expect(advice.map(\.id) == owner.insights, "every suggestion of the pill is in the advice card")
         }
@@ -138,7 +153,7 @@ enum Phase10Tests {
     // QA12
     static func toolbarUsesThePanelHeader() throws {
         let source = String(decoding: try repoFile("app/Sources/Whoate/MainWindowView.swift"), as: UTF8.self)
-        expect(source.contains("Panel.header(model.report?.host, sort: model.sort, language)"))
+        expect(source.contains("WhyPage.header(model.report?.host, sort: model.sort, diagnosis: model.diagnosis, language)"))
         let host = try require(try designReport().host)
         let cpu = Panel.header(host, sort: .cpu, .zh)
         expect(cpu.headline.contains("整机 CPU") && cpu.detail?.contains("1 分钟负载 6.20 / 12 核") == true)

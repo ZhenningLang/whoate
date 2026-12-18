@@ -1,0 +1,534 @@
+{
+ "whyMemory": {
+  "zh": "内存不够（含物理内存和磁盘 SWAP 区）",
+  "en": "Not enough memory (physical memory and disk swap)"
+ },
+ "whyMemoryDetail": {
+  "zh": "程序共需 %@，物理内存 %@。已换到 SWAP %@，已压缩 %@",
+  "en": "Programs need %@ in total; physical memory is %@. %@ is in swap and %@ is compressed"
+ },
+ "whyPaging": {
+  "zh": "磁盘换页约 %@/秒",
+  "en": "Disk paging: about %@ per second"
+ },
+ "whyPagingCPU": {
+  "zh": "CPU 高可能与此有关",
+  "en": "High CPU may be related"
+ },
+ "whyPagingMissing": {
+  "zh": "读不到换页速率，按内存压力判断",
+  "en": "Paging rate unavailable; based on memory pressure"
+ },
+ "whyMeterMemory": {
+  "zh": "物理内存 %@ / %@ · %@",
+  "en": "Physical memory %@ / %@ · %@"
+ },
+ "whyMeterPhysical": {
+  "zh": "物理内存 %@",
+  "en": "Physical memory: %@"
+ },
+ "whyMeterCPU": {
+  "zh": "CPU：共 %@ 核，使用 %@ 核",
+  "en": "CPU: %@ cores, %@ in use"
+ },
+ "whyMeterCPUUnknown": {
+  "zh": "CPU：使用率 %@，读不到核数",
+  "en": "CPU: %@ in use; core count unavailable"
+ },
+ "whyMeterKernel": {
+  "zh": "其中系统内核 %@ 核",
+  "en": "%@ cores in the system kernel"
+ },
+ "whyPanelMemory": {
+  "zh": "程序共需 %@（占用），物理内存 %@",
+  "en": "Programs need %@ (footprint); physical memory is %@"
+ },
+ "whyPanelCPUAlso": {
+  "zh": "CPU 已满（%@ / %@ 核）",
+  "en": "CPU is full (%@ of %@ cores)"
+ },
+ "whyHeadingCPUNote": {
+  "zh": "按 CPU 占用排序",
+  "en": "Sorted by CPU use"
+ },
+ "whyStillSlow": {
+  "zh": "卡顿？",
+  "en": "Still slow?"
+ },
+ "whyRestartNote": {
+  "zh": "在终端运行这条命令，本软件为了安全不会自动执行任何关停指令",
+  "en": "Run this command in a terminal. For safety, this app never runs stop commands by itself"
+ },
+ "whyTabsNote": {
+  "zh": "暂时无法对应进程和标签页，可以在浏览器任务管理器自行查看（Shift + Esc）",
+  "en": "Processes cannot be matched to tabs yet; check the browser task manager yourself (Shift + Esc)"
+ },
+ "whyListCaption": {
+  "zh": "指标逻辑：物理内存 + 压缩 + SWAP",
+  "en": "Measured as physical memory + compressed + swap"
+ },
+ "whyRechecking": {
+  "zh": "正在重新检查…",
+  "en": "Checking again…"
+ },
+ "whyRestartCost": {
+  "zh": "操作时系统可能会拒绝操作，操作后部分工具的文件监听要重开",
+  "en": "The system may refuse; afterwards some tools' file watchers need restarting"
+ },
+ "whySpotlightRestartCost": {
+  "zh": "操作时系统可能拒绝，操作后由于要重建索引，会造成潜在的性能问题",
+  "en": "The system may refuse; afterwards it rebuilds the index, which may slow things down"
+ },
+ "whyTabs": {
+  "zh": "关闭不用的浏览器标签页",
+  "en": "Close browser tabs you no longer need"
+ },
+ "whyTabsCost": {
+  "zh": "未保存的网页内容会丢失",
+  "en": "Unsaved webpage content will be lost"
+ },
+ "whyAlsoCPU": {
+  "zh": "还可释放 %@ 核 CPU",
+  "en": "May also free %@ cores"
+ },
+ "whySaveAndRecover": {
+  "zh": "记录会话 session 方便后续 resume",
+  "en": "Note the session so you can resume it later"
+ },
+ "whySessions": {
+  "zh": "关闭 %@ 个空闲超过 2 小时的 agent 会话",
+  "en": "Close %@ agent sessions idle for at least 2 hours"
+ },
+ "whySessionOne": {
+  "zh": "关闭 1 个空闲超过 2 小时的 agent 会话",
+  "en": "Close 1 agent session idle for at least 2 hours"
+ },
+ "whySaveWork": {
+  "zh": "为了安全性请先保存",
+  "en": "Save your work first to be safe"
+ },
+ "whyCloseCost": {
+  "zh": "可能会丢失未保存的内容",
+  "en": "Unsaved content may be lost"
+ },
+ "whyRemaining": {
+  "zh": "全部做完，占用最多减少 %@，剩 %@，仍超出物理内存 %@",
+  "en": "After all of these, footprint falls by up to %@ to %@, still %@ above physical memory"
+ },
+ "whyEnough": {
+  "zh": "全部做完，占用最多减少 %@，剩 %@，不超过物理内存（实际减少量通常更少）",
+  "en": "After all of these, footprint falls by up to %@ to %@, within physical memory (actual savings are usually lower)"
+ },
+ "whyIncompleteTail": {
+  "zh": "可读占用 %@，建议涉及 %@（部分进程读不到，无法算出剩余占用）",
+  "en": "Readable footprint %@; suggestions cover %@ (some readings are missing, so the remaining footprint is unknown)"
+ },
+ "whyNoAction": {
+  "zh": "很抱歉，暂时无法给出建议",
+  "en": "Sorry, there is no suggestion right now"
+ },
+ "whySessionTotal": {
+  "zh": "当前 %@ 个 agent 会话共占用 %@，可以尝试关掉非活跃会话",
+  "en": "%@ agent sessions use %@ in total; try closing inactive ones"
+ },
+ "whyKernel": {
+  "zh": "kernel_task（%@ 核）是系统进程无法直接做出处理，但这通常意味着内存压力过大，应该优先优化内存使用",
+  "en": "kernel_task (%@ cores) is a system process and cannot be handled directly, but it usually means memory pressure is too high; reduce memory use first"
+ },
+ "whyCPU": {
+  "zh": "CPU 已满",
+  "en": "CPU is full"
+ },
+ "whyCPUOwner": {
+  "zh": "CPU 已满，主要来自 %@",
+  "en": "CPU is full, mainly from %@"
+ },
+ "whyCPUKernel": {
+  "zh": "CPU 已满，主要在系统内核",
+  "en": "CPU is full, mainly in the system kernel"
+ },
+ "whyNoCulprit": {
+  "zh": "无明显 CPU 占用异常程序",
+  "en": "No program stands out in CPU use"
+ },
+ "whyCPUDetail": {
+  "zh": "共 %@ 核，使用 %@ 核",
+  "en": "%@ cores, %@ in use"
+ },
+ "whyCPUUnknownCores": {
+  "zh": "整机 CPU 使用率 %@（抱歉，无法读取核数）",
+  "en": "CPU is %@ in use (sorry, the core count is unavailable)"
+ },
+ "whyCulpritUnknown": {
+  "zh": "很遗憾，暂时无法读取核心数，无法给出有效建议",
+  "en": "Sorry, the core count is unavailable, so there is no useful suggestion"
+ },
+ "whyTightUnknownPaging": {
+  "zh": "内存偏紧",
+  "en": "Memory is tight"
+ },
+ "whyCPUPane": {
+  "zh": "可查看 %@ 在运行什么",
+  "en": "Check what %@ is running"
+ },
+ "whyOnlyOne": {
+  "zh": "仅一条建议",
+  "en": "Only one suggestion"
+ },
+ "whyInspectOwner": {
+  "zh": "查看 %@ 在运行什么",
+  "en": "See what %@ is running"
+ },
+ "whyCPUCost": {
+  "zh": "测试或构建停掉后要重跑",
+  "en": "Stopping a test or build means running it again"
+ },
+ "whyChildren": {
+  "zh": "其中 %@ 核来自子进程，已计入上面的指标",
+  "en": "%@ cores come from child processes, already included above"
+ },
+ "whyCalm": {
+  "zh": "CPU 和内存正常",
+  "en": "CPU and memory are normal"
+ },
+ "whyCalmDetail": {
+  "zh": "CPU 使用率 %@，内存压力正常",
+  "en": "CPU is %@ in use and memory pressure is normal"
+ },
+ "whyTight": {
+  "zh": "内存偏紧，但没有明显换页",
+  "en": "Memory is tight, with no noticeable paging"
+ },
+ "whyScope": {
+  "zh": "可能不是 CPU 和内存问题，需检查磁盘、网络等其他资源使用，点击打开“活动监视器”",
+  "en": "It may not be a CPU or memory problem. Check disk, network and other resources: click to open “Activity Monitor”"
+ },
+ "whyJudgingDetail": {
+  "zh": "正在积累足够的系统采样数据",
+  "en": "Collecting enough system samples"
+ },
+ "batchRecovery": {
+  "zh": "对话记录保留，之后可恢复",
+  "en": "Conversation history remains and can be resumed later"
+ },
+ "batchUnsaved": {
+  "zh": "会结束这些会话的全部进程；未保存的工作会丢失。",
+  "en": "All processes in these sessions will end; unsaved work will be lost."
+ },
+ "batchUnknown": {
+  "zh": "另有 %@ 个会话无法判断是否空闲，未计入",
+  "en": "Other sessions with unknown activity: %@ (not included)"
+ },
+ "batchRemoved": {
+  "zh": "已移除 %@ 个不再符合条件的会话",
+  "en": "Removed sessions no longer eligible: %@"
+ },
+ "batchNoneLeft": {
+  "zh": "选中的会话都不再符合条件，未关闭任何进程。",
+  "en": "None of the selected sessions still qualify. No processes were closed."
+ },
+ "batchRefreshFailed": {
+  "zh": "无法重新检查会话状态，未关闭任何进程：%@",
+  "en": "Could not recheck session activity. No processes were closed: %@"
+ },
+ "batchResult": {
+  "zh": "成功 %@ 个，失败 %@ 个",
+  "en": "Sessions succeeded: %@; failed: %@"
+ },
+ "batchNoResult": {
+  "zh": "没有返回此进程的结果，状态未知",
+  "en": "No result returned for this process; status unknown"
+ },
+ "detailHighCores": {
+  "zh": "占用偏高，正在使用 %@ 核。",
+  "en": "Footprint is high, and it is using %@ cores."
+ },
+ "detailBelow": {
+  "zh": "未达到这个服务的提醒条件。条件包括占用，多数服务还包括运行时长，所以占用高也可能不提醒。",
+  "en": "This service has not reached its own alert level. Alerts look at footprint and, for most services, how long it has run, so a large footprint may not reach them."
+ },
+ "detailBelowCores": {
+  "zh": "未达到这个服务的提醒条件，正在使用 %@ 核。条件包括占用，多数服务还包括运行时长，所以占用高也可能不提醒。",
+  "en": "This service has not reached its own alert level. It is using %@ cores. Alerts look at footprint and, for most services, how long it has run, so a large footprint may not reach them."
+ },
+ "detailCores": {
+  "zh": "正在使用 %@ 核。",
+  "en": "It is using %@ cores now."
+ },
+ "detailLaterPrefix": {
+  "zh": "达到提醒条件，或需要释放内存时，可以：",
+  "en": "When it reaches the alert level, or you need to free memory:"
+ },
+ "detailUnread": {
+  "zh": "部分进程读不到占用，无法判断是否达到提醒条件。",
+  "en": "Some processes' footprint is unreadable, so whoate cannot tell whether it is at the alert level."
+ },
+ "detailUnreadPrefix": {
+  "zh": "无法判断是否需要处理。需要释放内存，或你认为它有问题时，可以：",
+  "en": "whoate cannot tell if this needs action. If you need to free memory or think it has a problem:"
+ },
+ "detailFseventsdWhat": {
+  "zh": "macOS 记录文件变动的服务，很多工具用它监听文件。",
+  "en": "The macOS service that records file changes. Many tools use it to watch files."
+ },
+ "detailFseventsdImpact": {
+  "zh": "可能是内存累积，也可能是文件变动过多。",
+  "en": "It may be accumulating memory, or there may be too many file changes."
+ },
+ "detailFseventsdAction": {
+  "zh": "重启后系统会自动启动它。在终端运行这条命令，whoate 不会替你执行：",
+  "en": "Restart it and the system starts it again. Paste this into a terminal; whoate will not run it:"
+ },
+ "detailFseventsdCost": {
+  "zh": "需要管理员密码；部分工具的文件监听要重开；系统可能拒绝。",
+  "en": "Needs an admin password; some tools' file watchers may need reopening; the system may refuse."
+ },
+ "detailMdsImpact": {
+  "zh": "可能正在建索引，不一定是泄漏。",
+  "en": "It may be indexing, which is not proof of a leak."
+ },
+ "detailMdsAction": {
+  "zh": "先在终端运行 mdutil -s / 查看索引状态，正在建索引就等它完成。仍要重启时，在终端运行这条命令，whoate 不会替你执行：",
+  "en": "First run mdutil -s / in a terminal to check indexing, and wait if it is running. If you still want to restart it, paste this into a terminal; whoate will not run it:"
+ },
+ "detailMdsCost": {
+  "zh": "需要管理员密码；重启后会重建索引，磁盘和 CPU 会忙一段时间；系统可能拒绝。",
+  "en": "Needs an admin password; it reindexes afterwards, so disk and CPU stay busy for a while; the system may refuse."
+ },
+ "detailMdsStoresImpact": {
+  "zh": "可能正在建索引，不一定是泄漏。",
+  "en": "It may be indexing, which is not proof of a leak."
+ },
+ "detailMdsStoresAction": {
+  "zh": "先在终端运行 mdutil -s / 查看索引状态。需要重启时重启 Spotlight 主服务，不要单独结束这个进程。在终端运行这条命令，whoate 不会替你执行：",
+  "en": "First run mdutil -s / in a terminal to check indexing. Any restart targets the main Spotlight service, not this process alone. Paste this into a terminal; whoate will not run it:"
+ },
+ "detailMdsStoresCost": {
+  "zh": "需要管理员密码；重启后会重建索引；系统可能拒绝。",
+  "en": "Needs an admin password; it reindexes afterwards; the system may refuse."
+ },
+ "detailMdworkerWhat": {
+  "zh": "Spotlight 建索引时启动的工作进程，通常完成后退出。",
+  "en": "A worker Spotlight starts for indexing. It usually quits when done."
+ },
+ "detailMdworkerImpact": {
+  "zh": "可能是索引任务还没结束。",
+  "en": "An indexing task has probably not finished yet."
+ },
+ "detailMdworkerAction": {
+  "zh": "等索引完成，可在终端运行 mdutil -s / 查看状态。不需要手动重启。",
+  "en": "Wait for indexing to finish; mdutil -s / in a terminal shows the status. Do not restart it by hand."
+ },
+ "detailMdworkerCost": {
+  "zh": "等待期间它继续占用内存；中断后可能重复索引。",
+  "en": "It keeps its memory while you wait; interrupting it may repeat indexing."
+ },
+ "detailMdworkerSharedImpact": {
+  "zh": "可能正在建索引。",
+  "en": "It may be indexing."
+ },
+ "detailMdworkerSharedAction": {
+  "zh": "等索引完成，可在终端运行 mdutil -s / 查看状态。不需要手动重启。",
+  "en": "Wait for indexing to finish; mdutil -s / in a terminal shows the status. Do not restart it by hand."
+ },
+ "detailMdworkerSharedCost": {
+  "zh": "等待期间它继续占用内存；中断后可能重复索引。",
+  "en": "It keeps its memory while you wait; interrupting it may repeat indexing."
+ },
+ "detailWindowServerWhat": {
+  "zh": "macOS 负责把窗口绘制到屏幕的服务。",
+  "en": "The macOS service that draws windows on screen."
+ },
+ "detailWindowServerImpact": {
+  "zh": "窗口和外接显示器多时占用会升高，不一定是泄漏。",
+  "en": "It grows with more windows and external displays, which is not proof of a leak."
+ },
+ "detailWindowServerAction": {
+  "zh": "关闭部分窗口或外接显示器；仍然很高时注销后重新登录。whoate 不提供重启命令。",
+  "en": "Close some windows or disconnect a display. If it stays high, sign out and back in. whoate offers no restart command."
+ },
+ "detailKernelTaskWhat": {
+  "zh": "macOS 内核，不能像普通进程一样关闭。",
+  "en": "The macOS kernel, not an ordinary process you can close."
+ },
+ "detailKernelTaskImpact": {
+  "zh": "数字大不代表泄漏；CPU 高时可能在处理内存压力。",
+  "en": "A large number is not proof of a leak; when its CPU is high it may be handling memory pressure."
+ },
+ "detailKernelTaskAction": {
+  "zh": "不需要处理。内核内存用量可在系统概览的内核内存区查看；内存压力下降后通常会回落。",
+  "en": "No action needed. The kernel zones in the overview show kernel memory use; it usually falls when memory pressure eases."
+ },
+ "detailKernelTaskCost": {
+  "zh": "不处理没有代价；不要尝试结束它。",
+  "en": "Leaving it costs nothing; do not try to end it."
+ },
+ "detailOrphanDevServerWhat": {
+  "zh": "启动它的终端或工具已退出，这个开发服务器还占着端口。",
+  "en": "What started it is gone, but this development server is still holding its port."
+ },
+ "detailOrphanDevServerImpact": {
+  "zh": "当前没有连接，仍占用内存和端口。",
+  "en": "It has no connections now, yet still holds memory and the port."
+ },
+ "detailOrphanDevServerAction": {
+  "zh": "确认不用后，用下方的关闭按钮结束。",
+  "en": "If you no longer need it, end it with the close button below."
+ },
+ "detailOrphanDevServerCost": {
+  "zh": "未保存的状态会丢失；之后需要时重新启动。",
+  "en": "Unsaved state is lost; start it again if you need it later."
+ },
+ "detailOrphanHeavyWhat": {
+  "zh": "启动它的终端或工具已退出，它还在后台运行。",
+  "en": "What started it is gone, but it is still running in the background."
+ },
+ "detailOrphanHeavyImpact": {
+  "zh": "占用较大，没有父程序管理。可能还在运行任务。",
+  "en": "Its footprint is large and no parent manages it. It may still be running a task."
+ },
+ "detailOrphanHeavyAction": {
+  "zh": "在下方的进程关系确认它是什么；不用了就用下方的关闭按钮结束。",
+  "en": "Check what it is in the process relation below. If you no longer need it, end it with the close button below."
+ },
+ "detailOrphanHeavyCost": {
+  "zh": "如果任务还在运行，结果会丢失；之后需要时重新启动。",
+  "en": "If a task is still running, its results are lost; start it again if needed."
+ },
+ "detailSwarmBurstWhat": {
+  "zh": "同一程序在短时间内启动了大量副本，可能异常。",
+  "en": "One program started many copies in a short time, which may be abnormal."
+ },
+ "detailSwarmBurstImpact": {
+  "zh": "这些副本合计占用内存和 CPU，数量可能继续增加。",
+  "en": "Together the copies hold memory and CPU, and there may be more to come."
+ },
+ "detailSwarmBurstAction": {
+  "zh": "在下方查看副本属于哪个程序，先处理那个程序。只结束副本的话，它们可能再次启动。",
+  "en": "See below who the copies belong to and deal with that program first. If you only end the copies, they may start again."
+ },
+ "detailSwarmBurstCost": {
+  "zh": "处理那个程序可能中断它的任务，先保存。",
+  "en": "Dealing with that program may interrupt its tasks, so save first."
+ },
+ "detailSwarmSpreadWhat": {
+  "zh": "同一种程序由多个应用分别启动，比如应用显示网页时开的网页内容进程。",
+  "en": "The same kind of program started separately by several apps, such as the web content processes apps open to show pages."
+ },
+ "detailSwarmSpreadImpact": {
+  "zh": "不是单个程序的问题，不需要单独处理这一组。",
+  "en": "This is not a problem with one program, and the group needs no action of its own."
+ },
+ "detailSwarmSpreadAction": {
+  "zh": "不需要单独关闭。",
+  "en": "There is no need to close them separately."
+ },
+ "detailSwarmSpreadCost": {
+  "zh": "退出应用前先保存工作，它启动的这些进程会一起退出。",
+  "en": "Save your work before quitting an app; its processes quit with it."
+ },
+ "detailLeakSuspectWhat": {
+  "zh": "占用持续上升的程序。最近 30 分钟只升不降，可能是内存泄漏，尚未确认。",
+  "en": "A program whose footprint keeps rising. It has only gone up for 30 minutes, which looks like a leak but is not proven."
+ },
+ "detailLeakSuspectImpact": {
+  "zh": "继续上升会占用其他程序的内存，机器会变慢。",
+  "en": "If it keeps rising it takes memory from other programs and slows the machine."
+ },
+ "detailLeakSuspectAction": {
+  "zh": "先确认它在做什么。不用了就关闭；还要用就保存后重开。",
+  "en": "First check what it is doing. Close it if you no longer need it; otherwise save and reopen it."
+ },
+ "detailLeakSuspectCost": {
+  "zh": "关闭或重开会丢失未保存的内容。",
+  "en": "Closing or reopening loses anything unsaved."
+ },
+ "detailFastGrowthWhat": {
+  "zh": "占用快速上升的程序。最近 10 分钟上升很快，现在还在上升。",
+  "en": "A program whose footprint is rising fast. It grew quickly over 10 minutes and is still growing."
+ },
+ "detailFastGrowthImpact": {
+  "zh": "可能在处理大任务，完成后会停止；如果一直上升，会占用其他程序的内存。",
+  "en": "It may be running a large task and stop when done; if it keeps rising it takes memory from other programs."
+ },
+ "detailFastGrowthAction": {
+  "zh": "先看下方的曲线。任务结束后还在上升，或者电脑已经变卡，就保存后关闭或重开。",
+  "en": "Watch the curve below first. If it keeps rising after the task ends, or the machine is already slow, save and close or reopen it."
+ },
+ "detailFastGrowthCost": {
+  "zh": "关闭或重开会丢失未保存的内容；不处理的话可能继续上升。",
+  "en": "Closing or reopening loses anything unsaved; if you leave it, it may keep growing."
+ },
+ "detailIdleAgentWhat": {
+  "zh": "很久没有活动的 AI & Agent 会话。",
+  "en": "An AI & Agent session with no activity for a long time."
+ },
+ "detailIdleAgentImpact": {
+  "zh": "看起来没有在运行任务，仍占用内存。",
+  "en": "It does not appear to be running a task, yet still holds memory."
+ },
+ "detailIdleAgentAction": {
+  "zh": "确认不用后，用下方的关闭按钮结束。",
+  "en": "If you no longer need it, end it with the close button below."
+ },
+ "detailIdleAgentCost": {
+  "zh": "未保存的工作会丢失。",
+  "en": "Unsaved work is lost."
+ },
+ "whyButtonCommand": {
+  "zh": "命令",
+  "en": "Command"
+ },
+ "whyButtonParts": {
+  "zh": "明细",
+  "en": "Details"
+ },
+ "whyButtonSessions": {
+  "zh": "明细",
+  "en": "Details"
+ },
+ "whyButtonDetails": {
+  "zh": "详情",
+  "en": "Details"
+ },
+ "whyAmountCaption": {
+  "zh": "最多减少",
+  "en": "Up to"
+ },
+ "whyMeterSwap": {
+  "zh": "本地 SWAP %@ / %@ · %@",
+  "en": "Local swap %@ / %@ · %@"
+ },
+ "whyMeterSwapNote": {
+  "zh": "SWAP 文件会按需扩大，占比高不代表已满",
+  "en": "The swap file grows as needed, so a high share does not mean it is full"
+ },
+ "whyMeterPaged": {
+  "zh": "压缩和 SWAP · 按程序，共 %@（压缩前）",
+  "en": "Compressed and swap by program: %@ in total (before compression)"
+ },
+ "whyMeterCompressed": {
+  "zh": "压缩",
+  "en": "Compressed"
+ },
+ "whyMeterAbout": {
+  "zh": "约 %@",
+  "en": "~%@"
+ },
+ "closeStale": {
+  "zh": "确认框打开后，这组进程有变化，未关闭任何进程。请重新打开确认框查看最新列表。",
+  "en": "The processes changed after this confirmation opened. No processes were closed. Open it again to see the current list."
+ },
+ "whyCalmTight": {
+  "zh": "CPU 正常，内存偏紧",
+  "en": "CPU is normal, memory is tight"
+ },
+ "whyEyebrowName": {
+  "zh": "卡顿排查",
+  "en": "Slowdown check"
+ },
+ "whyActivityMonitor": {
+  "zh": "活动监视器",
+  "en": "Activity Monitor"
+ }
+}

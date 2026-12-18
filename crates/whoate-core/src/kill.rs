@@ -283,6 +283,18 @@ pub fn platform_binary(pid: i32) -> Result<bool, &'static str> {
     }
     Ok(flags & 0x04000000 != 0)
 }
+/// A step can fail because the target exited after the identity read. A fresh
+/// "no such pid" proves that; any other answer keeps the step's own failure.
+fn failed_step(
+    pid: i32,
+    failure: &'static str,
+    backend: &mut dyn Backend,
+) -> (KillStatus, &'static str) {
+    match backend.identity(pid) {
+        Ok(None) => (KillStatus::Missing, "process_missing"),
+        _ => (KillStatus::Refused, failure),
+    }
+}
 fn checked(
     item: &PlannedPid,
     backend: &mut dyn Backend,
@@ -305,7 +317,7 @@ fn checked(
     }
     if backend
         .platform_binary(item.pid)
-        .map_err(|e| (KillStatus::Refused, e))?
+        .map_err(|e| failed_step(item.pid, e, backend))?
     {
         return Err((KillStatus::Refused, "apple_platform_binary"));
     }
@@ -354,7 +366,7 @@ pub fn execute(plan: &KillPlan, force: bool, backend: &mut dyn Backend) -> KillR
             backend
                 .signal(item.pid, if force { libc::SIGKILL } else { libc::SIGTERM })
                 .map(|_| identity)
-                .map_err(|e| (KillStatus::Refused, e))
+                .map_err(|e| failed_step(item.pid, e, backend))
         });
         match result {
             Ok(identity) => {

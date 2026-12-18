@@ -6,6 +6,17 @@ import AppKit
 import Foundation
 import WhoateKit
 
+// U-ACC-5: the diagnosis of one report file, as text. Pure functions, no engine and no signal.
+if let path = ProcessInfo.processInfo.environment["WHOATE_WHY_REPORT"] {
+    do {
+        print(try WhySlowTests.walkthroughText(Data(contentsOf: URL(fileURLWithPath: path)), language: .zh))
+        exit(0)
+    } catch {
+        FileHandle.standardError.write(Data("WHOATE_WHY_REPORT: \(error)\n".utf8))
+        exit(2)
+    }
+}
+
 // Some checks create real NSWindows; never show up as a foreground app.
 NSApplication.shared.setActivationPolicy(.accessory)
 
@@ -44,6 +55,41 @@ func require<T>(_ value: T?, file: StaticString = #fileID, line: UInt = #line) t
 }
 
 var checks: [(String, () throws -> Void)] = [
+    ("WhySlowUITests.qa1_sidebarItem", WhySlowUITests.qa1_sidebarItem),
+    ("WhySlowUITests.qa3_demoDataArguments", WhySlowUITests.qa3_demoDataArguments),
+    ("WhySlowUITests.qa4_meters", WhySlowUITests.qa4_meters),
+    ("WhySlowUITests.qa5_pageStructure", WhySlowUITests.qa5_pageStructure),
+    ("WhySlowUITests.qa6_restartCommand", WhySlowUITests.qa6_restartCommand),
+    ("WhySlowUITests.qa12_copy", WhySlowUITests.qa12_copy),
+    ("WhySlowUITests.qa13_singleLayoutSwitch", WhySlowUITests.qa13_singleLayoutSwitch),
+    ("WhySlowUITests.qa11_realSendIsTheDefault", WhySlowUITests.qa11_realSendIsTheDefault),
+    ("WhySlowUITests.qa14_viewsUseBuiltInStyles", WhySlowUITests.qa14_viewsUseBuiltInStyles),
+    ("WhySlowUITests.qa14_frozenFilesUnchanged", WhySlowUITests.qa14_frozenFilesUnchanged),
+    ("DetailCopyTests.qa1_fourteenGroupsMatchTheCore", DetailCopyTests.qa1_fourteenGroupsMatchTheCore),
+    ("DetailCopyTests.qa2_coveredOwnersGetFourParts", DetailCopyTests.qa2_coveredOwnersGetFourParts),
+    ("DetailCopyTests.qa3_evidenceFoldsTheVerdict", DetailCopyTests.qa3_evidenceFoldsTheVerdict),
+    ("DetailCopyTests.qa4_systemTextFollowsLevelAndCores", DetailCopyTests.qa4_systemTextFollowsLevelAndCores),
+    ("DetailCopyTests.qa5_commandsHaveOneSourceAndNeverRun", DetailCopyTests.qa5_commandsHaveOneSourceAndNeverRun),
+    ("DetailCopyTests.qa6_everythingElseStaysAsItWas", DetailCopyTests.qa6_everythingElseStaysAsItWas),
+    ("DetailCopyTests.qa7_groupRules", DetailCopyTests.qa7_groupRules),
+    ("DetailCopyTests.qa8_adviceMovesIntoTheEvidence", DetailCopyTests.qa8_adviceMovesIntoTheEvidence),
+    ("DetailCopyTests.qa9_copiedTextIsUnchanged", DetailCopyTests.qa9_copiedTextIsUnchanged),
+    ("DetailCopyTests.qa11_copyRules", DetailCopyTests.qa11_copyRules),
+    ("BatchCloseTests.qa9_idleEligibility", BatchCloseTests.qa9_idleEligibility),
+    ("BatchCloseTests.qa10_confirmationNumbersAndRecovery", BatchCloseTests.qa10_confirmationNumbersAndRecovery),
+    ("WhySlowTests.qa1_thresholds", WhySlowTests.qa1_thresholds),
+    ("WhySlowTests.qa2_missingEvidence", WhySlowTests.qa2_missingEvidence),
+    ("WhySlowTests.qa5_cpuUnitsAndRouting", WhySlowTests.qa5_cpuUnitsAndRouting),
+    ("WhySlowTests.qa3_memoryScenario", WhySlowTests.qa3_memoryScenario),
+    ("WhySlowTests.walkthrough_printsEveryPart", WhySlowTests.walkthrough_printsEveryPart),
+    ("WhySlowTests.walkthrough_rejectsBadInput", WhySlowTests.walkthrough_rejectsBadInput),
+    ("WhySlowTests.qa4_memoryCandidates", WhySlowTests.qa4_memoryCandidates),
+    ("WhySlowTests.qa6_incompleteTotals", WhySlowTests.qa6_incompleteTotals),
+    ("WhySlowTests.qa7_trackerTransitions", WhySlowTests.qa7_trackerTransitions),
+    ("WhySlowTests.qa14_dynamicCopy", WhySlowTests.qa14_dynamicCopy),
+    ("ShortLivedCPUTests.qa10_bothViewsAttachCPUHover", ShortLivedCPUTests.qa10_bothViewsAttachCPUHover),
+    ("ShortLivedCPUTests.qa4c_lightweightHostOmitsAttribution", ShortLivedCPUTests.qa4c_lightweightHostOmitsAttribution),
+    ("ShortLivedCPUTests.qa10_cpuHoverOnlyShowsAttributionForFullReportData", ShortLivedCPUTests.qa10_cpuHoverOnlyShowsAttributionForFullReportData),
     ("DecodeTests.sampleFixtureDecodes", DecodeTests.sampleFixtureDecodes),
     ("DecodeTests.liveTickDecodes", DecodeTests.liveTickDecodes),
     ("DecodeTests.dumpTickFileDecodes", DecodeTests.dumpTickFileDecodes),
@@ -117,6 +163,14 @@ var checks: [(String, () throws -> Void)] = [
     ("Phase10Round7Tests.everyShownMemoryNumberHasALabel", Phase10Round7Tests.everyShownMemoryNumberHasALabel),
     ("Phase10Round7Tests.verdictSentencesGetUnitsAndTheLabel", Phase10Round7Tests.verdictSentencesGetUnitsAndTheLabel),
     ("Phase10Round9Tests.appOpenedFromAPaneReadsAsTheApp", Phase10Round9Tests.appOpenedFromAPaneReadsAsTheApp),
+    ("LaunchdJobTests.launchAgentReadsAsAServiceNotAnOrphan", LaunchdJobTests.launchAgentReadsAsAServiceNotAnOrphan),
+    ("WhyCopyTests.ownerWordingIsUsed", WhyCopyTests.ownerWordingIsUsed),
+    ("WhyCopyTests.calmSaysWhichOfCPUAndMemoryIsFine", WhyCopyTests.calmSaysWhichOfCPUAndMemoryIsFine),
+    ("WhyCopyTests.scopeLineOpensActivityMonitor", WhyCopyTests.scopeLineOpensActivityMonitor),
+    ("WhyCopyTests.memoryAndCPUSentencesJoinWithoutAFinalStop", WhyCopyTests.memoryAndCPUSentencesJoinWithoutAFinalStop),
+    ("WhyCopyTests.noLineEndsInAFullStop", WhyCopyTests.noLineEndsInAFullStop),
+    ("WhyCopyTests.entryNameFollowsTheState", WhyCopyTests.entryNameFollowsTheState),
+    ("VersionLinkTests.versionOpensTheIssuesPage", VersionLinkTests.versionOpensTheIssuesPage),
     ("Phase10Round10Tests.sidebarKindsAddTheFootprintsTheirListShows", Phase10Round10Tests.sidebarKindsAddTheFootprintsTheirListShows),
     ("Phase10Round10Tests.aiAppsAndSessionsShareAIAndAgent", Phase10Round10Tests.aiAppsAndSessionsShareAIAndAgent),
     ("Phase10Round10Tests.rowsSayWhereTheyWereStarted", Phase10Round10Tests.rowsSayWhereTheyWereStarted),
@@ -126,6 +180,7 @@ var checks: [(String, () throws -> Void)] = [
 ]
 #if WHOATE_FIXTURE
 checks.append(("DecodeTests.replayTickDecodes", DecodeTests.replayTickDecodes))
+checks.append(("WhySlowUITests.qa3_demoDataThroughRealReplay", WhySlowUITests.qa3_demoDataThroughRealReplay))
 #endif
 
 let filter = CommandLine.arguments.dropFirst().first
@@ -147,6 +202,61 @@ for (name, check) in checks where filter.map({ name.contains($0) }) ?? true {
     }
 }
 let asyncChecks: [(String, @MainActor () async throws -> Void)] = [
+    ("UserReviewTests.filterThatHidesTheSelectionMovesIt", UserReviewTests.filterThatHidesTheSelectionMovesIt),
+    ("WhySlowUITests.qa2_defaultLanding", WhySlowUITests.qa2_defaultLanding),
+    ("WhySlowUITests.qa2_focusSurvivesTheVisibilityReset", WhySlowUITests.qa2_focusSurvivesTheVisibilityReset),
+    ("WhySlowUITests.qa7_browserAndSessions", WhySlowUITests.qa7_browserAndSessions),
+    ("WhySlowUITests.qa8_cpuButtons", WhySlowUITests.qa8_cpuButtons),
+    ("WhySlowUITests.qa9_panel", WhySlowUITests.qa9_panel),
+    ("WhySlowUITests.qa10_closeCard", WhySlowUITests.qa10_closeCard),
+    ("WhySlowUITests.qa11_batchStandIn", WhySlowUITests.qa11_batchStandIn),
+    ("WhySlowUITests.qa13_whyPageSkipsListHistories", WhySlowUITests.qa13_whyPageSkipsListHistories),
+    ("WhySlowUITests.replay_neverSignals", WhySlowUITests.replay_neverSignals),
+    ("WhySlowUITests.finalRound_spotlightRestartCost", WhySlowUITests.finalRound_spotlightRestartCost),
+    ("WhySlowUITests.finalRound_closeOwnerHasNoPaneNumber", WhySlowUITests.finalRound_closeOwnerHasNoPaneNumber),
+    ("WhySlowUITests.ownerRound_noHatch", WhySlowUITests.ownerRound_noHatch),
+    ("WhySlowUITests.ownerRound_barHasNoWords", WhySlowUITests.ownerRound_barHasNoWords),
+    ("WhySlowUITests.ownerRound_panelHeader", WhySlowUITests.ownerRound_panelHeader),
+    ("WhySlowUITests.ownerRound_physicalBar", WhySlowUITests.ownerRound_physicalBar),
+    ("TmuxTotalTests.tmuxAddsTheSessionsInItsPanes", TmuxTotalTests.tmuxAddsTheSessionsInItsPanes),
+    ("TmuxTotalTests.memoryBarsFoldTmuxIntoOther", TmuxTotalTests.memoryBarsFoldTmuxIntoOther),
+    ("TmuxTotalTests.tmuxListNestsSessionsUnderPanes", TmuxTotalTests.tmuxListNestsSessionsUnderPanes),
+    ("TmuxTotalTests.tmuxListOrdersByCombinedAndKeepsLoneSessions", TmuxTotalTests.tmuxListOrdersByCombinedAndKeepsLoneSessions),
+    ("AgentToolsTests.openDesignHermesAndTheGatewayAreUnderAIAndAgent", AgentToolsTests.openDesignHermesAndTheGatewayAreUnderAIAndAgent),
+    ("AgentToolsTests.kimiAndHermesHaveDisplayNames", AgentToolsTests.kimiAndHermesHaveDisplayNames),
+    ("PluralTests.englishCountsOfOneAreSingular", PluralTests.englishCountsOfOneAreSingular),
+    ("UserReviewTests.kernelAndSwapMeanMemoryEvenWithKnownPaging", UserReviewTests.kernelAndSwapMeanMemoryEvenWithKnownPaging),
+    ("UserReviewTests.cpuPageKeepsMemoryAdviceWhenMemoryIsTight", UserReviewTests.cpuPageKeepsMemoryAdviceWhenMemoryIsTight),
+    ("UserReviewTests.shareOfPhysicalMemory", UserReviewTests.shareOfPhysicalMemory),
+    ("UserReviewTests.browserSaysHowManyTabsAreOpen", UserReviewTests.browserSaysHowManyTabsAreOpen),
+    ("UserReviewTests.copyDetailsLeadsWithTheConclusionAndKeyNumbers", UserReviewTests.copyDetailsLeadsWithTheConclusionAndKeyNumbers),
+    ("UserReviewTests.copyTrendUsesTimeAndLikeForLikePoints", UserReviewTests.copyTrendUsesTimeAndLikeForLikePoints),
+    ("WhySlowUITests.ownerRound_pagedBar", WhySlowUITests.ownerRound_pagedBar),
+    ("WhySlowUITests.ownerRound_memoryBarsWiring", WhySlowUITests.ownerRound_memoryBarsWiring),
+    ("WhySlowUITests.ownerRound_amountCaption", WhySlowUITests.ownerRound_amountCaption),
+    ("WhySlowUITests.ownerRound_kindColours", WhySlowUITests.ownerRound_kindColours),
+    ("WhySlowUITests.ownerRound_rowOpensOwner", WhySlowUITests.ownerRound_rowOpensOwner),
+    ("WhySlowUITests.ownerRound_noPaneNumbers", WhySlowUITests.ownerRound_noPaneNumbers),
+    ("WhySlowUITests.ownerRound_header", WhySlowUITests.ownerRound_header),
+    ("WhySlowUITests.styleA_copyMatchesJSON", WhySlowUITests.styleA_copyMatchesJSON),
+    ("WhySlowUITests.styleA_exactNewCopy", WhySlowUITests.styleA_exactNewCopy),
+    ("WhySlowUITests.styleA_meterCategories", WhySlowUITests.styleA_meterCategories),
+    ("WhySlowUITests.styleA_suggestionLook", WhySlowUITests.styleA_suggestionLook),
+    ("WhySlowUITests.styleA_styleFile", WhySlowUITests.styleA_styleFile),
+    ("WhySlowUITests.styleA_pageWiring", WhySlowUITests.styleA_pageWiring),
+    ("WhySlowUITests.styleA_listAndPanelWiring", WhySlowUITests.styleA_listAndPanelWiring),
+    ("WhySlowUITests.styleA_detailWiring", WhySlowUITests.styleA_detailWiring),
+    ("WhySlowUITests.styleA_closeCardWiring", WhySlowUITests.styleA_closeCardWiring),
+    ("BatchCloseTests.qa11_revalidationAndSingleSend", BatchCloseTests.qa11_revalidationAndSingleSend),
+    ("BatchCloseTests.qa12_sessionResultsAndForce", BatchCloseTests.qa12_sessionResultsAndForce),
+    ("BatchCloseTests.qa12_goneProcessIsNotAFailure", BatchCloseTests.qa12_goneProcessIsNotAFailure),
+    ("BatchCloseTests.singleClose_sendsOnlyPidsTheOwnerStillHolds", BatchCloseTests.singleClose_sendsOnlyPidsTheOwnerStillHolds),
+    ("BatchCloseTests.qa12_crossFlowLeaseAndCancellation", BatchCloseTests.qa12_crossFlowLeaseAndCancellation),
+    ("BatchCloseTests.qa14_dynamicCopyAndFailures", BatchCloseTests.qa14_dynamicCopyAndFailures),
+    ("WhySlowTests.qa8_languageDoesNotAdvanceTracker", WhySlowTests.qa8_languageDoesNotAdvanceTracker),
+    ("WhySlowTests.qa8_visiblePublication", WhySlowTests.qa8_visiblePublication),
+    ("WhySlowTests.qa13_defaultLanding", WhySlowTests.qa13_defaultLanding),
+    ("ShortLivedCPUTests.qa8_readableCPUDrivesPlainAndSmoothedOrder", { try ShortLivedCPUTests.qa8_readableCPUDrivesPlainAndSmoothedOrder() }),
     ("RefreshTests.hiddenStaysPausedAndVisibleUsesOneEngine", RefreshTests.hiddenStaysPausedAndVisibleUsesOneEngine),
     ("RefreshTests.failuresPreserveBothGoodValuesAndIndependentErrors", RefreshTests.failuresPreserveBothGoodValuesAndIndependentErrors),
     ("RefreshTests.stopDropsLateTickAndRestartKeepsOneEngine", RefreshTests.stopDropsLateTickAndRestartKeepsOneEngine),

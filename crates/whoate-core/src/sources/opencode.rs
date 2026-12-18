@@ -111,7 +111,7 @@ fn read_transaction(
         };
         let mut agent = Agent::unknown(tool);
         agent.session_id = Some(id.clone());
-        agent.title = title;
+        agent.title = title.filter(|t| !placeholder(t));
         agent.cwd = Some(cwd.into());
         agent.updated_at_ms = Some(updated);
         agent.last_activity_at = last_activity_ms(tx, &id)?
@@ -292,6 +292,19 @@ impl Cached {
     }
 }
 
+/// The name kilo and OpenCode give a session before it has a title: "New session - " or
+/// "Child session - " and an ISO time (review L1).
+fn placeholder(title: &str) -> bool {
+    ["New session - ", "Child session - "].iter().any(|prefix| {
+        title.strip_prefix(prefix).is_some_and(|time| {
+            time.len() >= 20
+                && time.ends_with('Z')
+                && time.as_bytes().get(4) == Some(&b'-')
+                && time.as_bytes().get(10) == Some(&b'T')
+        })
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use crate::{model::Confidence, snapshot::Proc, sources::testing::Temp};
@@ -326,5 +339,32 @@ mod tests {
         let missing = temp.0.join("missing");
         assert!(super::read(&missing, &p, "opencode").is_err());
         assert!(!missing.exists());
+    }
+    /// Review L1 (owner 2026-11-25): kilo and OpenCode name an untitled session "New session
+    /// - <time>". That is no title; the app then shows the folder, as for any untitled session.
+    #[test]
+    fn l1_the_placeholder_title_is_no_title() {
+        assert!(super::placeholder("New session - 2026-11-25T03:12:54.641Z"));
+        assert!(super::placeholder(
+            "Child session - 2026-11-25T03:12:54.641Z"
+        ));
+        for real in [
+            "New session ideas",
+            "New session - draft",
+            "Fix the login page",
+            "",
+        ] {
+            assert!(!super::placeholder(real), "{real:?}");
+        }
+        let temp = Temp::new();
+        let path = temp.0.join("db");
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        conn.execute_batch("CREATE TABLE session(id TEXT PRIMARY KEY,directory TEXT,parent_id TEXT,title TEXT,time_created INTEGER,time_updated INTEGER); CREATE TABLE message(id TEXT,session_id TEXT,time_created INTEGER,data TEXT); CREATE TABLE part(id TEXT,message_id TEXT,session_id TEXT,time_created INTEGER,data TEXT);
+        INSERT INTO session VALUES ('s','/work',NULL,'New session - 2026-11-25T03:12:54.641Z',11000,12000);").unwrap();
+        let mut p = Proc::identity(999002, 1, 501, Some(1_000_000), "kilo".into());
+        p.cwd = Some("/work".into());
+        let agent = super::read(&path, &p, "kilo").unwrap().unwrap();
+        assert_eq!(agent.title, None);
+        assert_eq!(agent.session_id.as_deref(), Some("s"));
     }
 }

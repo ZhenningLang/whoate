@@ -14,6 +14,7 @@ English text.
 check_release.py `shots` (QA15) compares that against the tree being checked,
 so a changed interface turns it red until reshot. Keeps the manifest's `demo`
 section only when its frames are unchanged (make_demo.py rewrites it).
+Stops when a capture is below MIN_SCALE (a non-Retina screen).
 Exit 77: screen recording denied (report `blocked screen-recording-permission`).
 """
 import glob, hashlib, json, os, shutil, struct, subprocess, sys, tempfile
@@ -27,11 +28,14 @@ FIXTURE = "tests/gui/design-report.json"
 # The English shots swap the report's Chinese text for this file's (design_shots.english_fixture).
 ENGLISH_TEXT = "tests/gui/design-report.en.json"
 MAX_WIDTH = 1600
+# 2026-12-07: shots taken on a 1080p external display came out at 1x (1120 px wide, blurry
+# on the product page). The windows open on the screen in use; publish only Retina captures.
+MIN_SCALE = 2.0
 CAPTURE = "design_shots.capture"
 SETTINGS = "phase11_checks.py shots"
 # (shot, appearance) from design_shots.SHOTS, all in English.
-MAIN = [("panel", "light"), ("main-agent", "light"), ("main-browser", "light"), ("main-orphan", "light"),
-        ("main-agent", "dark")]
+MAIN = [("panel", "light"), ("main-why", "light"), ("main-agent", "light"), ("main-browser", "light"),
+        ("main-orphan", "light"), ("main-agent", "dark")]
 # Files from one phase11_checks.py shots run.
 SETTINGS_FILES = ["settings-cli-en-light.png"]
 
@@ -57,6 +61,9 @@ def capture_main(binary, raw):
         test = design_shots.SELECTED.get(name)
         good = r["not_solid"] and r["size_ok"] and (test is None or (r["selected"] is not None and test(r["selected"])))
         print(f"SHOT {r['file']} not_solid={r['not_solid']} size_ok={r['size_ok']} selected={r['selected']}")
+        if r["scale"] < MIN_SCALE:
+            sys.exit(f"capture of {r['file']} is at {r['scale']:g}x; use the Retina screen "
+                     f"(click a window on it first, or unplug the external display) and run again")
         if not good:
             sys.exit(f"capture of {r['file']} failed its checks")
         taken.append((r["file"], CAPTURE))

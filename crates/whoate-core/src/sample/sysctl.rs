@@ -159,6 +159,8 @@ pub fn host_from_pages(
         wired_bytes: bytes(wired)?,
         swap_used_bytes: swap,
         swap_total_bytes: None,
+        swap_in_bytes_per_s: None,
+        swap_out_bytes_per_s: None,
         pressure,
     })
 }

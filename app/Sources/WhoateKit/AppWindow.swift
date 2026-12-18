@@ -176,3 +176,4 @@ public struct WindowReporter: NSViewRepresentable {
         }
     }
 }
+

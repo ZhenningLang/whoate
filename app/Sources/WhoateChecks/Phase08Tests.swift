@@ -267,6 +267,25 @@ enum Phase08Tests {
         let decoded = try require(try host(cpu: cpu(12.5, load: 3, cores: 10)).cpu)
         expect(decoded == HostCPU(status: .fresh, usagePct: 12.5, load1m: 3, logicalCores: 10, reason: nil))
         try expect(host(cpu: nil).cpu == nil, "old reports have no cpu")
+        for values in [[20480.0, 40960.0, 10.0], [0.0, 0.0, 0.0]] {
+            for missing in [Set<Int>(), [0], [1], [2], [0, 1, 2]] {
+                var hostJSON = try require(reportJSON(owners: [])["host"] as? [String: Any])
+                var cpuJSON: [String: Any] = ["status": "fresh", "usage_pct": 42.0,
+                                             "load_1m": 3.0, "logical_cores": 10, "reason": NSNull()]
+                if !missing.contains(0) { hostJSON["swap_in_bytes_per_s"] = values[0] }
+                if !missing.contains(1) { hostJSON["swap_out_bytes_per_s"] = values[1] }
+                if !missing.contains(2) { cpuJSON["system_pct"] = values[2] }
+                hostJSON["cpu"] = cpuJSON
+                var report = reportJSON(owners: [])
+                report["host"] = hostJSON
+                let fromReport = try require(try decodeValue(Report.self, report).host)
+                let direct = try decodeValue(Host.self, hostJSON)
+                expect(direct == fromReport)
+                expect(direct.swapInBytesPerS == (missing.contains(0) ? nil : values[0]))
+                expect(direct.swapOutBytesPerS == (missing.contains(1) ? nil : values[1]))
+                expect(direct.cpu?.systemPct == (missing.contains(2) ? nil : values[2]))
+            }
+        }
         let schema = try require(JSONSerialization.jsonObject(with: repoFile("schema/whoate-v1.schema.json")) as? [String: Any])
         let host = try require(((schema["$defs"] as? [String: Any])?["host"] as? [String: Any])?["anyOf"] as? [[String: Any]])
             .first { $0["type"] as? String == "object" }

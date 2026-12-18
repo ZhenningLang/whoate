@@ -34,6 +34,11 @@ public struct PanelRow: Identifiable, Equatable, Sendable {
     /// Owners only: the estimate of the part in physical memory (MemoryWording.split), nil
     /// when it cannot be split; owner 2026-10-28 shows it beside the footprint.
     public var physicalBytes: UInt64? = nil
+    /// Owners only: the id of the tmux pane it runs in, when that pane is still open. The
+    /// tmux kind adds these sessions too (owner 2026-11-13) and folds them under their
+    /// pane (owner 2026-11-14).
+    public var livePane: String? = nil
+    public var inLivePane: Bool { livePane != nil }
 }
 
 extension PanelRow {
@@ -44,7 +49,7 @@ extension PanelRow {
         Format.memory(memBytes, unknown: unknownMemCount, language)
     }
     /// The row's CPU: "≥ 12%" over the readable processes when some are not (R12).
-    /// CPU order still uses `cpuPct` only (spec R12: sorting unchanged).
+    /// CPU order uses the readable lower bound too; display still carries "≥".
     public func cpu(_ language: Language) -> Format.Memory {
         Format.cpu(cpuPct, readable: cpuReadable, unknown: unknownCPUCount, language)
     }
@@ -55,6 +60,8 @@ public struct Header: Equatable, Sendable {
     public var headline: String
     /// CPU mode only: load per core and how busy the machine is.
     public var detail: String?
+    /// Optional CPU attribution shown only on hover, never in the toolbar body.
+    public var help: String? = nil
 }
 
 public enum CPULevel: Equatable, Sendable { case idle, moderate, busy }
@@ -75,7 +82,8 @@ public enum Panel {
                 history: histories.map { $0[o.id] ?? [] } ?? o.history,
                 closable: o.verdict.level == .act && !isProtected(o), insights: o.insights,
                 unknownMemCount: o.unknownMemCount, cpuReadable: o.cpuPctReadable, unknownCPUCount: o.unknownCPUCount,
-                kind: o.kind, rule: o.verdict.rule, physicalBytes: MemoryWording.split(o).physical)
+                kind: o.kind, rule: o.verdict.rule, physicalBytes: MemoryWording.split(o).physical,
+                livePane: o.origin?.paneAlive == true ? o.origin?.tmuxPane : nil)
         }
         let swarms = report.swarms.map { s in
             // R19: a spread group is normal in the GUI (not in "needs action", grey pill); the core's level stays.
@@ -92,7 +100,7 @@ public enum Panel {
             case .memory where a.memBytes != b.memBytes:
                 return a.memBytes > b.memBytes
             case .cpu:
-                switch (a.cpuPct, b.cpuPct) {
+                switch (a.cpuPct ?? a.cpuReadable, b.cpuPct ?? b.cpuReadable) {
                 case let (x?, y?) where x != y: return x > y
                 case (.some, nil): return true
                 case (nil, .some): return false
@@ -204,7 +212,10 @@ public enum Panel {
         }
         // An app's working directory says nothing; its largest parts do.
         if o.kind == .app {
-            parts += o.parts.sorted { $0.memBytes > $1.memBytes }.prefix(2)
+            // Review H3: a browser says how many tabs are open before its largest part.
+            let tabs = o.openTabs.map { L10n.format(.tabsOpen, language, "\($0)") }
+            parts += [tabs].compactMap { $0 }
+            parts += o.parts.sorted { $0.memBytes > $1.memBytes }.prefix(tabs == nil ? 2 : 1)
                 .map(\.displayName)
         } else if let cwd = o.origin?.cwd ?? o.agent?.cwd, cwd != "/" {
             parts.append(abbreviate(cwd))
@@ -244,7 +255,14 @@ public enum Panel {
         if let level = cpuLevel(cpu) {
             detail.append(L10n.text(level == .busy ? .cpuBusy : level == .moderate ? .cpuModerate : .cpuIdle, language))
         }
-        return Header(headline: headline, detail: detail.isEmpty ? nil : detail.joined(separator: " · "))
+        let text = detail.joined(separator: " · ")
+        var help: String?
+        if cpu?.status == .fresh, let attributed = cpu?.attributedPct, let unattributed = cpu?.unattributedPct {
+            let split = [L10n.format(.cpuAttributed, language, String(format: "%.1f", attributed / 100)),
+                         L10n.format(.cpuUnattributed, language, String(format: "%.1f", unattributed / 100))]
+            help = split.joined(separator: "\n")
+        }
+        return Header(headline: headline, detail: text.isEmpty ? nil : text, help: help)
     }
 
     /// Busy: usage ≥ 85% or load ≥ 1.0 per core; fairly busy: ≥ 50% or ≥ 0.7.

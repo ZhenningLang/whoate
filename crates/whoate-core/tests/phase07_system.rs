@@ -52,7 +52,7 @@ fn diagnosis_fseventsd_public_engine_explains_restart_without_enabling_kill() {
     assert_eq!(report.owners[0].verdict.level, Level::Act);
     assert_eq!(
         report.owners[0].verdict.action.as_deref(),
-        Some("sudo launchctl kickstart -k system/com.apple.fseventsd")
+        Some("sudo killall fseventsd")
     );
     assert!(report.owners[0].verdict.text.contains("launchd"));
     assert!(

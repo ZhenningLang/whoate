@@ -36,10 +36,12 @@ if [[ "${1:-}" == icons ]]; then
     exit 0
 fi
 
-# Match the app's minimum macOS; otherwise bundled C objects (SQLite) target the build host.
-export MACOSX_DEPLOYMENT_TARGET=14.0
+# Match the app's minimum macOS. Not through MACOSX_DEPLOYMENT_TARGET: with it, ld-27037 writes
+# proc-macro dylibs that dyld refuses to load ("mis-aligned LINKEDIT string pool"). C objects
+# (bundled SQLite) take the version from CFLAGS; the CLI takes it at its own link step only.
+export CFLAGS="${CFLAGS:-} -mmacosx-version-min=14.0"
 cargo build -p whoate-ffi --release --locked --manifest-path "$root/Cargo.toml"
-cargo build -p whoate-cli --release --locked --manifest-path "$root/Cargo.toml"
+cargo rustc -p whoate-cli --bin whoate --release --locked --manifest-path "$root/Cargo.toml" -- -C link-arg=-mmacosx-version-min=14.0
 WHOATE_FFI_PROFILE=release swift build -c release --package-path "$root/app" --product Whoate
 binary="$(WHOATE_FFI_PROFILE=release swift build -c release --package-path "$root/app" --show-bin-path)/Whoate"
 

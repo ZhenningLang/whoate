@@ -85,8 +85,10 @@ fn before_after_reuse_and_exit_never_attach_old_process_resources() {
         };
         let errors = libproc::enrich_proc(&mut proc, 501, &mut reader);
         assert_eq!(reader.reads, 1);
+        let mut exited = base.clone();
+        exited.exited = true;
         assert_eq!(
-            proc, base,
+            proc, exited,
             "resource/metadata candidate must be discarded on identity change"
         );
         assert!(
@@ -107,7 +109,9 @@ fn before_after_reuse_and_exit_never_attach_old_process_resources() {
         };
         assert!(!libproc::enrich_proc(&mut proc, 501, &mut reader).is_empty());
         assert_eq!(reader.reads, 0);
-        assert_eq!(proc, base);
+        let mut exited = base.clone();
+        exited.exited = true;
+        assert_eq!(proc, exited);
     }
     let mut proc = base.clone();
     let mut reader = WindowReader {

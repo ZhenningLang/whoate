@@ -57,10 +57,21 @@ pub struct Proc {
     /// `XPC_SERVICE_NAME`); None for anything a shell or a parent started.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub launched_app: Option<String>,
+    /// The launchd job label when launchd started this process on purpose (a
+    /// LaunchAgent); asked only of launchd-adopted roots above a runtime.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub launchd_job: Option<String>,
     pub footprint_bytes: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resident_bytes: Option<u64>,
     pub cpu_time_ns: Option<u64>,
+    /// Reaped descendants' cumulative CPU, from the same rusage read as own CPU.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub child_cpu_time_ns: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cpu_children_pct_sampled: Option<f64>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub exited: bool,
     /// System interval CPU from top's second frame; None when unavailable.
     pub cpu_pct_sampled: Option<f64>,
     pub responsible_pid: Option<i32>,
@@ -87,9 +98,13 @@ impl Proc {
             codex_thread_id: None,
             git_dir: None,
             launched_app: None,
+            launchd_job: None,
             footprint_bytes: None,
             resident_bytes: None,
             cpu_time_ns: None,
+            child_cpu_time_ns: None,
+            cpu_children_pct_sampled: None,
+            exited: false,
             cpu_pct_sampled: None,
             responsible_pid: None,
             listen_ports: None,
@@ -116,6 +131,12 @@ pub struct Host {
     /// R21 (additive): the swap files' current total; macOS grows it on demand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub swap_total_bytes: Option<u64>,
+    /// Swap-in bytes/s since the previous reading; absent without a valid difference.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub swap_in_bytes_per_s: Option<f64>,
+    /// Swap-out bytes/s since the previous reading; absent without a valid difference.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub swap_out_bytes_per_s: Option<f64>,
     pub pressure: Pressure,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kernel_zones: Option<crate::sample::system_memory::KernelZones>,

@@ -142,11 +142,13 @@ enum Phase10Round3Tests {
                                  home: "/Users/demo")
         for want in ["帮我判断保留还是关闭", "软件/会话：Claude Code 会话「修复登录页跳转」", "种类：AI & Agent 会话（claude）",
                      "内存：≥ 1.2G（3 个进程读不到内存", "CPU：12%", "工作目录：~/Projects/demo", "tmux：pane %41，窗口「api」",
-                     "归属理由：", "建议：30 分钟只涨不降，疑似泄漏", "进程（3 个）：", "另有 5 个未列出",
-                     "41034  node  node ~/redacted/path-34 --port"] {
+                     "归属理由：", "建议：30 分钟只涨不降，疑似泄漏", "进程（3 个），按内存前 10 个：", "另有 25 个未列出",
+                     // Owner 2026-11-25 (review M7): ten processes, and no command lines for a session.
+                     "  41034  node  134M"] {
             expect(text.contains(want), "missing: \(want)\n\(text)")
         }
         expect(!text.contains("SECRET-PROMPT-1") && !text.contains("SECRET-REPLY-2"), "never the conversation")
+        expect(!text.contains("~/redacted/path-34"), "a session's command lines stay out")
         expect(text.split(separator: "\n").filter { $0.hasPrefix("  41") }.count == CopyInfo.processLimit)
         let bare = CopyInfo.text(owner: owner, procs: [], report: nil, language: .en, home: "/Users/demo")
         expect(bare.contains("Command lines unavailable") && bare.contains("41001 41022 41023"), bare)

@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>whoate 0.1.1 · 短命子进程的 CPU · G-SPEC 机器版 spec</title>
+<style>
+:root { color-scheme: light; --bg: #f8fafc; --panel: #ffffff; --text: #111827; --muted: #64748b; --border: #dbe3ef; --accent: #1f4b99; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.55; }
+main { max-width: 960px; margin: 0 auto; padding: 32px 20px 48px; }
+header { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 18px; }
+section { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
+h1, h2, h3, h4, h5, h6 { line-height: 1.2; margin: 1.4em 0 0.5em; }
+header h1 { margin-top: 0; }
+p { margin: 0.75em 0; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+ul { padding-left: 1.4rem; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #0f172a; color: #e5e7eb; padding: 14px; border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+td code, th code { overflow-wrap: anywhere; }
+th { background: #eef4ff; }
+.meta { color: var(--muted); font-size: 0.92rem; }
+.diagram-figure { margin: 1.2rem 0; padding: 12px; background: #ffffff; border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; text-align: center; }
+.diagram-figure svg { height: auto; } /* 不设 max-width：宽图保持自然尺寸，figure 的 overflow-x 负责滚动 */
+table.state-transitions { margin-top: -0.4rem; font-size: 0.92rem; }
+table.state-transitions caption { caption-side: top; text-align: left; color: var(--muted); font-size: 0.82rem; padding: 0 0 6px; }
+table.state-transitions td.st-num { width: 2.2em; text-align: center; font-size: 1.1rem; color: var(--accent); }
+.image-figure { margin: 1.2rem 0; padding: 12px; background: #ffffff; border: 1px solid var(--border); border-radius: 10px; text-align: center; }
+.image-figure img { max-width: 100%; height: auto; border-radius: 6px; }
+.image-figure figcaption { color: var(--muted); font-size: 0.85rem; margin-top: 8px; }
+.badge { display: inline-block; background: #e0ecff; color: var(--accent); border-radius: 999px; padding: 2px 10px; font-size: 0.82rem; margin-right: 8px; }
+blockquote.alert { margin: 1rem 0; padding: 10px 14px; border-left: 4px solid var(--accent); background: #f2f6fd; border-radius: 0 8px 8px 0; }
+blockquote.alert p { margin: 0.3em 0; }
+blockquote.alert .alert-label { margin: 0 0 4px; font-weight: 600; font-size: 0.86rem; color: var(--accent); }
+blockquote.alert-tip { border-left-color: #047857; background: #eefaf4; }
+blockquote.alert-tip .alert-label { color: #047857; }
+blockquote.alert-warning { border-left-color: #b45309; background: #fdf6ec; }
+blockquote.alert-warning .alert-label { color: #b45309; }
+blockquote.alert-important { border-left-color: #7c3aed; background: #f6f2fd; }
+blockquote.alert-important .alert-label { color: #7c3aed; }
+blockquote.alert-caution { border-left-color: #b91c1c; background: #fdf2f2; }
+blockquote.alert-caution .alert-label { color: #b91c1c; }
+sup.regid { font-size: 0.66em; color: var(--muted); margin-left: 2px; white-space: nowrap; font-family: ui-monospace, monospace; }
+pre.wireframe { white-space: pre; overflow-x: auto; background: #fffdf5; color: #1f2937; border: 1px dashed #c8b98a; border-radius: 10px; padding: 14px 16px; line-height: 1.35; position: relative; }
+pre.wireframe::before { content: "页面示意（线框）"; display: block; color: #8a7a4a; font-size: 0.78rem; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin-bottom: 8px; }
+.layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 0 8px; max-width: 1220px; margin: 0 auto; }
+.layout main { margin: 0; min-width: 0; }
+.sidebar { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; box-sizing: border-box; padding: 32px 0 32px 20px; font-size: 0.9rem; }
+.back-link { display: inline-block; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; margin-bottom: 10px; font-weight: 600; }
+.toc-title { color: var(--muted); font-size: 0.8rem; margin: 8px 0 4px; }
+ul.toc { list-style: none; padding-left: 0; margin: 0; }
+ul.toc li { margin: 2px 0; }
+ul.toc a { display: block; padding: 4px 8px; border-radius: 6px; color: var(--text); overflow-wrap: anywhere; }
+ul.toc a:hover { background: #e8eefc; color: var(--accent); text-decoration: none; }
+h2[id], h3[id] { scroll-margin-top: 16px; }
+@media (max-width: 1100px) { .layout { display: block; } .sidebar { position: static; max-height: none; padding: 20px 20px 0; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="sidebar"><a class="back-link" href="index.html">← 返回导航</a><div class="toc-title">本页目录</div><ul class="toc"><li><a href="#术语表">术语表</a></li><li><a href="#TL;DR">TL;DR</a></li><li><a href="#现状诊断">现状诊断</a></li><li><a href="#已锁定">已锁定</a></li><li><a href="#既有契约与回归红线">既有契约与回归红线</a></li><li><a href="#有意行为变化">有意行为变化</a></li><li><a href="#单向门">单向门</a></li><li><a href="#待决策">待决策</a></li><li><a href="#边界">边界</a></li><li><a href="#新增依赖">新增依赖</a></li><li><a href="#场景化推演">场景化推演</a></li><li><a href="#方案">方案</a></li><li><a href="#现成方案">现成方案</a></li><li><a href="#风险与验证">风险与验证</a></li><li><a href="#验收承诺">验收承诺</a></li><li><a href="#实施步骤">实施步骤</a></li></ul></nav>
+<main>
+<header>
+<span class="badge">plan</span>
+<h1>whoate 0.1.1 · 短命子进程的 CPU · G-SPEC 机器版 spec</h1>
+<div class="meta">Source: overview.md</div>
+<div class="meta">Generated: 2026-10-30T14:09:55+00:00</div>
+</header>
+<section>
+<p>Audience:   P3 实现 agent Scope:      whoate 0.1.1：把短命子进程用掉的 CPU 记回发起它的归属，读不全 CPU 的行不再沉底，整机 CPU 里说不清是谁的部分明着显示 / Non-scope: 内存归因、判语规则表、新识别器、Linux State:      approved Genre:      G-SPEC Code-Root:  /Users/zhenninglang/Projects/whoate-v011-short-lived-cpu Prefixes:   U-DEC, U-BEH, U-GATE, U-SPK, U-ACC, U-NG, U-DEP, U-CTR, U-DIAG</p>
+<h1>whoate 0.1.1 · 短命子进程的 CPU · G-SPEC 机器版 spec</h1>
+<p>Planned at: 283c57a · 2026-10-30（origin/main，v0.1.0 发布点）</p>
+<h2 id="术语表">术语表</h2>
+<ul><li>U-DEC: 待决策</li><li>U-BEH: 有意行为变化</li><li>U-GATE: 不可逆动作（单向门）</li><li>U-SPK: 翻车假设与 spike</li><li>U-ACC: 验收承诺</li><li>U-NG: non-goals</li><li>U-DEP: 新增依赖</li><li>U-CTR: 既有契约与回归红线</li><li>U-DIAG: 根因与现状诊断</li><li>子进程回收时间：内核在父进程回收一个已退出子进程时，把子进程一生的 CPU 时间（含它自己回收过的后代）累加到父进程的 <code>ri_child_user_time + ri_child_system_time</code>。</li><li>已记账：引擎此前各次采样里已经算进某个归属的、某进程的 CPU 时间。</li><li>未归属 CPU：整机用掉的 CPU（按核计）减去所有归属 CPU 之和。</li></ul>
+<h2 id="TL;DR">TL;DR</h2>
+<p>一个会话跑 CI 时，CPU 几乎全被几百个活不到下一次采样的小进程用掉；whoate 只按「同一进程两次采样之间的 CPU 时间差」记账，于是这些 CPU 一分都没记到会话头上，会话还因为成员读不全而 <code>cpu_pct = null</code> 沉到 CPU 排序最底。修法三件：①读父进程的子进程回收时间，把差值记回父进程所在归属并扣掉已记账部分；②采样区间内新生的进程从 0 起算、采样前已退出的进程不算「读不到」；③按 CPU 排序时读不全的行按读得到的部分排，整机 CPU 与已归属之差作为「未归属 CPU」进 JSON、CLI 和界面头部。</p>
+<h2 id="现状诊断">现状诊断</h2>
+<p><sup class="regid" title="登记单元 U-DIAG-1 · 指纹 a0ed">U-DIAG-1</sup> 2026-10-30 17:41 owner 电脑卡顿：<code>uptime</code> 负载 40.83（10 核），交换 17.0G/18.0G；<code>whoate top --by cpu --json -n 15</code> 列出 15 项合计 657%（约 6.6 核）；同次采样 <code>issues</code> 有 <code>bsd_info unavailable_or_exited;count=187</code>；全部 <code>verdict.level=ok</code>。owner 自己查到是一个会话在跑 CI，原话「从界面上完全无法快速找到」。</p>
+<p><sup class="regid" title="登记单元 U-DIAG-2 · 指纹 f69c">U-DIAG-2</sup> 根因一（漏记）：<code>crates/whoate-core/src/engine.rs:137</code> 起的循环只对「上次采样也在、身份相同」的本账号进程算 <code>Δcpu_time_ns / Δwall</code>；<code>crates/whoate-core/src/sample/libproc.rs:412</code> 只读 <code>ri_user_time + ri_system_time</code>。活不过一个采样区间（界面 2 s / 5 s，CLI 一次性 200 ms）的进程永远不进账。</p>
+<p><sup class="regid" title="登记单元 U-DIAG-3 · 指纹 fa75">U-DIAG-3</sup> 根因二（沉底）：新出现的进程 <code>cpu_pct_sampled = None</code>，采样中途退出的进程只剩身份字段也是 None；<code>crates/whoate-core/src/engine.rs:229</code> 起只要有一个成员是 None，整个归属 <code>cpu_pct</code> 置 null、和放进 <code>cpu_pct_readable</code>。CLI 排序 <code>crates/whoate-cli/src/cli.rs:202</code> 与界面排序 <code>app/Sources/WhoateKit/CPUOrder.swift:89</code> 都把 null 排最后。跑 CI 的会话成员时刻在换，几乎每次采样都是 null，正好沉底。</p>
+<p><sup class="regid" title="登记单元 U-DIAG-4 · 指纹 4d20">U-DIAG-4</sup> 整机 CPU 已经有了：<code>crates/whoate-core/src/sample/host_cpu.rs:8</code> 的 <code>HostCpu</code>（<code>usage_pct</code> 为全部核的百分比、<code>load_1m</code>、<code>logical_cores</code>），面板头部显示「整机 CPU」（<code>app/Sources/WhoateKit/Panel.swift:231</code>）；但从没和归属之和对过账，所以差了约 2.4 核也没人看见。CLI 文本输出根本不打印 <code>host.cpu</code>（<code>crates/whoate-cli/src/render.rs:52</code> 起的主机块）。</p>
+<h2 id="已锁定">已锁定</h2>
+<ul><li>走 /dev-complete 单 pass，发布 0.1.1；worktree <code>~/Projects/whoate-v011-short-lived-cpu</code>，分支 <code>fix/short-lived-cpu</code>，起点 origin/main <code>283c57a</code>。</li><li>不联网、不调模型、不收集遥测（v1 U-NG-7 沿用）。</li><li>读会话信息只走 <code>--redact</code>，验收不读真实会话正文。</li><li>界面检查要 owner 同意后才跑，跑之前请 owner 先退出 <code>/Applications/whoate.app</code>（正式安装版，同 bundle id）。</li><li>测试不结束非自己启动的进程。</li></ul>
+<h2 id="既有契约与回归红线">既有契约与回归红线</h2>
+<p><sup class="regid" title="登记单元 U-CTR-1 · 指纹 3278">U-CTR-1</sup> JSON <code>whoate/v1</code> 只增可选字段，不删、不改 <code>required</code>（v1 U-GATE-2）。机器守卫：<code>crates/whoate-core/tests/phase07_contract.rs:64</code>、<code>crates/whoate-core/tests/phase08_host_label.rs:167</code>（<code>host.cpu.required</code> 必须仍是现有 5 个键）。新键还要在 Swift <code>CodingKeys</code> 里有对应，否则 <code>DecodeTests.swift</code> 红。</p>
+<p><sup class="regid" title="登记单元 U-CTR-2 · 指纹 68cb">U-CTR-2</sup> <code>tests/fixtures/**</code>、<code>crates/whoate-core/src/lib.rs</code>、<code>Cargo.toml</code>、<code>Cargo.lock</code>、<code>build.rs</code> 与冻结提交逐字节一致（<code>phase07_contract.rs</code>、<code>phase04_contract.rs</code>）。新测试数据一律内联构造（<code>Proc::identity</code> + <code>Snapshot::historical</code> + <code>Replay</code>，范例 <code>crates/whoate-core/tests/phase10_cpu.rs:18</code>）。</p>
+<p><sup class="regid" title="登记单元 U-CTR-3 · 指纹 fe5b">U-CTR-3</sup> <code>verdict/</code> 规则表的 level 与文字冻结；本期不新增、不改判语规则（见 U-DEC-3 的默认）。</p>
+<p><sup class="regid" title="登记单元 U-CTR-4 · 指纹 df36">U-CTR-4</sup> 界面自身 CPU：关主窗口后台 &lt; 1%（10-29 QA26 事故换来的门槛，<code>tests/gui/cpu_sample.py</code>）。本期新增的读取不得增加系统调用次数：子进程回收时间在已有的 <code>proc_pid_rusage(RUSAGE_INFO_V4)</code> 同一次调用里，整机 CPU 已在采。</p>
+<p><sup class="regid" title="登记单元 U-CTR-5 · 指纹 4a09">U-CTR-5</sup> 读不全 CPU 时显示「≥ 读得到部分」、全部读不到显示「—」（owner 2026-10-24 R12，<code>app/DESIGN.md:174</code>）。本期只改该行里「按 CPU 排序仍只看 <code>cpu_pct</code>（null 排最后）」这一句（见 U-DEC-2），显示规矩不动。</p>
+<h2 id="有意行为变化">有意行为变化</h2>
+<p><sup class="regid" title="登记单元 U-BEH-1 · 指纹 c154">U-BEH-1</sup> 归属的 CPU 包含其成员在本采样区间内回收的子进程 CPU：对每个上次与本次都在、身份相同的本账号进程 p，<code>credit(p) = Δown(p) + max(0, Δchild(p) − Σ 已记账(c))</code>，c 取「上次采样时 ppid=p、本次已不在」的进程；已记账(c) = c 被看见以来记进账的 own+child 增量之和。结果按 CPU 时间 / 墙钟 × 100 换算，100 = 一核，与现有单位一致。</p>
+<p><sup class="regid" title="登记单元 U-BEH-2 · 指纹 3a3a">U-BEH-2</sup> 采样区间内新生的本账号进程（<code>start_time</code> 晚于上次采样时刻）不再是「读不到」：它的全部 own+child CPU 时间都发生在区间内，直接记账。上次采样前已在、本次第一次被看到的进程（引擎刚启动或从暂停恢复）仍按现状处理。</p>
+<p><sup class="regid" title="登记单元 U-BEH-3 · 指纹 ead0">U-BEH-3</sup> 采样中途退出、只剩身份字段的进程（<code>crates/whoate-core/src/sample/libproc.rs:160</code> 的 <code>unavailable_or_exited</code>）不计入 <code>unknown_cpu_count</code>：它的 CPU 会经父进程的子进程回收时间进账。因权限读不到的进程仍计入。</p>
+<p><sup class="regid" title="登记单元 U-BEH-4 · 指纹 4257">U-BEH-4</sup> <code>host.cpu</code> 新增两个可选字段：<code>attributed_pct</code>（所有归属 <code>cpu_pct</code> 或 <code>cpu_pct_readable</code> 之和，按核计）与 <code>unattributed_pct</code>（<code>usage_pct × logical_cores − attributed_pct</code>，下限 0，按核计）。CLI 文本在主机块（<code>crates/whoate-cli/src/render.rs:106</code> 之后）加一行「CPU：整机 X 核，已归属 Y 核，未归属 Z 核」；界面头部的整机 CPU 悬停说明加上这两项。</p>
+<h2 id="单向门">单向门</h2>
+<p><sup class="regid" title="登记单元 U-GATE-1 · 指纹 2a04">U-GATE-1</sup> <code>cpu_pct</code> 的含义从「成员自身 CPU 之和」扩为「成员自身 + 本区间回收的子进程 CPU」。依赖 <code>cpu_pct</code> 的 agent 脚本会看到更大的数（这是修复，但对外数字口径变了）。替代一：保留 <code>cpu_pct</code> 原义，新增 <code>cpu_with_children_pct</code>——反超条件：已有外部脚本按旧口径做告警阈值（目前 0.1.0 发布不到一天，[推断：依据是 Release 时间 2026-10-30，没有下游统计] 外部依赖近乎为零）。替代二：升 <code>whoate/v2</code>——反超条件：要连带改别的语义，本期没有。裁决见 U-DEC-1。</p>
+<h2 id="待决策">待决策</h2>
+<p><sup class="regid" title="登记单元 U-DEC-1 · 指纹 a78c">U-DEC-1</sup> <code>cpu_pct</code> 是否直接包含子进程回收时间（并新增可选 <code>cpu_children_pct</code> 标出其中多少来自已退出子进程），还是保持原义另加字段。 裁决（2026-10-30）：直接算进原来的数字，另加一个数字标出小进程占多少。</p>
+<p><sup class="regid" title="登记单元 U-DEC-2 · 指纹 9bb1">U-DEC-2</sup> 按 CPU 排序时，读不全的行（<code>cpu_pct = null</code>）是否按 <code>cpu_pct_readable</code> 参与排序，改掉 R12「null 排最后」那一句。 裁决（2026-10-30）：按读到的部分参与排序，数字前照旧带「≥」。</p>
+<p><sup class="regid" title="登记单元 U-DEC-3 · 指纹 89f6">U-DEC-3</sup> 是否本期就给「一分钟内起了几百个进程」的归属加「在跑构建 / 测试」标记并放进「需要处理」。 裁决（2026-10-30）：这次不加，下个版本按实际效果再定。</p>
+<h2 id="边界">边界</h2>
+<p><sup class="regid" title="登记单元 U-NG-1 · 指纹 c34e">U-NG-1</sup> 不新增判语规则、不改既有判语文字（U-CTR-3）；「在跑构建 / 测试」标记按 U-DEC-3 处理。</p>
+<p><sup class="regid" title="登记单元 U-NG-2 · 指纹 b20a">U-NG-2</sup> 不追踪被 launchd 收养的孤儿进程的 CPU：父进程先死、子进程被 launchd（pid 1，root）回收时，这部分进不了任何归属，只体现在「未归属 CPU」里。</p>
+<p><sup class="regid" title="登记单元 U-NG-3 · 指纹 3b08">U-NG-3</sup> 不改内存归因、不改面板默认排序、不加新识别器。</p>
+<p><sup class="regid" title="登记单元 U-NG-4 · 指纹 913b">U-NG-4</sup> 不改其他账号进程的 CPU 来源（仍由 <code>top</code> 缓存补齐，<code>crates/whoate-core/src/sample/cache.rs:84</code>）。</p>
+<h2 id="新增依赖">新增依赖</h2>
+<p>无。子进程回收时间来自已锁定的 libc 0.2.190 里 <code>rusage_info_v4</code> 的 <code>ri_child_user_time</code> / <code>ri_child_system_time</code>（同一次 <code>proc_pid_rusage</code> 调用）；整机 CPU 已在 <code>sample/host_cpu.rs</code> 采集。</p>
+<h2 id="场景化推演">场景化推演</h2>
+<table><thead><tr><th>Scenario</th><th>Actor / Context</th><th>Step-by-step path</th><th>System touchpoints</th><th>Exposed issue</th><th>Requirement / Contract</th></tr></thead><tbody><tr><td>CI 刷屏</td><td>owner；某 tmux 窗格里的 agent 跑本地 CI，每秒起几十个 python/go 小进程，每个 &lt; 1 s</td><td>电脑变卡 → 点菜单栏 → 切 CPU 排序 → 找哪一行最大</td><td><code>Engine::run</code> 两次采样；<code>attribute</code> 求和；<code>CPUOrder.before</code> 排序</td><td>小进程不进账；会话成员每次都有新面孔 → null → 沉底</td><td>U-BEH-1、U-BEH-2、U-BEH-3、U-DEC-2；验收 U-ACC-1、U-ACC-5</td></tr><tr><td>长命子进程中途退出</td><td>同一会话里一个跑了 30 s 的编译进程在两次采样之间结束</td><td>前几次采样已逐次记账 20 s；退出后父进程子进程回收时间 +30 s</td><td>引擎需要记住每个 pid 的已记账量</td><td>不扣减会把 20 s 记两遍</td><td>U-BEH-1 的扣减；验收 U-ACC-2</td></tr><tr><td>父进程先死</td><td>CI 脚本被 Ctrl-C，孙进程被 launchd 收养后退出</td><td>父进程不在了，回收时间记到 pid 1</td><td>本账号读不到 pid 1 的 rusage</td><td>这部分 CPU 永远记不到归属</td><td>U-NG-2；由 U-BEH-4 的「未归属」显出来；验收 U-ACC-4</td></tr></tbody></table>
+<h2 id="方案">方案</h2>
+<p>选 A：在引擎现有的「同 pid 差值」上加子进程回收时间差，并在引擎状态里保留每个 pid 的已记账量做扣减。</p>
+<ul><li>方案 B（按进程起止时间估算短命进程 CPU）：要能看到每个短命进程，200 ms 到 5 s 的采样间隔做不到，否决。</li><li>方案 C（用 <code>top</code>/<code>ps</code> 的累计列或 DTrace / Endpoint Security 订阅进程退出）：要 root 或系统扩展授权，违反「不要 root」边界，否决。</li></ul>
+<p>改动形状：</p>
+<pre class="wireframe" aria-label="页面示意"><code> crates/whoate-core/src/
+ ├── snapshot.rs                 # Proc 加可选 child_cpu_time_ns（serde default + skip_if_none）
+ ├── sample/libproc.rs           # resources() 多返回 ri_child_* 换算后的纳秒
+ ├── sample/host_cpu.rs          # HostCpu 加 attributed_pct / unattributed_pct（可选）
+ ├── engine.rs                   # 区间记账：own 差 + child 差 − 已记账；新生进程从 0 起；已退出不算未知；记账表随 previous 一起保存与清空
+ └── attribute/mod.rs            # 求和不变，读 engine 写好的 cpu_pct_sampled
+ crates/whoate-cli/src/
+ ├── cli.rs                      # --by cpu 排序：null 时用 cpu_pct_readable（按 U-DEC-2）
+ └── render.rs                   # 主机块加 CPU 一行
+ crates/whoate-ffi/src/lib.rs    # host json 带新字段（若 whoate_host_json 单独序列化 HostCpu）
+ schema/whoate-v1.schema.json    # host.cpu 与 owner 新可选属性（不进 required）
+ app/Sources/WhoateKit/
+ ├── Models.swift                # HostCPU / Owner 新 CodingKeys
+ ├── CPUOrder.swift              # null 时用 readable（按 U-DEC-2）
+ ├── Panel.swift                 # 头部 CPU 悬停加已归属 / 未归属
+ └── L10n.swift                  # 新文案 zh/en
+ README.md · skills/whoate/SKILL.md · app/DESIGN.md · CHANGELOG.md   # CPU 口径说明</code></pre>
+<pre data-lang="diff"><code> Engine::run(now)
+   current = sampler.sample()
+   for p in current.procs (本账号):
+-    cpu_pct_sampled = Δcpu_time_ns(p) / Δwall           # 仅当上次也在且身份相同
++    own   = 上次也在且身份相同 ? Δcpu_time_ns(p) : (p.start_time ≥ 上次时刻 ? cpu_time_ns(p) : None)
++    child = 上次也在且身份相同 ? Δchild_cpu_time_ns(p) − Σ 已记账(上次在、本次不在、ppid=p 的进程) : (新生 ? child_cpu_time_ns(p) : 0)
++    cpu_pct_sampled = own 为 None ? None : (own + max(child, 0)) / Δwall
++    已记账[p] += own + max(child, 0)
++  采样中途退出（unavailable_or_exited）的进程：cpu_pct_sampled 视为 0，不计入未知
+   attribute(current)                                     # 求和不变
++  host.cpu.attributed_pct / unattributed_pct = …       # 只在 host.cpu.status 可用时写</code></pre>
+<p>ceiling：已记账表按 (pid, start_time) 为键，只保留上次采样仍在的进程，大小与进程数同阶（几千条）。</p>
+<h2 id="现成方案">现成方案</h2>
+<ul><li>子进程回收时间 — 停在第 5 级：已装 libc 0.2.190 的 <code>rusage_info_v4</code> 字段，同一次调用。</li><li>整机 CPU — 停在第 2 级：复用 <code>sample/host_cpu.rs</code> 的 <code>HostCpu</code>。</li><li>身份比较 — 停在第 2 级：复用 <code>Proc::same_identity</code>（<code>crates/whoate-core/src/snapshot.rs:100</code>）。</li><li>读不全的显示 — 停在第 2 级：复用 <code>Format.cpu(_:readable:unknown:)</code>。</li><li>测试数据 — 停在第 2 级：复用 <code>Replay</code> + 内联 <code>Snapshot</code>（<code>phase10_cpu.rs</code>）。</li></ul>
+<h2 id="风险与验证">风险与验证</h2>
+<p><sup class="regid" title="登记单元 U-SPK-1 · 指纹 bd47">U-SPK-1</sup> 假设「父进程的子进程回收时间包含直接子进程与经中间进程回收的孙进程」。处置：已验证——spike <code>scratchpad/spike_child_cpu/probe3.py</code>（2026-10-30 18:0x）：长寿 shell 起 4 个各 0.5 s CPU 的子进程，回收时间增量 2.01 s；子进程再起 0.5 s 孙进程，增量 0.52 s。If 不成立（只含直接子进程），多层脚本（make → sh → python）里深层的 CPU 仍漏记，只体现在未归属里。</p>
+<p><sup class="regid" title="登记单元 U-SPK-2 · 指纹 f607">U-SPK-2</sup> 假设「父进程在下一次采样前就回收了已退出子进程」。处置：接受风险——未回收的僵尸进程的 CPU 晚一个区间进账，不丢不重（扣减按 pid 记账，晚到也只扣一次）。If 不成立（父进程长期不回收），这部分推迟到回收时一次性计入，曲线上出现一个尖。</p>
+<p><sup class="regid" title="登记单元 U-SPK-3 · 指纹 0e21">U-SPK-3</sup> 假设「扣减后单个归属的 CPU 不会超过 <code>logical_cores × 100</code>」。处置：需 spike，实现第一步、时间盒 30 分钟：用 U-ACC-1 的合成负载连跑 60 s，记录每次采样的最大归属 CPU 与整机 CPU；超过时把归属值截到整机值并在 <code>issues</code> 记一条 <code>child_cpu_clamped</code>。</p>
+<h2 id="验收承诺">验收承诺</h2>
+<p><sup class="regid" title="登记单元 U-ACC-1 · 指纹 77e1">U-ACC-1</sup> 引擎单测（内联 Replay）：父进程 p 两次采样间自身 CPU 不变、子进程回收时间 +2 s、区间 2 s、没有可见子进程 → p 所在归属 <code>cpu_pct ≈ 100</code>（误差 ±1）。</p>
+<p><sup class="regid" title="登记单元 U-ACC-2 · 指纹 6686">U-ACC-2</sup> 引擎单测：子进程 c 在 t0 已被记账 1.0 s 后退出，p 的回收时间在 (t0, t1] 增 1.5 s → 该区间 p 归属只多记 0.5 s；c 在 t0 之前从未被看见时多记 1.5 s。</p>
+<p><sup class="regid" title="登记单元 U-ACC-3 · 指纹 f15f">U-ACC-3</sup> 引擎单测：区间内新生、已结束读不到的进程都不让归属 <code>cpu_pct</code> 变 null；因权限读不到的进程仍让它变 null（现有 R12 用例保持绿）。</p>
+<p><sup class="regid" title="登记单元 U-ACC-4 · 指纹 8b88">U-ACC-4</sup> JSON：<code>unattributed_pct = max(0, usage_pct × logical_cores − attributed_pct)</code>（三者都按「100 = 一核」，误差 ±1）；schema、契约测试、Swift 解码测试全绿；<code>host.cpu.required</code> 不变。</p>
+<p><sup class="regid" title="登记单元 U-ACC-5 · 指纹 fc56">U-ACC-5</sup> 端到端（真实机器、合成负载、不碰用户程序）：在自起的临时 tmux 会话里跑一个脚本，60 s 内持续起 4 路、每个约 0.3 s CPU 的短命 python 进程。修复前后各跑一次 <code>whoate top --by cpu --json --redact -n 10</code>（每次连续 5 次取中位）：修复后该窗格排第一且 CPU ≥ 250%；修复前的数字一并记录作对照。结束后按进程组收掉临时会话并 <code>pgrep</code> 确认无残留。</p>
+<p><sup class="regid" title="登记单元 U-ACC-6 · 指纹 6e5d">U-ACC-6</sup> 本地完整检查：<code>cargo fmt --check</code>、<code>cargo test --workspace --locked</code>、<code>cargo clippy --workspace --all-targets -- -D warnings</code>、<code>cargo build -p whoate-ffi</code>、<code>swift build --package-path app</code> 与 WhoateChecks 全绿（跑法同 CI，<code>.github/workflows/ci.yml</code>）。</p>
+<p><sup class="regid" title="登记单元 U-ACC-7 · 指纹 4f43">U-ACC-7</sup> 人工（owner 同意后）：关主窗口后台 CPU 仍 &lt; 1%（<code>tests/gui/cpu_sample.py</code> 同 10-30 参数）；跑 U-ACC-5 的合成负载时打开面板切 CPU 排序，该窗格在第一行，整机 CPU 悬停里看得到「未归属」。</p>
+<h2 id="实施步骤">实施步骤</h2>
+<ol><li>U-SPK-3 spike（30 分钟）→ 结论写进 workspace。</li><li><code>snapshot.rs</code> + <code>libproc.rs</code>：读子进程回收时间；<code>ProcessReader::resources</code> 返回值变化连带改 <code>tests/capture_platform.rs</code>、<code>tests/phase10_git_fsmonitor.rs</code>、<code>tests/phase07_memory.rs</code>、<code>kill.rs</code> 的实现。验证：<code>cargo test -p whoate-core</code>。</li><li><code>engine.rs</code> 记账与扣减、新生与已退出处理；先写 U-ACC-1/2/3 三条失败测试再实现。验证：同上。</li><li><code>host_cpu.rs</code> + schema + FFI + Swift 模型：两个新字段。验证：U-ACC-4 的契约与解码测试。</li><li>CLI 排序与文本行；界面排序与头部悬停（按 U-DEC-2）。验证：CLI 单测 + WhoateChecks。</li><li>文档：README（中英）、<code>skills/whoate/SKILL.md</code>、<code>app/DESIGN.md:174</code> 与 CPU 口径句、<code>CHANGELOG.md</code> 0.1.1。</li><li>U-ACC-5 端到端，U-ACC-6 完整检查；U-ACC-7 等 owner。</li></ol>
+<pre data-lang="yaml"><code># spec-contract
+checks:
+  - &quot;U-ACC-1..4 的引擎与契约单测存在且通过&quot;
+  - &quot;U-ACC-5：合成 CI 负载下目标窗格在 whoate top --by cpu 排第一且 ≥250%&quot;
+  - &quot;U-ACC-6：fmt/test/clippy/ffi/swift build/WhoateChecks 全绿&quot;
+non_goals:
+  - &quot;不新增或改动判语规则&quot;
+  - &quot;不追踪被 launchd 收养进程的 CPU&quot;
+  - &quot;不改内存归因与面板默认排序&quot;
+validation_commands:
+  - &quot;cargo test --workspace --locked&quot;
+  - &quot;cargo clippy --workspace --all-targets -- -D warnings&quot;
+  - &quot;swift build --package-path app&quot;
+locked_decisions:
+  - &quot;JSON 只增可选字段；fixtures 与冻结文件逐字节不变&quot;
+  - &quot;无新增依赖&quot;
+derisk_spikes:
+  - type: &quot;第三方 API / SDK 实际契约（rusage 子进程回收时间语义）&quot;
+    question: &quot;回收时间是否含孙进程&quot;
+    method: &quot;probe3.py 实测&quot;
+    status: &quot;verified&quot;
+  - type: &quot;数据形态边界（扣减后归属超过整机）&quot;
+    question: &quot;单个归属 CPU 会不会超过 logical_cores×100&quot;
+    method: &quot;合成负载连跑 60 s 记录最大值&quot;
+    status: &quot;spike-before-implement&quot;</code></pre>
+</section>
+</main>
+</div>
+
+</body>
+</html>

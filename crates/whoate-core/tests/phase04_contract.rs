@@ -1,4 +1,25 @@
 use std::{fs, path::PathBuf, process::Command};
+
+/// A release changes whoate's own version in the root manifest and the lock file.
+/// Every other byte of them, the dependencies included, stays frozen.
+fn without_own_version(bytes: Vec<u8>) -> Vec<u8> {
+    let text = String::from_utf8(bytes).unwrap();
+    let mut previous = "";
+    let lines: Vec<&str> = text
+        .split('\n')
+        .map(|line| {
+            let own = previous == "[workspace.package]" || previous.starts_with("name = \"whoate-");
+            previous = line;
+            if own && line.starts_with("version = ") {
+                "version = own"
+            } else {
+                line
+            }
+        })
+        .collect();
+    lines.join("\n").into_bytes()
+}
+
 #[test]
 fn phase04_contract_frozen_inputs_match_both_phase_baselines() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -62,7 +83,13 @@ fn phase04_contract_frozen_inputs_match_both_phase_baselines() {
             assert!(p4.status.success(), "missing P4 completion: {file}");
             p4.stdout
         };
-        assert_eq!(actual, old.stdout, "frozen input drift: {file}");
+        let manifest = file.ends_with("Cargo.toml") || file == "Cargo.lock";
+        let (actual, baseline) = if manifest {
+            (without_own_version(actual), without_own_version(old.stdout))
+        } else {
+            (actual, old.stdout)
+        };
+        assert_eq!(actual, baseline, "frozen input drift: {file}");
         count += 1;
     }
     assert!(count > 30);

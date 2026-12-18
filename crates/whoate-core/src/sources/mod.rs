@@ -2,6 +2,7 @@ mod cache;
 pub mod claude_code;
 mod codex;
 pub mod kilo;
+pub mod kimi;
 pub mod opencode;
 
 pub fn idle_seconds(agent: &crate::model::Agent, snap: &crate::snapshot::Snapshot) -> Option<u64> {
@@ -21,6 +22,8 @@ pub fn idle_seconds(agent: &crate::model::Agent, snap: &crate::snapshot::Snapsho
 
 #[cfg(test)]
 mod phase02_tests;
+#[cfg(test)]
+mod v012_agents_tests;
 
 use crate::{
     model::{Agent, Confidence},
@@ -59,6 +62,7 @@ pub fn tool(proc: &Proc) -> Option<&'static str> {
             "claude" => return Some("claude"),
             "opencode" | "opencode.exe" => return Some("opencode"),
             "kilo" | "kilo.exe" => return Some("kilo"),
+            "kimi" | "kimi-code" => return Some("kimi"),
             _ => {}
         }
         let version: Vec<_> = name.split('.').collect();
@@ -83,7 +87,37 @@ pub fn tool(proc: &Proc) -> Option<&'static str> {
             _ => {}
         }
     }
+    if hermes_chat(proc) {
+        return Some("hermes");
+    }
     None
+}
+
+/// Hermes (owner 2026-11-15) has no binary of its own: its launcher runs Python
+/// with `-I -c <bootstrap>` and the command after it. An interactive chat is the
+/// bare command, `chat`, or chat flags; the gateway (`--run-module`, `gateway`)
+/// and every management command are not sessions.
+// ceiling: reads the first word after the bootstrap only; a chat started as
+// `-m <model> chat` counts, a management command after a value-taking flag
+// would too. Parse the flags if that ever shows up in a report.
+fn hermes_chat(proc: &Proc) -> bool {
+    let [_, isolated, inline, bootstrap, rest @ ..] = proc.argv.as_slice() else {
+        return false;
+    };
+    if isolated != "-I" || inline != "-c" || !bootstrap.contains("from hermes_cli.main import main")
+    {
+        return false;
+    }
+    match rest.first().map(String::as_str) {
+        None | Some("chat") => true,
+        Some(flag) => {
+            flag.starts_with('-')
+                && !matches!(
+                    flag,
+                    "--run-module" | "-h" | "--help" | "--version" | "-z" | "--usage-file"
+                )
+        }
+    }
 }
 
 /// A process whose session the sources look up: an agent CLI, or a Codex
@@ -197,6 +231,10 @@ impl Sessions {
                             .read(&path, proc, tool, key.as_ref(), &mut self.source_reads)
                     }
                 }
+                // Paired again each tick: the files are cached until they change.
+                "kimi" => Ok(kimi::read(proc, cfg)),
+                // Hermes keeps no per-process session record: named by its folder only.
+                "hermes" => Ok(None),
                 _ => unreachable!(),
             };
             let agent = match result {

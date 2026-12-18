@@ -1,3 +1,4 @@
+pub mod browser_tabs;
 pub mod chromium;
 pub mod coding_agents;
 pub mod dev_runtimes;

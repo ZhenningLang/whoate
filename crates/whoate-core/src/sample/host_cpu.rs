@@ -9,9 +9,17 @@ pub struct HostCpu {
     /// fresh or missing; never stale (there is no cached value).
     pub status: Freshness,
     pub usage_pct: Option<f64>,
+    /// All processes' kernel-mode share of total ticks, not only kernel_task.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub system_pct: Option<f64>,
     pub load_1m: Option<f64>,
     pub logical_cores: Option<u32>,
     pub reason: Option<String>,
+    /// One core = 100, populated only by the full attribution engine.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attributed_pct: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unattributed_pct: Option<f64>,
 }
 
 /// Cumulative ticks since boot (CPU_STATE_USER, SYSTEM, IDLE, NICE).
@@ -57,16 +65,16 @@ impl<S: CpuSource> CpuMeter<S> {
     pub fn sample(&mut self) -> HostCpu {
         let load_1m = self.source.load_1m();
         let logical_cores = self.source.logical_cores();
-        let (usage_pct, reason) = match self.source.ticks() {
+        let (usage_pct, system_pct, reason) = match self.source.ticks() {
             Err(code) => {
                 self.previous = None;
-                (None, Some(code.to_string()))
+                (None, None, Some(code.to_string()))
             }
             Ok(current) => match self.previous.replace(current) {
-                None => (None, Some("first_sample".into())),
-                Some(previous) => match usage(previous, current) {
-                    Ok(pct) => (Some(pct), None),
-                    Err(code) => (None, Some(code.into())),
+                None => (None, None, Some("first_sample".into())),
+                Some(previous) => match shares(previous, current) {
+                    Ok((busy, system)) => (Some(busy), Some(system), None),
+                    Err(code) => (None, None, Some(code.into())),
                 },
             },
         };
@@ -77,15 +85,22 @@ impl<S: CpuSource> CpuMeter<S> {
                 Freshness::Missing
             },
             usage_pct,
+            system_pct,
             load_1m,
             logical_cores,
             reason,
+            attributed_pct: None,
+            unattributed_pct: None,
         }
     }
 }
 
 /// Busy share of all ticks between two readings, 0–100.
 pub fn usage(previous: CpuTicks, current: CpuTicks) -> Result<f64, &'static str> {
+    shares(previous, current).map(|(busy, _)| busy)
+}
+
+fn shares(previous: CpuTicks, current: CpuTicks) -> Result<(f64, f64), &'static str> {
     let fields = [
         (previous.user, current.user),
         (previous.system, current.system),
@@ -103,7 +118,10 @@ pub fn usage(previous: CpuTicks, current: CpuTicks) -> Result<f64, &'static str>
         return Err("no_elapsed_ticks");
     }
     let idle = current.idle - previous.idle;
-    Ok((total - idle) as f64 / total as f64 * 100.0)
+    Ok((
+        (total - idle) as f64 / total as f64 * 100.0,
+        (current.system - previous.system) as f64 / total as f64 * 100.0,
+    ))
 }
 
 unsafe extern "C" {

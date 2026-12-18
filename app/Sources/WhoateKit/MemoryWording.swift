@@ -84,6 +84,26 @@ public enum MemoryWording {
         return L10n.format(.memSplit, language, Format.bytes(physical), Format.bytes(row.memBytes - physical))
     }
 
+    /// Owner 2026-11-25 (review H1): how big a row is next to the machine, "相当于物理内存的 108%"
+    /// (a footprint counts compressed and swapped memory, so it can pass 100%). Nil when
+    /// nothing was read or the machine's size is unknown.
+    public static func share(_ row: PanelRow, physicalTotal: UInt64?, _ language: Language) -> String? {
+        share(row.memBytes, unknown: row.unknownMemCount, physicalTotal: physicalTotal, language)
+    }
+    public static func share(_ bytes: UInt64, unknown: Int, physicalTotal: UInt64?, _ language: Language) -> String? {
+        guard let total = physicalTotal, total > 0, bytes > 0 else { return nil }
+        let pct = Double(bytes) / Double(total) * 100
+        if pct < 1 { return unknown > 0 ? nil : L10n.text(.memShareUnderOne, language) }
+        let value = String(format: "%.0f%%", pct)
+        return L10n.format(unknown > 0 ? .memShareAtLeast : .memShare, language, value)
+    }
+
+    /// A row's estimated part in physical memory; nil when it cannot be split.
+    public static func physicalPart(_ row: PanelRow) -> UInt64? {
+        guard row.unknownMemCount == 0, let physical = row.physicalBytes else { return nil }
+        return min(physical, row.memBytes)
+    }
+
     /// A kind's hover: its owners' parts added up, only when every owner's split is known.
     public static func hover(_ owners: [PanelRow], _ language: Language) -> String? {
         guard !owners.isEmpty, owners.allSatisfy({ $0.unknownMemCount == 0 && $0.physicalBytes != nil }) else { return nil }

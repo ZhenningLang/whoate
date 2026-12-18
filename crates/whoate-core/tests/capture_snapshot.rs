@@ -46,6 +46,8 @@ fn sampler_mock_replays_full_contract_and_local_timestamp() {
         wired_bytes: 256,
         swap_used_bytes: 32,
         swap_total_bytes: None,
+        swap_in_bytes_per_s: None,
+        swap_out_bytes_per_s: None,
         pressure: Pressure::Warn,
     });
     snap.tmux_panes.push(TmuxPane {

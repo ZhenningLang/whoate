@@ -197,6 +197,8 @@ enum Unowned<'a> {
     Agent(&'a Proc, &'a Agent),
     Orphan,
     App(String, String),
+    /// A launchd job's root and its runtimes: the job label.
+    Service(String),
     Other,
 }
 
@@ -274,6 +276,19 @@ fn unowned<'a>(
             });
             return Unowned::App(id, label);
         }
+    }
+    // Owner 2026-11-07: launchd started this root on purpose (a LaunchAgent),
+    // so it was not adopted. App launches (`application.<id>.<n>.<n>`) are left
+    // to the app rules.
+    if c.reaches_launchd
+        && let Some(job) = c
+            .root
+            .launchd_job
+            .as_deref()
+            .filter(|job| !job.starts_with("application."))
+    {
+        evidence.push(Evidence::new("launchd_job", job, Confidence::Certain));
+        return Unowned::Service(job.to_owned());
     }
     let identified = c
         .chain
@@ -713,6 +728,12 @@ pub fn attribute(
                     None,
                 ),
                 Unowned::App(id, label) => (format!("app:{id}"), OwnerKind::App, label, None),
+                Unowned::Service(job) => (
+                    format!("service:{}", root.pid),
+                    OwnerKind::Service,
+                    job,
+                    None,
+                ),
                 Unowned::Other if proc.uid != uid => {
                     evidence.push(Evidence::new(
                         "other_uid",
@@ -761,6 +782,9 @@ pub fn attribute(
         }
         if let Some(cpu) = proc.cpu_pct_sampled {
             owner.cpu_pct = Some(owner.cpu_pct.unwrap_or(0.0) + cpu);
+        }
+        if let Some(cpu) = proc.cpu_children_pct_sampled.filter(|cpu| *cpu > 0.0) {
+            owner.cpu_children_pct = Some(owner.cpu_children_pct.unwrap_or(0.0) + cpu);
         }
         let target = owner.origin.as_mut().unwrap();
         if target.tmux_pane.is_none() {

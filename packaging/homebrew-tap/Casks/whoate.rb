@@ -6,7 +6,7 @@ cask "whoate" do
   url "https://github.com/ZhenningLang/whoate/releases/download/v#{version}/whoate-v#{version}-macos-arm64-app.zip"
   name "whoate"
   desc "Menu bar app showing which session, pane or app owns memory and CPU"
-  homepage "https://zhenninglang.github.io/whoate/"
+  homepage "https://whoate.dev/"
 
   depends_on arch: :arm64
   depends_on macos: :sonoma

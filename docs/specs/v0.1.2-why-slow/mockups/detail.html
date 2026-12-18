@@ -1,0 +1,10 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>详情文字改写</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="proto.css"></head><body>
+<div class="nav"><b>whoate 0.1.2 原型</b><a href="main-memory.html" class="">① 主窗口 · 内存不够（推荐方案）</a><a href="main-cpu.html" class="">② 主窗口 · CPU 占满</a><a href="main-calm.html" class="">③ 主窗口 · 现在不卡</a><a href="panel.html" class="">④ 菜单栏面板</a><a href="detail.html" class="on">⑤ 详情文字改写</a><a href="main-expanded.html" class="">⑦ 展开后</a><a href="main-close.html" class="">⑧ 批量关闭确认</a><a href="alt-banner.html" class="">⑥ 备选（已否决）</a></div><div class="note">左边是你截图里 0.1.0 的原文，右边是改后。界面上的系统服务和判语都换成这个固定结构，命令行和 JSON 里的原文不变。</div><div class="stage">
+<div class="compare"><div class="box"><h3>现在（0.1.0 原文）</h3><div class="old"><b style="color:var(--fg)">fseventsd</b> · 占用 5.4G · CPU 74%<br><br>合计（占用）5.4G · 物理内存部分读不到<br>占用就是活动监视器「内存」那一列；压缩/swap 按压缩前的大小算，物理内存部分是估算。<br><br>fseventsd: 5769265152 bytes; 产品启发式，非 Apple 常态基线. 文件事件服务长期高占用，可能累积内存。 Apple 常态基线未知；阈值为产品启发式。 需要管理员权限。 launchd 会自动重新拉起。 部分 CLI 文件监听重启后可能不重连，需重开对应工具。 仅展示管理员重启命令；whoate 不会执行。 可考虑重启，但系统策略可能拒绝。<br><br><b style="color:var(--fg)">怎么重启（whoate 不会执行）</b><br>sudo launchctl kickstart -k system/com.apple.fseventsd<br>需要管理员权限。<br>launchd 会自动重新拉起。<br>部分 CLI 文件监听重启后可能不重连，需重开对应工具。<br>可考虑重启，但系统策略可能拒绝。</div></div>
+<div class="box"><h3>改后</h3><div style="font-size:17px;font-weight:600">fseventsd</div><div style="color:var(--muted);font-size:12px;margin-top:2px">系统服务 · 占用 5.4G · CPU 0.9 核</div>
+<div class="k">它是什么</div><div class="v">macOS 记录文件变动的服务，很多工具靠它监听文件。</div>
+<div class="k">现在的影响</div><div class="v">占用偏高，还在吃 0.9 核。它可能在不断累积内存，也可能是文件变动太多。</div>
+<div class="k">怎么做</div><div class="v">重启它，系统会自动拉起。粘到终端运行，whoate 不替你执行：</div><code id="cmd" data-step="cmd">sudo killall fseventsd</code>
+<div class="k">代价</div><div class="v">要管理员密码；部分工具的文件监听要重开；系统也可能拒绝。</div>
+<details style="margin-top:14px;font-size:12px;color:var(--muted)"><summary id="evidence" data-step="evidence">依据（原始判语）</summary><p>fseventsd: 5769265152 bytes; 产品启发式，非 Apple 常态基线。阈值不是 Apple 给的，是 whoate 自己定的。</p></details></div></div></div></body></html>

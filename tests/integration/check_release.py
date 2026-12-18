@@ -34,7 +34,7 @@ import fnmatch, glob, hashlib, html, html.parser, json, os, plistlib, re, subpro
 
 INSTALL = "brew install zhenninglang/tap/whoate"
 CASK = "brew install --cask zhenninglang/tap/whoate"
-PAGES = "https://zhenninglang.github.io/whoate/"
+PAGES = "https://whoate.dev/"
 REPO = "https://github.com/ZhenningLang/whoate"
 BUNDLE_ID = "io.github.zhenninglang.whoate"
 PHASE_COMMIT = re.compile(r"^[a-z]+\(release\):")
@@ -386,7 +386,10 @@ def site():
     check(any(m.get("name") == "viewport" for m in metas), "site viewport meta")
     check(any(m.get("name") == "description" and len(m.get("content", "")) > 40 for m in metas), "site meta description")
     check("title" in page.tags, "site <title>")
-    check("prefers-color-scheme: dark" in text, "site dark color scheme rules")
+    # Owner 2026-11-16 picked the amber terminal look: one dark page for both settings,
+    # declared with color-scheme: dark. A page with a light look still needs dark rules.
+    dark_only = re.search(r'<meta name="color-scheme" content="dark">', text) and re.search(r"color-scheme:\s*dark;", text)
+    check("prefers-color-scheme: dark" in text or dark_only, "site dark color scheme rules, or a dark-only page")
     tidy = run("tidy", "-errors", "-q", "-utf8", "--new-blocklevel-tags",
                "header,nav,main,section,figure,figcaption,footer", "--new-inline-tags", "kbd,picture",
                "--new-empty-tags", "source", path)

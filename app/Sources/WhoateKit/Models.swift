@@ -82,6 +82,10 @@ public struct Host: Decodable, Sendable, Equatable {
     public var swapUsedBytes: UInt64
     /// R21 (optional): the swap files' current total; macOS grows it on demand.
     public var swapTotalBytes: UInt64?
+    /// Swap-in bytes/s since the previous reading; nil without a valid difference.
+    public var swapInBytesPerS: Double? = nil
+    /// Swap-out bytes/s since the previous reading; nil without a valid difference.
+    public var swapOutBytesPerS: Double? = nil
     public var pressure: Pressure
     public var kernelZones: KernelZones?
     public var gpuMemory: GpuMemory?
@@ -91,6 +95,7 @@ public struct Host: Decodable, Sendable, Equatable {
         case memTotalBytes = "mem_total_bytes", memUsedBytes = "mem_used_bytes"
         case compressedBytes = "compressed_bytes", wiredBytes = "wired_bytes"
         case swapUsedBytes = "swap_used_bytes", swapTotalBytes = "swap_total_bytes", pressure
+        case swapInBytesPerS = "swap_in_bytes_per_s", swapOutBytesPerS = "swap_out_bytes_per_s"
         case kernelZones = "kernel_zones", gpuMemory = "gpu_memory"
         case memoryDiagnostics = "memory_diagnostics", cpu
     }
@@ -100,11 +105,17 @@ public struct Host: Decodable, Sendable, Equatable {
 public struct HostCPU: Decodable, Sendable, Equatable {
     public var status: Freshness
     public var usagePct: Double?
+    /// All processes' kernel-mode share of total ticks, not only kernel_task.
+    public var systemPct: Double? = nil
     public var load1m: Double?
     public var logicalCores: Int?
     public var reason: String?
+    public var attributedPct: Double? = nil
+    public var unattributedPct: Double? = nil
     enum CodingKeys: String, CodingKey, CaseIterable {
         case status, usagePct = "usage_pct", load1m = "load_1m", logicalCores = "logical_cores", reason
+        case attributedPct = "attributed_pct", unattributedPct = "unattributed_pct"
+        case systemPct = "system_pct"
     }
 }
 
@@ -140,6 +151,7 @@ public struct Owner: Decodable, Sendable, Equatable, Identifiable {
     public var reclaimablePhysical: PhysicalEstimate?
     public var unknownMemCount: Int
     public var cpuPct: Double?
+    public var cpuChildrenPct: Double?
     /// R12: with `cpuPct` nil, the readable processes' sum (a lower bound) and
     /// how many could not be read. Both nil when every process was read.
     public var cpuPctReadable: Double?
@@ -157,6 +169,7 @@ public struct Owner: Decodable, Sendable, Equatable, Identifiable {
         case id, kind, label, memBytes = "mem_bytes", reclaimablePhysical = "reclaimable_physical"
         case unknownMemCount = "unknown_mem_count", cpuPct = "cpu_pct", pids, origin, agent
         case cpuPctReadable = "cpu_pct_readable", unknownCPUCount = "unknown_cpu_count"
+        case cpuChildrenPct = "cpu_children_pct"
         case evidence, parts, facts, insights, history, verdict
     }
     public init(from decoder: Decoder) throws {
@@ -168,6 +181,7 @@ public struct Owner: Decodable, Sendable, Equatable, Identifiable {
         reclaimablePhysical = try c.decodeIfPresent(PhysicalEstimate.self, forKey: .reclaimablePhysical)
         unknownMemCount = try c.decode(Int.self, forKey: .unknownMemCount)
         cpuPct = try c.decodeIfPresent(Double.self, forKey: .cpuPct)
+        cpuChildrenPct = try c.decodeIfPresent(Double.self, forKey: .cpuChildrenPct)
         cpuPctReadable = try c.decodeIfPresent(Double.self, forKey: .cpuPctReadable)
         unknownCPUCount = try c.decodeIfPresent(Int.self, forKey: .unknownCPUCount)
         pids = try c.decode([Int32].self, forKey: .pids)
@@ -296,6 +310,16 @@ public enum FactValue: Decodable, Sendable, Equatable {
         else { self = .strings(try c.decode([String].self)) }
     }
 }
+extension Owner {
+    /// Review H3: open tabs a browser's session file holds (chrome/brave `.open_tabs` fact).
+    public var openTabs: UInt64? {
+        facts.lazy.compactMap { fact -> UInt64? in
+            guard fact.key == "chrome.open_tabs" || fact.key == "brave.open_tabs", case .count(let n) = fact.value else { return nil }
+            return n
+        }.first
+    }
+}
+
 public struct Fact: Decodable, Sendable, Equatable {
     public var key: String
     public var label: String
@@ -340,6 +364,7 @@ public struct Swarm: Decodable, Sendable, Equatable, Identifiable {
     public var memBytes: UInt64
     public var unknownMemCount: Int
     public var cpuPct: Double?
+    public var cpuChildrenPct: Double? = nil
     /// Same as on Owner (R12).
     public var cpuPctReadable: Double?
     public var unknownCPUCount: Int?
@@ -354,6 +379,7 @@ public struct Swarm: Decodable, Sendable, Equatable, Identifiable {
     enum CodingKeys: String, CodingKey, CaseIterable {
         case signature, label, count, memBytes = "mem_bytes", unknownMemCount = "unknown_mem_count"
         case cpuPct = "cpu_pct", cpuPctReadable = "cpu_pct_readable", unknownCPUCount = "unknown_cpu_count"
+        case cpuChildrenPct = "cpu_children_pct"
         case shape, owners, parents, startedSpanS = "started_span_s", pids
         case evidence, verdict
     }
@@ -421,8 +447,8 @@ public struct Insight: Decodable, Sendable, Equatable, Identifiable {
         /// Same strings as core `Restart::command`; whoate never runs them.
         public var command: String? {
             switch restart {
-            case "fseventsd": "sudo launchctl kickstart -k system/com.apple.fseventsd"
-            case "spotlight": "sudo launchctl kickstart -k system/com.apple.metadata.mds"
+            case "fseventsd": "sudo killall fseventsd"
+            case "spotlight": "sudo killall mds"
             default: nil
             }
         }

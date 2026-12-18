@@ -46,6 +46,7 @@ SHOTS = [
     ("panel", "panel", "panel-window", {}, 1.0),
     ("panel-cpu", "panel", "panel-window", {"WHOATE_UI_SORT": "cpu"}, 1.0),
     ("main-agent", "main", "main-window", {"WHOATE_UI_SELECT": "kind:agent"}, 5.0),
+    ("main-why", "main", "main-window", {"WHOATE_UI_SELECT": "why"}, 6.0),
     ("main-orphan", "main", "main-window", {"WHOATE_UI_SELECT": "kind:orphan"}, 5.0),
     ("main-browser", "main", "main-window", {"WHOATE_UI_SELECT": "kind:browser"}, 5.0),
     ("main-overview", "main", "main-window", {"WHOATE_UI_SELECT": "overview"}, 5.0),
@@ -114,6 +115,10 @@ def english_fixture(path):
 
 def capture(binary, out_dir, fixture, shot, appearance, language):
     name, kind, mode, extra, settle = shot
+    # The demo report reads "not enough memory", so a new main window lands on the slowdown
+    # page once the diagnosis settles, which can come after WHOATE_UI_SELECT: select again at 3 s.
+    if kind == "main" and "WHOATE_UI_SELECT" in extra:
+        extra = {"WHOATE_UI_SELECT_AGAIN": extra["WHOATE_UI_SELECT"], "WHOATE_UI_SELECT_AGAIN_AFTER": "3", **extra}
     if language == EN:
         fixture = english_fixture(fixture)
     window_file = tempfile.mktemp(prefix="whoate-design-window-")

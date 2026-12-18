@@ -52,6 +52,7 @@ int capture_identities(struct capture_identity **out, size_t *count) {
 struct capture_host {
     uint64_t total, internal_pages, purgeable_pages, wired_pages, compressed_pages;
     uint64_t page_size, swap_used, swap_total;
+    uint64_t swapins, swapouts;
     int32_t pressure;
 };
 
@@ -84,6 +85,8 @@ int capture_host(struct capture_host *out) {
     out->purgeable_pages = stats.purgeable_count;
     out->wired_pages = stats.wire_count;
     out->compressed_pages = stats.compressor_page_count;
+    out->swapins = stats.swapins;
+    out->swapouts = stats.swapouts;
     struct xsw_usage swap;
     size = sizeof(swap);
     if (sysctlbyname("vm.swapusage", &swap, &size, NULL, 0)) return errno;

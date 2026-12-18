@@ -562,6 +562,7 @@ fn phase02_insights_count_config_memory_and_unknown_registry_negative_controls()
 #[test]
 fn phase02_verdict_swarm_bilingual_action_and_rule_metadata() {
     let mut group = Swarm {
+        cpu_children_pct: None,
         signature: "demo".into(),
         label: "demo".into(),
         count: 20,

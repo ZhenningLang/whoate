@@ -30,6 +30,44 @@ public enum Language: Sendable, Equatable {
 }
 
 public enum L10nKey: String, CaseIterable, Sendable {
+    case detailWhat, detailImpact, detailAction, detailCost, detailEvidence, detailHigh, detailHighCores, detailBelow, detailBelowCores, detailCores, detailLaterPrefix, detailUnread, detailUnreadPrefix
+    case detailFseventsdWhat, detailFseventsdImpact, detailFseventsdAction, detailFseventsdCost
+    case detailMdsWhat, detailMdsImpact, detailMdsAction, detailMdsCost
+    case detailMdsStoresWhat, detailMdsStoresImpact, detailMdsStoresAction, detailMdsStoresCost
+    case detailMdworkerWhat, detailMdworkerImpact, detailMdworkerAction, detailMdworkerCost
+    case detailMdworkerSharedWhat, detailMdworkerSharedImpact, detailMdworkerSharedAction, detailMdworkerSharedCost
+    case detailWindowServerWhat, detailWindowServerImpact, detailWindowServerAction, detailWindowServerCost
+    case detailKernelTaskWhat, detailKernelTaskImpact, detailKernelTaskAction, detailKernelTaskCost
+    case detailOrphanDevServerWhat, detailOrphanDevServerImpact, detailOrphanDevServerAction, detailOrphanDevServerCost
+    case detailOrphanHeavyWhat, detailOrphanHeavyImpact, detailOrphanHeavyAction, detailOrphanHeavyCost
+    case detailSwarmBurstWhat, detailSwarmBurstImpact, detailSwarmBurstAction, detailSwarmBurstCost
+    case detailSwarmSpreadWhat, detailSwarmSpreadImpact, detailSwarmSpreadAction, detailSwarmSpreadCost
+    case detailLeakSuspectWhat, detailLeakSuspectImpact, detailLeakSuspectAction, detailLeakSuspectCost
+    case detailFastGrowthWhat, detailFastGrowthImpact, detailFastGrowthAction, detailFastGrowthCost
+    case detailIdleAgentWhat, detailIdleAgentImpact, detailIdleAgentAction, detailIdleAgentCost
+    case whyJudging, whyJudgingDetail, whyMemory, whyMemoryDetail, whyPaging, whyPagingMissing
+    case whyRestart, whyRestartCost, whySpotlightRestartCost, whyTabs, whyTabsCost, whySessions, whySaveWork, whyCloseOwner, whyCloseCost
+    case whyRemaining, whyEnough, whyIncompleteTail, whyNoAction, whySessionTotal, whyKernel
+    case whyCPU, whyCPUOwner, whyCPUKernel, whyNoCulprit, whyCPUDetail, whyCPUUnknownCores
+    case whyInspectOwner, whyCPUCost, whyCores, whyMachineShare, whyChildren
+    case whyCalm, whyCalmTight, whyCalmDetail, whyTight, whyScope
+    case whyAlsoCPU, whySessionCount, whySaveAndRecover
+    case whySessionOne, whySessionCountOne
+    case whyPagingCPU, whyCulpritUnknown, whyTightUnknownPaging, whyMemoryOK, whyCPUPane, whyOnlyOne, whyNoPaging
+    case whyMemoryCPUAlso, whyMemoryCPUAlsoKernel, whyCPUMemoryTight
+    case tabsOpen, whyTabsBrowser, detailBrowserGrowthImpact, detailBrowserGrowthAction
+    case copyTabs, copyTrend, copyTrendUp, copyTrendDown, copyTrendFlat, copySlowdown, copyProcessesTop
+    case copyTrendMinutes
+    case whyCategory, whyCategoryCalm, whyDotLabel, whyEyebrow, whyEyebrowName, whyHeadingTry
+    case whyHeadingCPUNote, whyStillSlow, whyActivityMonitor
+    case whyButtonCommand, whyButtonParts, whyButtonSessions, whyButtonJump, whyButtonDetails
+    case whyRestartNote, whyTabParts, whyTabsNote, whyListCaption, whyCloseSelected, whyEndSessions, whyRechecking
+    case whyMeterMemory, whyMeterPhysical, whyMeterSwap, whyMeterSwapNote, whyMeterPaged, whyMeterCompressed, whyMeterAbout, whyAmountCaption, whyMeterCPU, whyMeterCPUUnknown, whyMeterKernel
+    case whyMeterUnattributed, whyMeterThisSession, whyMeterOtherOf
+    case whyPanelMemory, whyPanelCPUAlso, whyPanelCaption
+    case whyTagRecoverable
+    case batchTitle, batchFootprint, batchEstimate, batchRecovery, batchUnsaved, batchUnknown, batchRemoved
+    case batchNoneLeft, batchRefreshFailed, batchResult, batchNoResult
     case pressureNormal, pressureWarn, pressureCritical, pressureUnknown
     case used, compressed, swap, sortMemory, sortCPU
     case refreshEvery, systemProcsAgo, systemProcsMissing, openWhoate, quit
@@ -37,6 +75,7 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case considerClosing, possibleLeak, growing, idleFor, possibleRunaway, usedByApps, watch, eachAbout, adviceOne
     case webContent, spreadUnknown, spreadSomeApps, spreadUnknownClause, spreadAndMore, spreadWebKit, spreadGeneric, spreadAdvice
     case memPhysicalLine, memCompressedOf, memSwapLine, memSwapUsed, memHostHelp, memSplit, memSplitHover, memSplitUnknown
+    case memShare, memShareAtLeast, memShareUnderOne
     case memSplitNote, memFootprint, memSectionOwners, cpuSectionOwners, cpuKindHelp, memListHeader, memCardSuffix, memProcessCaption, memPanelCaption
     case memOverviewPhysical, memOverviewCompressed, memOverviewWired, memWiredOf, memSwapGrows
     case memSplitPartial, memSplitNoneRead, memPartOfUsed, memOtherUsed, memFootprintAfter, memFootprintInline
@@ -48,11 +87,12 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case confirmButton, cancel, protectedHint, terminating
     case resultTitle, terminated, stillAlive, refused, missing, unknownStatus
     case observedChange, notMeasured, observedBasis
-    case stillAliveQuestion, forceButton, done, killFailed, forcing, refreshFailed
+    case stillAliveQuestion, forceButton, done, killFailed, closeStale, forcing, refreshFailed
     case reasonProtectedPid, reasonNotInSnapshot, reasonProtectedOrUnknown, reasonProcessMissing
     case reasonIdentityChanged, reasonPlatformBinary, reasonPlatformProbeFailed, reasonNoConfirmedPlan
     case mainWindowTitle, mainWindowPending, showMain
     case cpuHeadline, cpuMissing, cpuLoad, cpuIdle, cpuModerate, cpuBusy
+    case cpuAttributed, cpuUnattributed
     case cpuReasonFirst, cpuReasonReset, cpuReasonRead, cpuReasonNoTicks, cpuReasonAbsent
     case notEnoughSamples, adviceCause, adviceAdvice, adviceSource
     case kindApp, kindOrphan, kindService, kindSystem, ownedBy, sessionsOf
@@ -66,10 +106,11 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case systemCard, restartNotRun, facts, linuxNote
     case confirmSummary, confirmSummaryUnknown
     case paneSessions, paneSessionsLine, andMore, codexSession, byFolder, other
+    case paneOwn, paneExpand, paneCollapse
     case relationHow, relationGuess, relationRest, relationStarter, relationMarked, relationPane, relationPaneOnly, relationWindow
     case relationPaneClosed, relationApp, relationSession, relationMCP, relationExited, copyEvidence
     case howOwnApp, howOpenedFromPane, howSession, howCodex, howPane, howLauncher, howNoSession, howPaneClosed, howOrphan
-    case howResponsible, howOtherUser, howService, howDefault
+    case howResponsible, howOtherUser, howService, howLaunchdJob, howDefault
     case gitMonitor, gitMonitorOf, gitMonitorCopies, gitMonitorNoRepo, howGitMonitor, howGitMonitorNoRepo, gitMonitorAdvice
     case copyHeader, copyOwner, copySession, copyKind, copyKindAgent, copyMemory, copyUnknown, copyCwd
     case copyTmux, copyWindow, copyReason, copySuggestion, copyProcesses, copyMore, copyNoArgv
@@ -84,11 +125,194 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case cliInstalled, cliPathLabel, cliSourceLabel, cliVersionLabel, cliSourceApp, cliSourceBrew, cliSourceOther, cliBroken
     case cliReinstall, cliNotInstalled, cliInstall, cliNoBundled, cliConflict, cliManual, cliManualPath, cliInstalledAt
     case cliBrewNote, cliNoShell, cliAgentUsage, cliCopyForAI, cliCopyCommand, aboutVersion, aboutDevBuild, aboutLicense
-    case aboutRepository, aboutReportIssue, aboutUpdateFormula, aboutUpdateCask, aboutSupport, firstLaunchHint, firstLaunchBanner, gotIt
+    case aboutRepository, aboutReportIssue, versionFeedback, aboutUpdateFormula, aboutUpdateCask, aboutSupport, firstLaunchHint, firstLaunchBanner, gotIt
 }
 
 public enum L10n {
     static let table: [L10nKey: (zh: String, en: String)] = [
+        .detailWhat: ("它是什么", "What it is"),
+        .detailImpact: ("现在的影响", "Impact now"),
+        .detailAction: ("怎么做", "What to do"),
+        .detailCost: ("代价", "Cost"),
+        .detailEvidence: ("依据（原始判语）", "Evidence (original verdict)"),
+        .detailHigh: ("占用偏高。", "Footprint is high."),
+        .detailHighCores: ("占用偏高，正在使用 %@ 核。", "Footprint is high, and it is using %@ cores."),
+        .detailBelow: ("未达到这个服务的提醒条件。条件包括占用，多数服务还包括运行时长，所以占用高也可能不提醒。", "This service has not reached its own alert level. Alerts look at footprint and, for most services, how long it has run, so a large footprint may not reach them."),
+        .detailBelowCores: ("未达到这个服务的提醒条件，正在使用 %@ 核。条件包括占用，多数服务还包括运行时长，所以占用高也可能不提醒。", "This service has not reached its own alert level. It is using %@ cores. Alerts look at footprint and, for most services, how long it has run, so a large footprint may not reach them."),
+        .detailCores: ("正在使用 %@ 核。", "It is using %@ cores now."),
+        .detailLaterPrefix: ("达到提醒条件，或需要释放内存时，可以：", "When it reaches the alert level, or you need to free memory:"),
+        .detailUnread: ("部分进程读不到占用，无法判断是否达到提醒条件。", "Some processes' footprint is unreadable, so whoate cannot tell whether it is at the alert level."),
+        .detailUnreadPrefix: ("无法判断是否需要处理。需要释放内存，或你认为它有问题时，可以：", "whoate cannot tell if this needs action. If you need to free memory or think it has a problem:"),
+        .detailFseventsdWhat: ("macOS 记录文件变动的服务，很多工具用它监听文件。", "The macOS service that records file changes. Many tools use it to watch files."),
+        .detailFseventsdImpact: ("可能是内存累积，也可能是文件变动过多。", "It may be accumulating memory, or there may be too many file changes."),
+        .detailFseventsdAction: ("重启后系统会自动启动它。在终端运行这条命令，whoate 不会替你执行：", "Restart it and the system starts it again. Paste this into a terminal; whoate will not run it:"),
+        .detailFseventsdCost: ("需要管理员密码；部分工具的文件监听要重开；系统可能拒绝。", "Needs an admin password; some tools' file watchers may need reopening; the system may refuse."),
+        .detailMdsWhat: ("Spotlight 的主服务，负责搜索和文件索引。", "The main Spotlight service, behind search and file indexing."),
+        .detailMdsImpact: ("可能正在建索引，不一定是泄漏。", "It may be indexing, which is not proof of a leak."),
+        .detailMdsAction: ("先在终端运行 mdutil -s / 查看索引状态，正在建索引就等它完成。仍要重启时，在终端运行这条命令，whoate 不会替你执行：", "First run mdutil -s / in a terminal to check indexing, and wait if it is running. If you still want to restart it, paste this into a terminal; whoate will not run it:"),
+        .detailMdsCost: ("需要管理员密码；重启后会重建索引，磁盘和 CPU 会忙一段时间；系统可能拒绝。", "Needs an admin password; it reindexes afterwards, so disk and CPU stay busy for a while; the system may refuse."),
+        .detailMdsStoresWhat: ("Spotlight 存放索引的进程，由索引服务管理。", "The Spotlight process that stores the index, managed by the indexing service."),
+        .detailMdsStoresImpact: ("可能正在建索引，不一定是泄漏。", "It may be indexing, which is not proof of a leak."),
+        .detailMdsStoresAction: ("先在终端运行 mdutil -s / 查看索引状态。需要重启时重启 Spotlight 主服务，不要单独结束这个进程。在终端运行这条命令，whoate 不会替你执行：", "First run mdutil -s / in a terminal to check indexing. Any restart targets the main Spotlight service, not this process alone. Paste this into a terminal; whoate will not run it:"),
+        .detailMdsStoresCost: ("需要管理员密码；重启后会重建索引；系统可能拒绝。", "Needs an admin password; it reindexes afterwards; the system may refuse."),
+        .detailMdworkerWhat: ("Spotlight 建索引时启动的工作进程，通常完成后退出。", "A worker Spotlight starts for indexing. It usually quits when done."),
+        .detailMdworkerImpact: ("可能是索引任务还没结束。", "An indexing task has probably not finished yet."),
+        .detailMdworkerAction: ("等索引完成，可在终端运行 mdutil -s / 查看状态。不需要手动重启。", "Wait for indexing to finish; mdutil -s / in a terminal shows the status. Do not restart it by hand."),
+        .detailMdworkerCost: ("等待期间它继续占用内存；中断后可能重复索引。", "It keeps its memory while you wait; interrupting it may repeat indexing."),
+        .detailMdworkerSharedWhat: ("Spotlight 共用的工作进程，按索引需要启动。", "A shared Spotlight worker, started when indexing needs it."),
+        .detailMdworkerSharedImpact: ("可能正在建索引。", "It may be indexing."),
+        .detailMdworkerSharedAction: ("等索引完成，可在终端运行 mdutil -s / 查看状态。不需要手动重启。", "Wait for indexing to finish; mdutil -s / in a terminal shows the status. Do not restart it by hand."),
+        .detailMdworkerSharedCost: ("等待期间它继续占用内存；中断后可能重复索引。", "It keeps its memory while you wait; interrupting it may repeat indexing."),
+        .detailWindowServerWhat: ("macOS 负责把窗口绘制到屏幕的服务。", "The macOS service that draws windows on screen."),
+        .detailWindowServerImpact: ("窗口和外接显示器多时占用会升高，不一定是泄漏。", "It grows with more windows and external displays, which is not proof of a leak."),
+        .detailWindowServerAction: ("关闭部分窗口或外接显示器；仍然很高时注销后重新登录。whoate 不提供重启命令。", "Close some windows or disconnect a display. If it stays high, sign out and back in. whoate offers no restart command."),
+        .detailWindowServerCost: ("注销会结束当前图形会话，先保存工作。", "Signing out ends your graphical session, so save your work first."),
+        .detailKernelTaskWhat: ("macOS 内核，不能像普通进程一样关闭。", "The macOS kernel, not an ordinary process you can close."),
+        .detailKernelTaskImpact: ("数字大不代表泄漏；CPU 高时可能在处理内存压力。", "A large number is not proof of a leak; when its CPU is high it may be handling memory pressure."),
+        .detailKernelTaskAction: ("不需要处理。内核内存用量可在系统概览的内核内存区查看；内存压力下降后通常会回落。", "No action needed. The kernel zones in the overview show kernel memory use; it usually falls when memory pressure eases."),
+        .detailKernelTaskCost: ("不处理没有代价；不要尝试结束它。", "Leaving it costs nothing; do not try to end it."),
+        .detailOrphanDevServerWhat: ("启动它的终端或工具已退出，这个开发服务器还占着端口。", "What started it is gone, but this development server is still holding its port."),
+        .detailOrphanDevServerImpact: ("当前没有连接，仍占用内存和端口。", "It has no connections now, yet still holds memory and the port."),
+        .detailOrphanDevServerAction: ("确认不用后，用下方的关闭按钮结束。", "If you no longer need it, end it with the close button below."),
+        .detailOrphanDevServerCost: ("未保存的状态会丢失；之后需要时重新启动。", "Unsaved state is lost; start it again if you need it later."),
+        .detailOrphanHeavyWhat: ("启动它的终端或工具已退出，它还在后台运行。", "What started it is gone, but it is still running in the background."),
+        .detailOrphanHeavyImpact: ("占用较大，没有父程序管理。可能还在运行任务。", "Its footprint is large and no parent manages it. It may still be running a task."),
+        .detailOrphanHeavyAction: ("在下方的进程关系确认它是什么；不用了就用下方的关闭按钮结束。", "Check what it is in the process relation below. If you no longer need it, end it with the close button below."),
+        .detailOrphanHeavyCost: ("如果任务还在运行，结果会丢失；之后需要时重新启动。", "If a task is still running, its results are lost; start it again if needed."),
+        .detailSwarmBurstWhat: ("同一程序在短时间内启动了大量副本，可能异常。", "One program started many copies in a short time, which may be abnormal."),
+        .detailSwarmBurstImpact: ("这些副本合计占用内存和 CPU，数量可能继续增加。", "Together the copies hold memory and CPU, and there may be more to come."),
+        .detailSwarmBurstAction: ("在下方查看副本属于哪个程序，先处理那个程序。只结束副本的话，它们可能再次启动。", "See below who the copies belong to and deal with that program first. If you only end the copies, they may start again."),
+        .detailSwarmBurstCost: ("处理那个程序可能中断它的任务，先保存。", "Dealing with that program may interrupt its tasks, so save first."),
+        .detailSwarmSpreadWhat: ("同一种程序由多个应用分别启动，比如应用显示网页时开的网页内容进程。", "The same kind of program started separately by several apps, such as the web content processes apps open to show pages."),
+        .detailSwarmSpreadImpact: ("不是单个程序的问题，不需要单独处理这一组。", "This is not a problem with one program, and the group needs no action of its own."),
+        .detailSwarmSpreadAction: ("不需要单独关闭。", "There is no need to close them separately."),
+        .detailSwarmSpreadCost: ("退出应用前先保存工作，它启动的这些进程会一起退出。", "Save your work before quitting an app; its processes quit with it."),
+        .detailLeakSuspectWhat: ("占用持续上升的程序。最近 30 分钟只升不降，可能是内存泄漏，尚未确认。", "A program whose footprint keeps rising. It has only gone up for 30 minutes, which looks like a leak but is not proven."),
+        .detailLeakSuspectImpact: ("继续上升会占用其他程序的内存，机器会变慢。", "If it keeps rising it takes memory from other programs and slows the machine."),
+        .detailLeakSuspectAction: ("先确认它在做什么。不用了就关闭；还要用就保存后重开。", "First check what it is doing. Close it if you no longer need it; otherwise save and reopen it."),
+        .detailLeakSuspectCost: ("关闭或重开会丢失未保存的内容。", "Closing or reopening loses anything unsaved."),
+        .detailFastGrowthWhat: ("占用快速上升的程序。最近 10 分钟上升很快，现在还在上升。", "A program whose footprint is rising fast. It grew quickly over 10 minutes and is still growing."),
+        .detailFastGrowthImpact: ("可能在处理大任务，完成后会停止；如果一直上升，会占用其他程序的内存。", "It may be running a large task and stop when done; if it keeps rising it takes memory from other programs."),
+        .detailFastGrowthAction: ("先看下方的曲线。任务结束后还在上升，或者电脑已经变卡，就保存后关闭或重开。", "Watch the curve below first. If it keeps rising after the task ends, or the machine is already slow, save and close or reopen it."),
+        .detailFastGrowthCost: ("关闭或重开会丢失未保存的内容；不处理的话可能继续上升。", "Closing or reopening loses anything unsaved; if you leave it, it may keep growing."),
+        .detailIdleAgentWhat: ("很久没有活动的 AI & Agent 会话。", "An AI & Agent session with no activity for a long time."),
+        .detailIdleAgentImpact: ("看起来没有在运行任务，仍占用内存。", "It does not appear to be running a task, yet still holds memory."),
+        .detailIdleAgentAction: ("确认不用后，用下方的关闭按钮结束。", "If you no longer need it, end it with the close button below."),
+        .detailIdleAgentCost: ("未保存的工作会丢失。", "Unsaved work is lost."),
+        .whyTagRecoverable: ("可恢复", "Resumable"),
+        .whyCategory: ("系统卡顿 Tips", "Slowdown tips"),
+        .whyCategoryCalm: ("系统正常", "System normal"),
+        .whyDotLabel: ("有问题", "Needs attention"),
+        .whyEyebrowName: ("卡顿排查", "Slowdown check"),
+        .whyEyebrow: ("%@ · %@ 判断，每 %@ 秒更新", "%@: checked at %@, updates every %@ s"),
+        .whyHeadingTry: ("可尝试如下操作", "You can try these"),
+        .whyHeadingCPUNote: ("按 CPU 占用排序", "Sorted by CPU use"),
+        .whyActivityMonitor: ("活动监视器", "Activity Monitor"),
+        .whyStillSlow: ("卡顿？", "Still slow?"),
+        .whyButtonCommand: ("命令", "Command"),
+        .whyButtonParts: ("明细", "Details"),
+        .whyButtonSessions: ("明细", "Details"),
+        .whyButtonJump: ("跳到窗格", "Jump to pane"),
+        .whyButtonDetails: ("详情", "Details"),
+        .whyRestartNote: ("在终端运行这条命令，本软件为了安全不会自动执行任何关停指令", "Run this command in a terminal. For safety, this app never runs stop commands by itself"),
+        .whyTabParts: ("%@ · %@ 个标签进程", "%@ tab processes: %@"),
+        .whyTabsNote: ("暂时无法对应进程和标签页，可以在浏览器任务管理器自行查看（Shift + Esc）", "Processes cannot be matched to tabs yet; check the browser task manager yourself (Shift + Esc)"),
+        .whyListCaption: ("指标逻辑：物理内存 + 压缩 + SWAP", "Measured as physical memory + compressed + swap"),
+        .whyCloseSelected: ("关闭选中的会话…", "Close selected sessions…"),
+        .whyEndSessions: ("结束 %@ 个会话", "End sessions: %@"),
+        .whyRechecking: ("正在重新检查…", "Checking again…"),
+        .whyMeterMemory: ("物理内存 %@ / %@ · %@", "Physical memory %@ / %@ · %@"),
+        .whyMeterPhysical: ("物理内存 %@", "Physical memory: %@"),
+        .whyMeterSwap: ("本地 SWAP %@ / %@ · %@", "Local swap %@ / %@ · %@"),
+        .whyMeterSwapNote: ("SWAP 文件会按需扩大，占比高不代表已满", "The swap file grows as needed, so a high share does not mean it is full"),
+        .whyMeterPaged: ("压缩和 SWAP · 按程序，共 %@（压缩前）", "Compressed and swap by program: %@ in total (before compression)"),
+        .whyMeterCompressed: ("压缩", "Compressed"),
+        .whyMeterAbout: ("约 %@", "~%@"),
+        .whyAmountCaption: ("最多减少", "Up to"),
+        .whyMeterCPU: ("CPU：共 %@ 核，使用 %@ 核", "CPU: %@ cores, %@ in use"),
+        .whyMeterCPUUnknown: ("CPU：使用率 %@，读不到核数", "CPU: %@ in use; core count unavailable"),
+        .whyMeterKernel: ("其中系统内核 %@ 核", "%@ cores in the system kernel"),
+        .whyMeterUnattributed: ("未归属", "Unattributed"),
+        .whyMeterThisSession: ("这个会话", "This session"),
+        .whyMeterOtherOf: ("其他 %@", "Other %@"),
+        .whyPanelMemory: ("程序共需 %@（占用），物理内存 %@", "Programs need %@ (footprint); physical memory is %@"),
+        .whyPanelCPUAlso: ("CPU 已满（%@ / %@ 核）", "CPU is full (%@ of %@ cores)"),
+        .whyPanelCaption: ("%@，占用最多减少 %@", "%@; footprint falls by up to %@"),
+        .batchTitle: ("关闭选中的 %@ 个空闲会话？", "Close selected idle sessions (%@)?"),
+        .batchFootprint: ("最多减少占用 %@", "Reduce footprint by up to %@"),
+        .batchEstimate: ("预计腾出约 %@ 物理内存（按常驻内存估算，含共享页，不保证）", "Estimated physical memory freed: about %@ (resident-memory estimate, includes shared pages, not guaranteed)"),
+        .batchRecovery: ("对话记录保留，之后可恢复", "Conversation history remains and can be resumed later"),
+        .batchUnsaved: ("会结束这些会话的全部进程；未保存的工作会丢失。", "All processes in these sessions will end; unsaved work will be lost."),
+        .batchUnknown: ("另有 %@ 个会话无法判断是否空闲，未计入", "Other sessions with unknown activity: %@ (not included)"),
+        .batchRemoved: ("已移除 %@ 个不再符合条件的会话", "Removed sessions no longer eligible: %@"),
+        .batchNoneLeft: ("选中的会话都不再符合条件，未关闭任何进程。", "None of the selected sessions still qualify. No processes were closed."),
+        .batchRefreshFailed: ("无法重新检查会话状态，未关闭任何进程：%@", "Could not recheck session activity. No processes were closed: %@"),
+        .batchResult: ("成功 %@ 个，失败 %@ 个", "Sessions succeeded: %@; failed: %@"),
+        .batchNoResult: ("没有返回此进程的结果，状态未知", "No result returned for this process; status unknown"),
+        .whyJudging: ("正在判断…", "Still checking…"),
+        .whyJudgingDetail: ("正在积累足够的系统采样数据", "Collecting enough system samples"),
+        .whyMemory: ("内存不够（含物理内存和磁盘 SWAP 区）", "Not enough memory (physical memory and disk swap)"),
+        .whyMemoryDetail: ("程序共需 %@，物理内存 %@。已换到 SWAP %@，已压缩 %@", "Programs need %@ in total; physical memory is %@. %@ is in swap and %@ is compressed"),
+        .whyPaging: ("磁盘换页约 %@/秒", "Disk paging: about %@ per second"),
+        .whyPagingCPU: ("CPU 高可能与此有关", "High CPU may be related"),
+        .whyPagingMissing: ("读不到换页速率，按内存压力判断", "Paging rate unavailable; based on memory pressure"),
+        .whyRestart: ("重启 %@", "Restart %@"),
+        .whyRestartCost: ("操作时系统可能会拒绝操作，操作后部分工具的文件监听要重开", "The system may refuse; afterwards some tools' file watchers need restarting"),
+        .whySpotlightRestartCost: ("操作时系统可能拒绝，操作后由于要重建索引，会造成潜在的性能问题", "The system may refuse; afterwards it rebuilds the index, which may slow things down"),
+        .whyTabs: ("关闭不用的浏览器标签页", "Close browser tabs you no longer need"),
+        .whyTabsCost: ("未保存的网页内容会丢失", "Unsaved webpage content will be lost"),
+        .whyAlsoCPU: ("还可释放 %@ 核 CPU", "May also free %@ cores"),
+        .whySessionCount: ("共 %@ 个", "%@ sessions in total"),
+        .whySessionCountOne: ("共 1 个", "1 session in total"),
+        .whySaveAndRecover: ("记录会话 session 方便后续 resume", "Note the session so you can resume it later"),
+        .whySessions: ("关闭 %@ 个空闲超过 2 小时的 agent 会话", "Close %@ agent sessions idle for at least 2 hours"),
+        .whySessionOne: ("关闭 1 个空闲超过 2 小时的 agent 会话", "Close 1 agent session idle for at least 2 hours"),
+        .whySaveWork: ("为了安全性请先保存", "Save your work first to be safe"),
+        .whyCloseOwner: ("关闭 %@", "Close %@"),
+        .whyCloseCost: ("可能会丢失未保存的内容", "Unsaved content may be lost"),
+        .whyRemaining: ("全部做完，占用最多减少 %@，剩 %@，仍超出物理内存 %@", "After all of these, footprint falls by up to %@ to %@, still %@ above physical memory"),
+        .whyEnough: ("全部做完，占用最多减少 %@，剩 %@，不超过物理内存（实际减少量通常更少）", "After all of these, footprint falls by up to %@ to %@, within physical memory (actual savings are usually lower)"),
+        .whyIncompleteTail: ("可读占用 %@，建议涉及 %@（部分进程读不到，无法算出剩余占用）", "Readable footprint %@; suggestions cover %@ (some readings are missing, so the remaining footprint is unknown)"),
+        .whyNoAction: ("很抱歉，暂时无法给出建议", "Sorry, there is no suggestion right now"),
+        .whySessionTotal: ("当前 %@ 个 agent 会话共占用 %@，可以尝试关掉非活跃会话", "%@ agent sessions use %@ in total; try closing inactive ones"),
+        .whyKernel: ("kernel_task（%@ 核）是系统进程无法直接做出处理，但这通常意味着内存压力过大，应该优先优化内存使用", "kernel_task (%@ cores) is a system process and cannot be handled directly, but it usually means memory pressure is too high; reduce memory use first"),
+        .whyCPU: ("CPU 已满", "CPU is full"),
+        .whyCPUOwner: ("CPU 已满，主要来自 %@", "CPU is full, mainly from %@"),
+        .whyCPUKernel: ("CPU 已满，主要在系统内核", "CPU is full, mainly in the system kernel"),
+        .whyNoCulprit: ("无明显 CPU 占用异常程序", "No program stands out in CPU use"),
+        .whyCPUDetail: ("共 %@ 核，使用 %@ 核", "%@ cores, %@ in use"),
+        .whyCPUUnknownCores: ("整机 CPU 使用率 %@（抱歉，无法读取核数）", "CPU is %@ in use (sorry, the core count is unavailable)"),
+        .whyCulpritUnknown: ("很遗憾，暂时无法读取核心数，无法给出有效建议", "Sorry, the core count is unavailable, so there is no useful suggestion"),
+        .whyTightUnknownPaging: ("内存偏紧", "Memory is tight"),
+        .whyMemoryOK: ("内存无压力", "No memory pressure"),
+        .tabsOpen: ("开着 %@ 个标签", "%@ tabs open"),
+        .copyTabs: ("开着的标签", "Open tabs"),
+        .copyTrend: ("最近 30 分钟", "Last 30 minutes"),
+        .copyTrendMinutes: ("最近 %@ 分钟", "Last %@ minutes"),
+        .copyTrendUp: ("从 %@ 涨到 %@", "rose from %@ to %@"),
+        .copyTrendDown: ("从 %@ 降到 %@", "fell from %@ to %@"),
+        .copyTrendFlat: ("基本持平，约 %@", "about flat, around %@"),
+        .copySlowdown: ("卡顿 Tips", "Slowdown tips"),
+        .copyProcessesTop: ("进程（%@ 个），按内存前 %@ 个", "Processes (%@), the top %@ by memory"),
+        .whyTabsBrowser: ("%@ %@ 个标签", "%@ %@ tabs"),
+        .detailBrowserGrowthImpact: ("浏览器开着 %@ 个标签。标签多时，新开和在后台刷新的标签会让占用一直上升，挤占其他程序的内存。", "The browser has %@ tabs open. With many tabs, new ones and those refreshing in the background keep its footprint rising and take memory from other programs."),
+        .detailBrowserGrowthAction: ("把暂时不看的标签存成书签或关掉；浏览器的省内存模式能让后台标签休眠。", "Bookmark or close the tabs you are not reading; the browser's Memory Saver lets background tabs sleep."),
+        .whyMemoryCPUAlso: ("CPU 也满了：使用 %@ / %@ 核", "CPU is full too: %@ of %@ cores in use"),
+        .whyMemoryCPUAlsoKernel: ("CPU 也满了：使用 %@ / %@ 核，其中内核 %@ 核，多半在压缩内存和换页，先腾内存", "CPU is full too: %@ of %@ cores in use, %@ cores in the kernel, most likely compressing memory and paging; free memory first"),
+        .whyCPUMemoryTight: ("内存也偏紧（swap 已用 %@），下面也列了能腾内存的做法", "Memory is tight too (%@ of swap in use); ways to free memory are listed below as well"),
+        .whyCPUPane: ("可查看 %@ 在运行什么", "Check what %@ is running"),
+        .whyOnlyOne: ("仅一条建议", "Only one suggestion"),
+        .whyNoPaging: ("，没有明显的换页", ", with no noticeable paging"),
+        .whyInspectOwner: ("查看 %@ 在运行什么", "See what %@ is running"),
+        .whyCPUCost: ("测试或构建停掉后要重跑", "Stopping a test or build means running it again"),
+        .whyCores: ("%@ 核", "%@ cores"),
+        .whyMachineShare: ("占整机 %@", "%@ of the whole machine"),
+        .whyChildren: ("其中 %@ 核来自子进程，已计入上面的指标", "%@ cores come from child processes, already included above"),
+        .whyCalm: ("CPU 和内存正常", "CPU and memory are normal"),
+        .whyCalmTight: ("CPU 正常，内存偏紧", "CPU is normal, memory is tight"),
+        .whyCalmDetail: ("CPU 使用率 %@，内存压力正常", "CPU is %@ in use and memory pressure is normal"),
+        .whyTight: ("内存偏紧，但没有明显换页", "Memory is tight, with no noticeable paging"),
+        .whyScope: ("可能不是 CPU 和内存问题，需检查磁盘、网络等其他资源使用，点击打开“活动监视器”", "It may not be a CPU or memory problem. Check disk, network and other resources: click to open “Activity Monitor”"),
         .pressureNormal: ("内存充足", "Memory OK"),
         .pressureWarn: ("内存偏紧", "Memory tight"),
         .pressureCritical: ("内存紧张", "Memory critical"),
@@ -126,6 +350,9 @@ public enum L10n {
                        "Physical memory: used / total. Compressed: physical memory the compressor holds, part of used. swap: swap files on disk, used / their current total; macOS grows them on demand. The sidebar and the list show each owner's footprint (footprint = physical + compressed/swap), so they can add up to more than physical memory."),
         .memSplit: ("（物理内存约 %@ + 压缩/swap 约 %@）", " (~%@ physical + ~%@ compressed/swap)"),
         .memSplitHover: ("物理内存约 %@ + 压缩/swap 约 %@", "~%@ physical + ~%@ compressed/swap"),
+        .memShare: ("相当于物理内存的 %@", "%@ of physical memory"),
+        .memShareAtLeast: ("至少相当于物理内存的 %@", "at least %@ of physical memory"),
+        .memShareUnderOne: ("不到物理内存的 1%", "under 1% of physical memory"),
         .memSplitUnknown: ("合计（占用）%@ · 物理内存部分读不到", "Total (footprint) %@ · physical part not readable"),
         .memSplitPartial: ("合计（占用）%@ · 有进程读不到，拆不出物理内存和压缩/swap",
                            "Total (footprint) %@ · some processes unreadable, no physical / compressed split"),
@@ -202,6 +429,7 @@ public enum L10n {
         .forceButton: ("强制结束", "Force quit"),
         .done: ("完成", "Done"),
         .killFailed: ("关闭失败：%@", "Close failed: %@"),
+        .closeStale: ("确认框打开后，这组进程有变化，未关闭任何进程。请重新打开确认框查看最新列表。", "The processes changed after this confirmation opened. No processes were closed. Open it again to see the current list."),
         .forcing: ("已发送强制结束信号，正在确认…", "Force quit sent; checking…"),
         .refreshFailed: ("刷新失败：%@，显示的是上次结果", "refresh failed: %@; showing the last result"),
         .reasonProtectedPid: ("受保护的进程", "protected process"),
@@ -218,6 +446,8 @@ public enum L10n {
         .cpuHeadline: ("整机 CPU %@", "CPU %@"),
         .cpuMissing: ("整机 CPU 暂缺：%@", "CPU unavailable: %@"),
         .cpuLoad: ("1 分钟负载 %@ / %@ 核", "1-min load %@ / %@ cores"),
+        .cpuAttributed: ("已归属 %@ 核", "Attributed %@ cores"),
+        .cpuUnattributed: ("未归属 %@ 核", "Unattributed %@ cores"),
         .cpuIdle: ("空闲", "Idle"),
         .cpuModerate: ("偏忙", "Fairly busy"),
         .cpuBusy: ("繁忙", "Busy"),
@@ -297,6 +527,9 @@ public enum L10n {
         .confirmSummaryUnknown: ("会结束 %@ 个进程，腾出多少内存无法预估。", "Ends %@ processes; cannot estimate the memory freed."),
         .paneSessions: ("这个 pane 里的 AI & Agent 会话", "AI & Agent sessions in this pane"),
         .paneSessionsLine: ("会话：%@", "Sessions: %@"),
+        .paneOwn: ("pane 自己 %@", "pane alone %@"),
+        .paneExpand: ("展开 %@ 个会话", "Show %@ sessions"),
+        .paneCollapse: ("收起会话", "Hide sessions"),
         .andMore: ("等 %@ 个", "%@ in all"),
         .codexSession: ("Codex 会话", "Codex session"),
         .byFolder: ("按工作目录分组", "By working folder"),
@@ -331,6 +564,8 @@ public enum L10n {
         .howResponsible: ("macOS 记录是 %@ 让它运行的。", "macOS records that %@ had it run."),
         .howOtherUser: ("属于系统账户的进程。", "Processes of a system account."),
         .howService: ("macOS 的后台服务，归不到具体软件。", "A macOS background service that belongs to no app."),
+        .howLaunchdJob: ("登记在 macOS 里的后台服务，由系统按登记启动，不是没人管的进程。",
+                         "A background service registered with macOS and started by it; not a stray process."),
         .gitMonitor: ("git 文件监视", "git fsmonitor"),
         .gitMonitorOf: ("git 文件监视 · %@", "git fsmonitor · %@"),
         .gitMonitorCopies: ("×%@（含工作树）", "×%@ (incl. worktrees)"),
@@ -431,6 +666,7 @@ public enum L10n {
         .aboutLicense: ("MIT 许可", "Released under the MIT license"),
         .aboutRepository: ("GitHub 仓库", "GitHub repository"),
         .aboutReportIssue: ("报告问题", "Report an issue"),
+        .versionFeedback: ("反馈问题：打开 GitHub Issues", "Report an issue on GitHub"),
         .aboutUpdateFormula: ("用 Homebrew 更新：brew upgrade whoate", "Update with Homebrew: brew upgrade whoate"),
         .aboutUpdateCask: ("只装了 app 的用：brew upgrade --cask whoate", "App only: brew upgrade --cask whoate"),
         .aboutSupport: ("支持 whoate", "Support whoate"),
@@ -444,11 +680,37 @@ public enum L10n {
         return language == .zh ? pair.zh : pair.en
     }
     public static func format(_ key: L10nKey, _ language: Language, _ args: String...) -> String {
+        format(key, language, args)
+    }
+    static func format(_ key: L10nKey, _ language: Language, _ args: [String]) -> String {
         var result = text(key, language)
         for arg in args {
             guard let range = result.range(of: "%@") else { break }
             result.replaceSubrange(range, with: arg)
+            // Owner 2026-11-16: "1 owners" read wrong. A count of exactly 1 takes the
+            // singular of the noun right after it; only the text after this argument is read.
+            if language == .en, arg == "1" {
+                let after = result.index(range.lowerBound, offsetBy: 1)
+                result.replaceSubrange(after..<result.endIndex, with: singular(String(result[after...])))
+            }
         }
         return result
+    }
+
+    /// English plurals that follow a count in the strings above; "are" agrees with "process".
+    private static let singulars: [(String, String)] = [
+        (" processes are ", " process is "), (" processes", " process"), (" copies", " copy"),
+        (" owners", " owner"), (" sessions", " session"), (" suggestions", " suggestion"),
+        (" cores", " core"), (" apps", " app"), (" tabs", " tab"), (" minutes", " minute"),
+    ]
+
+    private static func singular(_ tail: String) -> String {
+        for (plural, one) in singulars where tail.hasPrefix(plural) {
+            let rest = tail.dropFirst(plural.count)
+            // A whole word only: " cores" but not " coresident".
+            guard one.hasSuffix(" ") || rest.first.map({ !$0.isLetter }) ?? true else { continue }
+            return one + rest
+        }
+        return tail
     }
 }

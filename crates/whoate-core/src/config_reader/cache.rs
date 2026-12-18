@@ -39,6 +39,8 @@ struct Entry {
 #[derive(Default)]
 pub(super) struct Files {
     entries: BTreeMap<PathBuf, Entry>,
+    /// Large files read only for a number (browser sessions): the number is kept, not the bytes.
+    counts: BTreeMap<PathBuf, (Stamp, Option<u32>)>,
     pub reads: usize,
     pub plist_parses: usize,
 }
@@ -82,6 +84,34 @@ impl Files {
             );
         }
         Ok(self.entries.get_mut(&path).expect("validated cache entry"))
+    }
+    pub fn read_counted(
+        &mut self,
+        path: &Path,
+        max_len: u64,
+        parse: fn(&[u8]) -> Option<u32>,
+    ) -> Result<Option<u32>, &'static str> {
+        let path = path.canonicalize().map_err(|_| "read_failed")?;
+        let stamp = Stamp::read(&path)?;
+        if stamp.len > max_len {
+            return Err("file_too_large");
+        }
+        if let Some((seen, count)) = self.counts.get(&path)
+            && *seen == stamp
+        {
+            return Ok(*count);
+        }
+        self.counts.remove(&path);
+        self.reads += 1;
+        let bytes = fs::read(&path).map_err(|_| "read_failed")?;
+        if Stamp::read(&path)? != stamp {
+            return Err("config_changed_during_read");
+        }
+        let count = parse(&bytes);
+        // Old session files are replaced, not edited: keep only paths still on disk.
+        self.counts.retain(|p, _| p.exists());
+        self.counts.insert(path, (stamp, count));
+        Ok(count)
     }
     pub fn read_plist(&mut self, path: &Path) -> Result<plist::Value, &'static str> {
         let entry = self.entry(path)?;

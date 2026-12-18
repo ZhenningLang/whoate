@@ -30,8 +30,8 @@ impl Restart {
     pub fn command(self) -> Option<&'static str> {
         match self {
             Self::None => None,
-            Self::Fseventsd => Some("sudo launchctl kickstart -k system/com.apple.fseventsd"),
-            Self::Spotlight => Some("sudo launchctl kickstart -k system/com.apple.metadata.mds"),
+            Self::Fseventsd => Some("sudo killall fseventsd"),
+            Self::Spotlight => Some("sudo killall mds"),
         }
     }
 }

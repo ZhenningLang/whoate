@@ -29,7 +29,7 @@ fn phase04_args_help_version_and_invalid_arguments() {
         assert!(text.contains(name), "missing command: {name}");
     }
     let version = cli(&["--version"]);
-    assert_eq!(String::from_utf8(version.stdout).unwrap(), "whoate 0.1.0\n");
+    assert_eq!(String::from_utf8(version.stdout).unwrap(), "whoate 0.1.2\n");
     for args in [
         vec!["why"],
         vec!["why", "0"],
@@ -56,7 +56,10 @@ fn phase04_args_reject_flags_without_a_contract_on_that_command() {
         vec!["kill", "123", "--prompts"],
         vec!["why", "123", "--by", "mem"],
         vec!["agents", "-n", "10"],
-        vec!["watch", "-n", "10"],
+        // Owner 2026-11-25 (review M3): watch's text list takes -n; its JSON lines stay whole.
+        vec!["watch", "-n", "10", "--json-lines"],
+        vec!["watch", "--by", "cpu", "--json-lines"],
+        vec!["kill", "123", "-v"],
     ] {
         let result = cli(&args);
         assert_eq!(result.status.code(), Some(2), "{args:?}");

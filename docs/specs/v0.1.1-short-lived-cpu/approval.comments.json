@@ -1,0 +1,88 @@
+{
+  "schema_version": 2,
+  "spec_file": "approval.md",
+  "review_version": 2,
+  "anchors": {
+    "U-DEC-1": {
+      "kind": "unit",
+      "heading": "2. 要你拍的 1 件事",
+      "comments": [
+        {
+          "id": "c-2026-10-30T14-06-36-032Z-U-DEC-1-0",
+          "role": "user",
+          "kind": "unclear",
+          "status": "resolved",
+          "classification": "unclear",
+          "text": "看不懂",
+          "response": "已重写，请再看",
+          "fingerprint_at_comment": "079c",
+          "created_in_version": 1,
+          "resolved_in_version": 1
+        },
+        {
+          "id": "c-2026-10-30T14-06-36-032Z-U-DEC-1-1",
+          "role": "user",
+          "kind": "decision",
+          "status": "answered",
+          "classification": "decision",
+          "text": "直接算进原来的数字，另加一个数字标出小进程占多少。",
+          "response": "同一条你也点了看不懂，先不写回；看完重写版请再点一次",
+          "fingerprint_at_comment": "079c",
+          "created_in_version": 1,
+          "resolved_in_version": 1
+        },
+        {
+          "id": "c-2026-10-30T14-09-06-815Z-U-DEC-1-0",
+          "role": "user",
+          "kind": "decision",
+          "status": "resolved",
+          "classification": "decision",
+          "text": "直接算进原来的数字，另加一个数字标出小进程占多少。",
+          "response": "已写回 U-DEC-1，投影已移到第 7 节",
+          "fingerprint_at_comment": "079c",
+          "created_in_version": 2,
+          "resolved_in_version": 2
+        }
+      ],
+      "unit_id": "U-DEC-1"
+    },
+    "U-DEC-2": {
+      "kind": "unit",
+      "heading": "2. 要你拍的 3 件事",
+      "comments": [
+        {
+          "id": "c-2026-10-30T14-06-36-032Z-U-DEC-2-2",
+          "role": "user",
+          "kind": "decision",
+          "status": "resolved",
+          "classification": "decision",
+          "text": "按读到的部分参与排序，数字前照旧带「≥」。",
+          "response": "已写回 U-DEC-2，投影已移到第 7 节",
+          "fingerprint_at_comment": "b00e",
+          "created_in_version": 1,
+          "resolved_in_version": 1
+        }
+      ],
+      "unit_id": "U-DEC-2"
+    },
+    "U-DEC-3": {
+      "kind": "unit",
+      "heading": "2. 要你拍的 3 件事",
+      "comments": [
+        {
+          "id": "c-2026-10-30T14-06-36-032Z-U-DEC-3-3",
+          "role": "user",
+          "kind": "decision",
+          "status": "resolved",
+          "classification": "decision",
+          "text": "这次不加，下个版本按实际效果再定。",
+          "response": "已写回 U-DEC-3，投影已移到第 7 节",
+          "fingerprint_at_comment": "b7e1",
+          "created_in_version": 1,
+          "resolved_in_version": 1
+        }
+      ],
+      "unit_id": "U-DEC-3"
+    }
+  }
+}

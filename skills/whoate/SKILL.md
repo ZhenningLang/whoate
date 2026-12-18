@@ -26,6 +26,7 @@ whoate top --json
 whoate top --by cpu -n 20 --json
 whoate why 12345 --json
 whoate why 'agent:claude:session-id' --json
+whoate why chrome --json             # a name or session title works too
 whoate orphans --json
 whoate agents --json
 whoate pane '%12' --json
@@ -44,10 +45,26 @@ compressed and swapped pages at their uncompressed size, so owners can add up to
 `host.mem_total_bytes`. Their physical (resident) part is `reclaimable_physical.bytes`.
 `host.mem_used_bytes` is physical memory used and includes `compressed_bytes` (the
 compressor's pages); optional `host.swap_total_bytes` is the swap files' current total.
+Optional `host.swap_in_bytes_per_s` and `host.swap_out_bytes_per_s` are paging rates in
+bytes per second between two samples. They are absent on the first sample and when a
+counter goes backwards. A `top` window is very short, so its reading is noisy; use
+`watch` for a steadier rate. Absent means unknown, not zero.
 An owner's CPU is null if any member lacks a valid CPU difference.
 Then optional `cpu_pct_readable` is the sum over the members that were read (a lower
 bound, absent when none was) and `unknown_cpu_count` how many were not; both keys are
 absent when every member was read. Swarms and history points carry the same pair.
+CPU includes reaped children (CPU 含已回收子进程), deducting already observed CPU.
+Optional owner/swarm `cpu_children_pct` is the included reaped-child portion, not extra CPU
+to add; zero is omitted. Identity is PID + UID + start time, not PID alone.
+Owner and swarm totals are independently capped at logical cores × 100 when available;
+each clamp reports a `child_cpu_clamped` issue and never changes the cumulative ledger.
+Full reports optionally split `host.cpu.attributed_pct` / `unattributed_pct`, both in
+one-core units (100 = one core), unlike `usage_pct` (0–100 of the entire machine).
+Optional `host.cpu.system_pct` is the share of the whole machine spent in the system
+kernel, 0–100 with the same denominator as `usage_pct`. It covers kernel time of all
+processes, not only kernel_task, and is written only when `usage_pct` has a value.
+The lightweight host-only API omits this split. Orphans reparented to launchd are not
+tracked across their old family; conservative debt can undercount later reaped CPU.
 `system_procs.status` is fresh, stale or missing; `as_of` is the source timestamp.
 `taken_at` is RFC3339 with a timezone. Single queries have empty history;
 watch samples once per second and emits at the requested interval (minimum 1s).
@@ -86,12 +103,22 @@ e.g. ChatGPT for its Codex sessions; the owner's own bundle and runtimes that me
 an app bundle, such as framework Python, never count). It is absent
 when whoate cannot tell, and for app, system and git fsmonitor owners.
 
-The default top sort is memory, descending; unknown CPU sorts after known values.
-`--by` and `-n` apply only to top. JSON is available on the single-query commands;
+The default top sort is memory, descending. CPU sort uses `cpu_pct ?? cpu_pct_readable`;
+only rows with neither value sort last. Lower-bound displays keep their `≥` marker.
+`--by` and `-n` apply to top and to watch's text list (not to `--json-lines`). `why`
+also takes part of a name or session title, ignoring case; when several owners match
+equally it lists their IDs on stderr and exits 2. Text output is for people and may change:
+read `--json`; `-v` prints the full text. JSON is available on the single-query commands;
 watch uses `--json-lines`. Kill also accepts `--json` for its separate result envelope;
 other query flags remain unsupported by kill, insights and agent-guide.
 An act diagnosis anywhere in the selected population can produce exit 1 even if
 `-n` hides that row. Only top/orphans/agents use this diagnostic exit status.
+
+A Chrome or Brave owner may carry the fact `chrome.open_tabs` / `brave.open_tabs`: open
+tabs in the profiles the browser has open, counted from its session file (tab and window
+IDs only; URLs and titles are not parsed). Absent when the file could not be read, or
+when the browser has no tab process (no window open: macOS keeps the closed tabs in the file). Tabs
+are not processes: one tab process can hold several tabs, and a sleeping tab has none.
 
 `--fresh` does not read the slow system-memory disk cache. It does not wait for top;
 the report marks system data missing and records `fresh_requested`.
@@ -109,7 +136,7 @@ it conflicts with `--prompts`. Signatures are projected without raw argument val
 
 For explicitly authorized single-session validation, set `WHOATE_SESSION_PID` to
 one positive Claude PID before starting whoate. This only narrows reads: all other
-Claude/OpenCode/Kilo session files stay unopened; the selected transcript stops at
+Claude/OpenCode/Kilo/Kimi session files stay unopened; the selected transcript stops at
 the first user record and first assistant record, even if that assistant has no
 text. No tail or read-ahead is used. Title comes only from session metadata (null
 if absent), not later transcript records. Invalid values fail closed. Unset keeps
@@ -125,7 +152,8 @@ Advice is read-only. Never automatically change application settings.
 
 System diagnoses use explicit product heuristics, **not Apple normal baselines**.
 Read each system insight's typed provenance, thresholds and safety metadata.
-fseventsd and Spotlight may offer an administrator restart command; it is display-only.
+fseventsd and Spotlight may offer an administrator restart command, `sudo killall fseventsd`
+and `sudo killall mds`; it is display-only.
 launchd may restart these services. File watchers may fail to reconnect, and Spotlight
 may reindex. Never execute a displayed command without separate informed authorization.
 WindowServer has no restart command: signing out interrupts the graphical session.
@@ -186,8 +214,10 @@ EOF or refusal never auto-escalates. `still_alive` is not proof of termination.
 - 0: request processed normally, **not necessarily all processes exited**.
 - 1: act diagnosis (top/orphans/agents) **or a fatal runtime error**.
   With JSON, an `error` object distinguishes a fatal error from a report.
-- 2: invalid arguments.
-- 3: requested target does not exist.
+- 2: invalid arguments, or a `why` name that matches more than one owner.
+- 3: requested target does not exist. `missing process_missing` means the PID was
+  confirmed absent when its turn came; it does not prove this run's signal arrived.
+  `missing not_in_snapshot` does not prove the process exited.
 - 4: permission/safety refusal. For mixed termination outcomes, 4 takes precedence
   over 3, then 0. Read every per-PID result rather than treating 0 as all terminated.
 

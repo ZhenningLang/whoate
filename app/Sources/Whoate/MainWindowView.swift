@@ -1,6 +1,7 @@
 // Three-column main window (app/DESIGN.md): sidebar of kinds and filters,
-// the panel's own rows in the middle, details on the right. Selection, sort
-// and the window/activation plumbing (MainWindows) are shared with the panel.
+// the panel's own rows in the middle, details on the right; two columns on the
+// "why slow" page. Selection, sort and the window/activation plumbing
+// (MainWindows) are shared with the panel.
 import AppKit
 import SwiftUI
 import WhoateKit
@@ -10,28 +11,24 @@ struct MainWindowView: View {
     let mainWindows: MainWindows
 
     private var language: Language { model.language }
-    private var closing: Bool { model.close != .idle && model.closeOrigin == .main }
+    private var closing: Bool { (model.close != .idle || model.batchClose != .idle) && model.closeOrigin == .main }
     /// While a signal is out the sheet stays up: the answer comes back to it.
     private var busy: Bool {
-        switch model.close {
+        switch model.batchClose {
+        case .validating, .running, .forcing: return true
+        default: break
+        }
+        return switch model.close {
         case .running, .forcing: true
         default: false
         }
     }
     private var closeSheet: Binding<Bool> {
-        Binding(get: { closing }, set: { if !$0 && closing { model.cancelClose() } })
+        Binding(get: { closing }, set: { if !$0 && closing { model.dismissClose() } })
     }
 
     var body: some View {
-        NavigationSplitView {
-            SidebarView(model: model, mainWindows: mainWindows)
-                .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 260)
-        } content: {
-            OwnerListView(model: model)
-                .navigationSplitViewColumnWidth(min: 320, ideal: 360, max: 480)
-        } detail: {
-            DetailView(model: model)
-        }
+        columns
         // R16: the close confirmation over the whole window, the three columns dimmed behind it,
         // and the toolbar too (AppKit's, outside SwiftUI's overlay).
         .overlay { if closing { CloseDim().rowFrame("close", "dim") } }
@@ -44,12 +41,6 @@ struct MainWindowView: View {
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 HostToolbar(model: model)
-                // Same model.sort as the panel: switching here switches there.
-                Picker("", selection: $model.sort) {
-                    Text(L10n.text(.sortMemory, language)).tag(SortKey.memory)
-                    Text(L10n.text(.sortCPU, language)).tag(SortKey.cpu)
-                }
-                .pickerStyle(.segmented).labelsHidden().fixedSize()
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) { if model.firstLaunchBanner { FirstLaunchBanner(model: model) } }
@@ -66,6 +57,35 @@ struct MainWindowView: View {
             mainWindows.register(window)
             automationMainWindow(window)
         }.frame(width: 0, height: 0))
+        // The landing may be decided before the window appears, or only after it (U-BEH-2).
+        .onAppear { model.applyDefaultTarget() }
+        .onChange(of: model.pendingDefaultTarget) { model.applyDefaultTarget() }
+    }
+
+    /// The one place that decides the columns (U-SPK-7): if switching loses the list's
+    /// width or selection, only this changes, to three columns with the middle one collapsed.
+    @ViewBuilder private var columns: some View {
+        if model.category == .why {
+            NavigationSplitView {
+                sidebar
+            } detail: {
+                WhySlowView(model: model)
+            }
+        } else {
+            NavigationSplitView {
+                sidebar
+            } content: {
+                OwnerListView(model: model)
+                    .navigationSplitViewColumnWidth(min: 320, ideal: 360, max: 480)
+            } detail: {
+                DetailView(model: model)
+            }
+        }
+    }
+
+    private var sidebar: some View {
+        SidebarView(model: model, mainWindows: mainWindows)
+            .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 260)
     }
 }
 
@@ -100,15 +120,19 @@ enum TitlebarDim {
     }
 }
 
-/// Toolbar: pressure pill and used/total/swap; in CPU mode the panel's CPU header.
+/// Toolbar: the diagnosis's conclusion or the pressure pill, and used/total/swap; in CPU
+/// mode the panel's CPU header.
 struct HostToolbar: View {
     let model: AppModel
     var body: some View {
         let language = model.language
-        let header = Panel.header(model.report?.host, sort: model.sort, language)
+        let header = WhyPage.header(model.report?.host, sort: model.sort, diagnosis: model.diagnosis, language)
+        let level = WhyPage.headerLevel(model.diagnosis) ?? Self.level(model.report?.host?.pressure, sort: model.sort)
         HStack(spacing: 12) {
-            Pill(text: header.headline, level: Self.level(model.report?.host?.pressure, sort: model.sort),
-                 symbol: Self.symbol(model.report?.host?.pressure, sort: model.sort))
+            // A diagnosis can name a long session: the pill stops here, and the hover has it whole.
+            Pill(text: header.headline, level: level, symbol: Self.symbol(level))
+                .frame(maxWidth: Self.pillWidth)
+                .help(header.help ?? "")
             if model.sort == .cpu, let detail = header.detail {
                 Text(detail).font(.callout).monospacedDigit().foregroundStyle(.secondary)
             } else if let host = model.report?.host {
@@ -133,14 +157,16 @@ struct HostToolbar: View {
         default: return .ok
         }
     }
-    static func symbol(_ pressure: Pressure?, sort: SortKey) -> String? {
-        guard sort == .memory else { return nil }
-        switch pressure {
-        case .critical: return "exclamationmark.triangle.fill"
-        case .warn: return "exclamationmark.circle.fill"
+    static func symbol(_ level: Level) -> String? {
+        switch level {
+        case .act: return "exclamationmark.triangle.fill"
+        case .watch: return "exclamationmark.circle.fill"
         default: return nil
         }
     }
+    /// The longest fixed conclusion (English, whyMemory) measures 308 wide offscreen; this
+    /// leaves room for the symbol. Change it with that sentence.
+    static let pillWidth: CGFloat = 340
 }
 
 struct SidebarView: View {
@@ -149,10 +175,15 @@ struct SidebarView: View {
     var body: some View {
         let language = model.language
         let rows = model.rows(limit: .max)
-        let selection = Binding<MainCategory?>(get: { model.category }, set: { if let c = $0 { model.category = c } })
+        let selection = Binding<MainCategory?>(get: { model.category }, set: { if let c = $0 { model.selectCategory(c) } })
         List(selection: selection) {
+            whyItem
             // R23: the kinds' totals are their rows' footprints, as in the list.
-            Section(L10n.text(model.sort == .cpu ? .cpuSectionOwners : .memSectionOwners, language)) {
+            // Owner 2026-11-06: the Memory/CPU switch heads the owner groups, in place of their
+            // title, and left the toolbar (where English collapsed it into the overflow menu).
+            // A row without a tag, not a section header: a header grows a collapse chevron beside it.
+            Section {
+                SortPicker(model: model).padding(.vertical, 4)
                 ForEach([MainCategory.all, .tmux, .agents, .apps, .orphans, .system], id: \.self) { item($0, rows) }
             }
             Section(L10n.text(.sectionFilters, language)) {
@@ -163,9 +194,7 @@ struct SidebarView: View {
         // Owner 2026-10-28: the version at the bottom left, settings at the bottom right.
         .safeAreaInset(edge: .bottom) {
             HStack {
-                Text(AboutInfo.make(info: AboutInfo.bundleInfo(), language: language).short)
-                    .font(.caption).monospacedDigit().foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                    .textSelection(.enabled)
+                VersionLink(language: language)
                 Spacer(minLength: 8)
                 Button { mainWindows.openSettings() } label: { Image(systemName: "gearshape") }
                     .buttonStyle(.borderless).foregroundStyle(.secondary)
@@ -173,6 +202,21 @@ struct SidebarView: View {
             }
             .padding(.horizontal, 16).padding(.vertical, 10)
         }
+    }
+
+    /// U-BEH-2: above the groups and without a total, with a dot when there is a problem.
+    private var whyItem: some View {
+        let category = MainCategory.why
+        let language = model.language
+        return HStack(spacing: 6) {
+            Label(WhyPage.name(model.diagnosis?.state, language: language), systemImage: category.symbol)
+            Spacer(minLength: 4)
+            if model.diagnosis?.state.isProblem == true {
+                Circle().fill(.orange).frame(width: 8, height: 8)
+                    .accessibilityLabel(L10n.text(.whyDotLabel, language))
+            }
+        }
+        .tag(category)
     }
 
     private func item(_ category: MainCategory, _ rows: [PanelRow]) -> some View {
@@ -184,19 +228,40 @@ struct SidebarView: View {
     }
 }
 
+/// The main window's Memory/CPU switch. Same model.sort as the panel: switching here switches there.
+struct SortPicker: View {
+    @Bindable var model: AppModel
+    var body: some View {
+        let language = model.language
+        Picker("", selection: $model.sort) {
+            Text(L10n.text(.sortMemory, language)).tag(SortKey.memory)
+            Text(L10n.text(.sortCPU, language)).tag(SortKey.cpu)
+        }
+        .pickerStyle(.segmented).labelsHidden()
+        .frame(maxWidth: .infinity)
+        // What the switch orders: the groups below it and their totals.
+        .accessibilityLabel(L10n.text(model.sort == .cpu ? .cpuSectionOwners : .memSectionOwners, language))
+    }
+}
+
 struct OwnerListView: View {
     @Bindable var model: AppModel
     var body: some View {
         let language = model.language
-        let rows = model.report.map { report in
+        let listed = model.report.map { report in
             model.rows(limit: .max).filter { MainWindowModel.matches($0, model.category) }
         } ?? []
+        // tmux lists panes; a pane's sessions fold under it.
+        let rows = model.category == .tmux
+            ? MainWindowModel.tmuxList(MainWindowModel.tmuxGroups(listed, sort: model.sort), expanded: model.expandedPanes)
+            : listed.map { MainWindowModel.TmuxItem(row: $0) }
+        let count = rows.filter { !$0.isChild }.count
         let metric = L10n.text(model.sort == .memory ? .sortMemory : .sortCPU, language)
         VStack(spacing: 0) {
             HStack {
                 // R21: in memory order the number is the footprint, and the header says so.
-                Text(model.sort == .memory ? L10n.format(.memListHeader, language, "\(rows.count)")
-                     : L10n.format(.ownersCount, language, "\(rows.count)") + " · " + L10n.format(.sortedBy, language, metric))
+                Text(model.sort == .memory ? L10n.format(.memListHeader, language, "\(count)")
+                     : L10n.format(.ownersCount, language, "\(count)") + " · " + L10n.format(.sortedBy, language, metric))
                 Spacer()
                 Text(L10n.text(.last30Minutes, language))
             }
@@ -210,11 +275,29 @@ struct OwnerListView: View {
             Divider()
             ScrollViewReader { proxy in
                 List(selection: $model.selectedOwnerID) {
-                    ForEach(rows) { row in
-                        MainRowView(row: row, sort: model.sort, language: language).tag(row.id)
-                            // Rows on screen get full histories on the next refresh.
-                            .onAppear { model.setMainRow(row.id, visible: true) }
-                            .onDisappear { model.setMainRow(row.id, visible: false) }
+                    ForEach(rows) { item in
+                        HStack(alignment: .top, spacing: 4) {
+                            if item.childCount > 0 {
+                                Button { model.togglePane(item.id) } label: {
+                                    Image(systemName: item.expanded ? "chevron.down" : "chevron.right")
+                                        .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                                        .frame(width: 16, height: 24).contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .help(item.expanded ? L10n.text(.paneCollapse, language)
+                                      : L10n.format(.paneExpand, language, "\(item.childCount)"))
+                                .accessibilityLabel(item.expanded ? L10n.text(.paneCollapse, language)
+                                                    : L10n.format(.paneExpand, language, "\(item.childCount)"))
+                            } else if model.category == .tmux {
+                                Color.clear.frame(width: item.isChild ? 36 : 16, height: 1)
+                            }
+                            MainRowView(row: item.row, sort: model.sort, language: language, own: item.own,
+                                        physicalTotal: model.report?.host?.memTotalBytes)
+                        }
+                        .tag(item.id)
+                        // Rows on screen get full histories on the next refresh.
+                        .onAppear { model.setMainRow(item.id, visible: true) }
+                        .onDisappear { model.setMainRow(item.id, visible: false) }
                     }
                 }
                 .listStyle(.inset)
@@ -241,10 +324,14 @@ struct MainRowView: View {
     let row: PanelRow
     let sort: SortKey
     let language: Language
+    /// tmux list: the pane alone, when `row` adds its sessions.
+    var own: PanelRow? = nil
+    /// The machine's physical memory, for the size next to a suggestion (review 11-25 H1).
+    var physicalTotal: UInt64? = nil
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(row.title).font(.headline).lineLimit(1).truncationMode(.middle)
+                RowName(category: MainWindowModel.category(of: row), title: row.title, language: language)
                 Spacer(minLength: 8)
                 ValueText(row: row, sort: sort, language: language)
                 // Owner 2026-10-28: "total (physical + compressed/swap)", as the list header defines.
@@ -272,7 +359,15 @@ struct MainRowView: View {
             }
             HStack(spacing: 8) {
                 Pill(row: row)
+                // Owner 2026-11-25 (review H1): a suggestion says how big its row is next to the machine.
+                if row.level == .act || row.level == .watch, let share = MemoryWording.share(row, physicalTotal: physicalTotal, language) {
+                    Text(share).font(.caption).monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
+                }
                 Spacer(minLength: 8)
+                if let own {
+                    Text(L10n.format(.paneOwn, language, (sort == .memory ? own.memory(language) : own.cpu(language)).text))
+                        .font(.caption).monospacedDigit().foregroundStyle(.secondary).fixedSize()
+                }
                 Sparkline(points: row.history, color: Palette.tint(row.level), language: language, metric: sort,
                           hasHistory: row.source == .owner)
                     .frame(width: 72, height: 16).clipped()

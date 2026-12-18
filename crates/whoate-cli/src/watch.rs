@@ -143,10 +143,37 @@ fn write_frame(
             "{}",
             serde_json::to_string(&output).map_err(io::Error::other)?
         )?;
-    } else {
+    } else if args.verbose {
         out.write_all(crate::render::report(&output, catalog, language).as_bytes())?;
+    } else {
+        use std::io::IsTerminal;
+        let redraw = io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none();
+        out.write_all(text_frame(&output, args, language, redraw).as_bytes())?;
     }
     out.flush()
+}
+
+/// Review M3: one screen per frame, the top `-n` rows by `--by`. In a terminal it redraws
+/// in place; piped or with NO_COLOR it prints plain frames, no ANSI.
+pub fn text_frame(
+    report: &Report,
+    args: &crate::cli::Cli,
+    language: Language,
+    redraw: bool,
+) -> String {
+    let mut shown = report.clone();
+    crate::cli::rank(&mut shown, args.by, args.count);
+    shown.swarms.retain(|s| {
+        s.owners
+            .iter()
+            .any(|r| shown.owners.iter().any(|o| o.id == r.id))
+    });
+    let text = crate::render::summary_as_listed(&shown, language, &[]);
+    if redraw {
+        format!("\x1b[H\x1b[2J{text}")
+    } else {
+        format!("{text}\n")
+    }
 }
 #[cfg(test)]
 mod tests {

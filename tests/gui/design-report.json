@@ -2,13 +2,15 @@
  "schema": "whoate/v1",
  "taken_at": "2026-10-21T00:20:00+08:00",
  "host": {
-  "mem_total_bytes": 51539607552,
-  "mem_used_bytes": 44237000000,
-  "compressed_bytes": 9663676416,
+  "mem_total_bytes": 25769803776,
+  "mem_used_bytes": 23200000000,
+  "compressed_bytes": 7516192768,
   "wired_bytes": 5368709120,
   "swap_used_bytes": 6442450944,
   "swap_total_bytes": 7516192768,
   "pressure": "warn",
+  "swap_in_bytes_per_s": 46000000,
+  "swap_out_bytes_per_s": 12000000,
   "kernel_zones": {
    "status": "fresh",
    "as_of": "2026-10-21T00:20:00+08:00",
@@ -64,6 +66,7 @@
   "cpu": {
    "status": "fresh",
    "usage_pct": 37.5,
+   "system_pct": 9.0,
    "load_1m": 6.2,
    "logical_cores": 12,
    "reason": null
@@ -684,7 +687,13 @@
      "unknown_mem_count": 0
     }
    ],
-   "facts": [],
+   "facts": [
+    {
+     "key": "brave.open_tabs",
+     "label": "开着的标签",
+     "value": 46
+    }
+   ],
    "insights": [
     "brave.memory-saver-off",
     "brave.extensions"

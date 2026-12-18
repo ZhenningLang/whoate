@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>whoate 0.1.2 · 电脑卡时看为什么（用户故事对照原型）</title>
+<style>
+:root { color-scheme: light; --bg: #f8fafc; --panel: #ffffff; --text: #111827; --muted: #64748b; --border: #dbe3ef; --accent: #1f4b99; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.55; }
+main { max-width: 960px; margin: 0 auto; padding: 32px 20px 48px; }
+header { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 18px; }
+section { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
+h1, h2, h3, h4, h5, h6 { line-height: 1.2; margin: 1.4em 0 0.5em; }
+header h1 { margin-top: 0; }
+p { margin: 0.75em 0; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+ul { padding-left: 1.4rem; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #0f172a; color: #e5e7eb; padding: 14px; border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+td code, th code { overflow-wrap: anywhere; }
+th { background: #eef4ff; }
+.meta { color: var(--muted); font-size: 0.92rem; }
+.diagram-figure { margin: 1.2rem 0; padding: 12px; background: #ffffff; border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; text-align: center; }
+.diagram-figure svg { height: auto; } /* 不设 max-width：宽图保持自然尺寸，figure 的 overflow-x 负责滚动 */
+table.state-transitions { margin-top: -0.4rem; font-size: 0.92rem; }
+table.state-transitions caption { caption-side: top; text-align: left; color: var(--muted); font-size: 0.82rem; padding: 0 0 6px; }
+table.state-transitions td.st-num { width: 2.2em; text-align: center; font-size: 1.1rem; color: var(--accent); }
+.image-figure { margin: 1.2rem 0; padding: 12px; background: #ffffff; border: 1px solid var(--border); border-radius: 10px; text-align: center; }
+.image-figure img { max-width: 100%; height: auto; border-radius: 6px; }
+.image-figure figcaption { color: var(--muted); font-size: 0.85rem; margin-top: 8px; }
+.badge { display: inline-block; background: #e0ecff; color: var(--accent); border-radius: 999px; padding: 2px 10px; font-size: 0.82rem; margin-right: 8px; }
+blockquote.alert { margin: 1rem 0; padding: 10px 14px; border-left: 4px solid var(--accent); background: #f2f6fd; border-radius: 0 8px 8px 0; }
+blockquote.alert p { margin: 0.3em 0; }
+blockquote.alert .alert-label { margin: 0 0 4px; font-weight: 600; font-size: 0.86rem; color: var(--accent); }
+blockquote.alert-tip { border-left-color: #047857; background: #eefaf4; }
+blockquote.alert-tip .alert-label { color: #047857; }
+blockquote.alert-warning { border-left-color: #b45309; background: #fdf6ec; }
+blockquote.alert-warning .alert-label { color: #b45309; }
+blockquote.alert-important { border-left-color: #7c3aed; background: #f6f2fd; }
+blockquote.alert-important .alert-label { color: #7c3aed; }
+blockquote.alert-caution { border-left-color: #b91c1c; background: #fdf2f2; }
+blockquote.alert-caution .alert-label { color: #b91c1c; }
+sup.regid { font-size: 0.66em; color: var(--muted); margin-left: 2px; white-space: nowrap; font-family: ui-monospace, monospace; }
+pre.wireframe { white-space: pre; overflow-x: auto; background: #fffdf5; color: #1f2937; border: 1px dashed #c8b98a; border-radius: 10px; padding: 14px 16px; line-height: 1.35; position: relative; }
+pre.wireframe::before { content: "页面示意（线框）"; display: block; color: #8a7a4a; font-size: 0.78rem; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin-bottom: 8px; }
+.layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 0 8px; max-width: 1220px; margin: 0 auto; }
+.layout main { margin: 0; min-width: 0; }
+.sidebar { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; box-sizing: border-box; padding: 32px 0 32px 20px; font-size: 0.9rem; }
+.back-link { display: inline-block; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; margin-bottom: 10px; font-weight: 600; }
+.toc-title { color: var(--muted); font-size: 0.8rem; margin: 8px 0 4px; }
+ul.toc { list-style: none; padding-left: 0; margin: 0; }
+ul.toc li { margin: 2px 0; }
+ul.toc a { display: block; padding: 4px 8px; border-radius: 6px; color: var(--text); overflow-wrap: anywhere; }
+ul.toc a:hover { background: #e8eefc; color: var(--accent); text-decoration: none; }
+h2[id], h3[id] { scroll-margin-top: 16px; }
+@media (max-width: 1100px) { .layout { display: block; } .sidebar { position: static; max-height: none; padding: 20px 20px 0; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="sidebar"><a class="back-link" href="index.html">← 返回导航</a><div class="toc-title">本页目录</div><ul class="toc"><li><a href="#1.-这段旅程一句话">1. 这段旅程一句话</a></li><li><a href="#2.-逐步对照">2. 逐步对照</a></li><li><a href="#3.-原型没覆盖的步骤">3. 原型没覆盖的步骤</a></li><li><a href="#4.-全景索引">4. 全景索引</a></li></ul></nav>
+<main>
+<header>
+<span class="badge">generic</span>
+<h1>whoate 0.1.2 · 电脑卡时看为什么（用户故事对照原型）</h1>
+<div class="meta">Source: docs/specs/v0.1.2-why-slow/walkthrough.md</div>
+<div class="meta">Generated: 2026-11-05T00:13:21+00:00</div>
+</header>
+<section>
+<p>Audience:   P1 审批 owner | P2 跨职能 Scope:      电脑卡时从菜单栏或主窗口看懂原因、做第一件事、批量关闭空闲会话 / Non-scope: 命令行诊断、判语规则、磁盘网络显卡 State:      approved Genre:      G-WALK Code-Root:  /Users/zhenninglang/Projects/whoate-v012-why-slow Prefixes:   U-BEH, U-DEC, U-CTR, U-GATE, U-NG Prototype:  mockups @ 2026-11-03 第二版</p>
+<h1>whoate 0.1.2 · 电脑卡时看为什么（用户故事对照原型）</h1>
+<h2 id="1.-这段旅程一句话">1. 这段旅程一句话</h2>
+<p>觉得电脑卡的 owner 点开菜单栏看到结论，打开主窗口落在「为什么卡」，看懂原因后做第一件事，或者批量关掉空闲会话。</p>
+<p>故事来源：owner 11-02 的截图反馈和原型评审；本文没有已审查的故事地图，故事句是本文新写的，来源 ID 指向机器版 spec 的行为和验收登记。屏 ① 和面板的数字是 11-02 22:38 的真实采样，屏 ②③ 是示例数字。</p>
+<h2 id="2.-逐步对照">2. 逐步对照</h2>
+<h3 id="第-1-步-·-点菜单栏图标，看结论和三件事">第 1 步 · 点菜单栏图标，看结论和三件事</h3>
+<p>作为觉得电脑卡的人，我想要点开菜单栏就看到结论，以便不用先读一堆数字（来源 <sup class="regid" title="登记单元 U-BEH-8 · 指纹 7daf">U-BEH-8</sup>）</p>
+<figure class="image-figure"><img src="walkthrough/S1.png" alt="" loading="lazy"></figure>
+<p>面板顶部多一块诊断，下面的列表减到 2 行。点任意一件打开主窗口对应位置。现在不卡时，面板和现在完全一样。</p>
+<h3 id="第-2-步-·-打开主窗口，落在「为什么卡」">第 2 步 · 打开主窗口，落在「为什么卡」</h3>
+<p>作为想弄清原因的人，我想要打开主窗口直接看到为什么卡，以便不用自己连数字（来源 <sup class="regid" title="登记单元 U-BEH-2 · 指纹 d78d">U-BEH-2</sup>、<sup class="regid" title="登记单元 U-BEH-3 · 指纹 6d40">U-BEH-3</sup>）</p>
+<figure class="image-figure"><img src="walkthrough/S2.png" alt="" loading="lazy"></figure>
+<p>第一屏是一句结论、说明句和两根条。内存条上标出机器只有 24G。数据缺失时显示「正在判断…」；有成员读不全时合计带「≥」。</p>
+<h3 id="第-3-步-·-读三件事和最后的总账">第 3 步 · 读三件事和最后的总账</h3>
+<p>作为要动手的人，我想要知道先做哪件、代价多大、做完够不够，以便判断值不值得做（来源 <sup class="regid" title="登记单元 U-BEH-4 · 指纹 4ae3">U-BEH-4</sup>、<sup class="regid" title="登记单元 U-DEC-4 · 指纹 db50">U-DEC-4</sup>）</p>
+<figure class="image-figure"><img src="walkthrough/S3.png" alt="" loading="lazy"></figure>
+<p>三件事按最多能减少的占用排。总账写明做完还差 15.2G，并点出 28 个会话共 17.3G。一件候选都没有时，写「没有单项值得做」。</p>
+<h3 id="第-4-步-·-展开第-1-件，选中命令">第 4 步 · 展开第 1 件，选中命令</h3>
+<p>作为要重启系统服务的人，我想要看到准确的命令，以便自己粘到终端运行（来源 <sup class="regid" title="登记单元 U-CTR-8 · 指纹 ae9c">U-CTR-8</sup>）</p>
+<figure class="image-figure"><img src="walkthrough/S4.png" alt="" loading="lazy"></figure>
+<p>显示重启命令，文字可选中。whoate 不替你执行。系统可能拒绝重启，命令会报错；页面已写明。</p>
+<h3 id="第-5-步-·-展开第-3-件，勾选后点「关闭选中的会话…」">第 5 步 · 展开第 3 件，勾选后点「关闭选中的会话…」</h3>
+<p>作为开了很多会话的人，我想要一次关掉确实空闲的，以便不用一个个去找（来源 <sup class="regid" title="登记单元 U-BEH-6 · 指纹 9775">U-BEH-6</sup>）</p>
+<figure class="image-figure"><img src="walkthrough/S5.png" alt="" loading="lazy"></figure>
+<p>列出空闲超过 2 小时的会话，默认全选，可以逐个取消。下面写明另有几个看不出是否空闲。忙碌、活动时间未知或处理器超过 5% 的会话不会出现。</p>
+<h3 id="第-6-步-·-在确认框里核对后点「结束-5-个会话」">第 6 步 · 在确认框里核对后点「结束 5 个会话」</h3>
+<p>作为要结束进程的人，我想要再看一眼会丢什么，以便不误关（来源 <sup class="regid" title="登记单元 U-BEH-7 · 指纹 ff3a">U-BEH-7</sup>、<sup class="regid" title="登记单元 U-GATE-1 · 指纹 5958">U-GATE-1</sup>）</p>
+<figure class="image-figure"><img src="walkthrough/S6.png" alt="" loading="lazy"></figure>
+<p>确认框写两个数字。确认时重新检查，刚变忙的会话自动剔除并告诉你。完成后逐个汇报结果。没有会话 id 或工具没核实过时，不写「可以之后恢复」。</p>
+<h3 id="第-7-步-·-读结论，点「跳到窗格」">第 7 步 · 读结论，点「跳到窗格」</h3>
+<p>作为遇到处理器占满的人，我想要知道是谁，以便去看它在跑什么（来源 <sup class="regid" title="登记单元 U-BEH-5 · 指纹 5293">U-BEH-5</sup>）</p>
+<figure class="image-figure"><img src="walkthrough/S7.png" alt="" loading="lazy"></figure>
+<p>结论点名占用最高的会话。whoate 不判断它该不该跑。没有单一元凶时明说；主要花在系统内核时也明说。</p>
+<h3 id="第-8-步-·-点进「为什么卡」，读「如果你还是觉得卡」">第 8 步 · 点进「为什么卡」，读「如果你还是觉得卡」</h3>
+<p>作为还是觉得卡的人，我想要知道 whoate 看不到什么，以便换地方查（来源 <sup class="regid" title="登记单元 U-NG-3 · 指纹 1726">U-NG-3</sup>）</p>
+<figure class="image-figure"><img src="walkthrough/S8.png" alt="" loading="lazy"></figure>
+<p>不硬凑问题，也不给建议。写明 whoate 看不到磁盘、网络和显卡，并指向活动监视器。内存偏紧但没在来回换页时，说明句多一句「内存偏紧」。</p>
+<h3 id="第-9-步-·-打开详情，按四段读；要细节时展开「依据」">第 9 步 · 打开详情，按四段读；要细节时展开「依据」</h3>
+<p>作为不认识某个程序的人，我想要看懂它是什么、要不要动它，以便不用去搜（来源 <sup class="regid" title="登记单元 U-BEH-9 · 指纹 3050">U-BEH-9</sup>）</p>
+<figure class="image-figure"><img src="walkthrough/S9.png" alt="" loading="lazy"></figure>
+<p>详情固定四段：它是什么、现在的影响、怎么做、代价。原判语默认折叠，字节数只留在这里。用户自定义规则没有四段文案，照旧显示原文。</p>
+<h2 id="3.-原型没覆盖的步骤">3. 原型没覆盖的步骤</h2>
+<table><thead><tr><th>故事步</th><th>缺什么</th><th>处置</th></tr></thead><tbody><tr><td>确认后逐个汇报结果</td><td>原型没有结果屏</td><td>故意不做：沿用现有关闭流程的结果显示</td></tr><tr><td>确认时有会话被剔除</td><td>原型没有提示这一屏</td><td>实现时补：在确认卡顶部多一句，文案在机器版 spec</td></tr><tr><td>深色以外的外观</td><td>原型只画了深色</td><td>实现时补：只用系统色，人工检查时深浅色都看</td></tr><tr><td>跳到窗格失败</td><td>原型没有这一屏</td><td>故意不做：沿用现有「跳转失败」提示</td></tr></tbody></table>
+<h2 id="4.-全景索引">4. 全景索引</h2>
+<table><thead><tr><th>步号</th><th>页面/路由</th><th>截图文件</th><th>对应登记 ID</th></tr></thead><tbody><tr><td>第 1 步（S1）</td><td><code>mockups/panel.html</code></td><td><code>walkthrough/S1.png</code></td><td><sup class="regid" title="登记单元 U-BEH-8 · 指纹 7daf">U-BEH-8</sup></td></tr><tr><td>第 2 步（S2）</td><td><code>mockups/main-memory.html</code></td><td><code>walkthrough/S2.png</code></td><td><sup class="regid" title="登记单元 U-BEH-2 · 指纹 d78d">U-BEH-2</sup>、<sup class="regid" title="登记单元 U-BEH-3 · 指纹 6d40">U-BEH-3</sup></td></tr><tr><td>第 3 步（S3）</td><td><code>mockups/main-memory.html</code></td><td><code>walkthrough/S3.png</code></td><td><sup class="regid" title="登记单元 U-BEH-4 · 指纹 4ae3">U-BEH-4</sup>、<sup class="regid" title="登记单元 U-DEC-4 · 指纹 db50">U-DEC-4</sup></td></tr><tr><td>第 4 步（S4）</td><td><code>mockups/main-expanded.html</code></td><td><code>walkthrough/S4.png</code></td><td><sup class="regid" title="登记单元 U-CTR-8 · 指纹 ae9c">U-CTR-8</sup></td></tr><tr><td>第 5 步（S5）</td><td><code>mockups/main-expanded.html</code></td><td><code>walkthrough/S5.png</code></td><td><sup class="regid" title="登记单元 U-BEH-6 · 指纹 9775">U-BEH-6</sup></td></tr><tr><td>第 6 步（S6）</td><td><code>mockups/main-close.html</code></td><td><code>walkthrough/S6.png</code></td><td><sup class="regid" title="登记单元 U-BEH-7 · 指纹 ff3a">U-BEH-7</sup>、<sup class="regid" title="登记单元 U-GATE-1 · 指纹 5958">U-GATE-1</sup></td></tr><tr><td>第 7 步（S7）</td><td><code>mockups/main-cpu.html</code></td><td><code>walkthrough/S7.png</code></td><td><sup class="regid" title="登记单元 U-BEH-5 · 指纹 5293">U-BEH-5</sup></td></tr><tr><td>第 8 步（S8）</td><td><code>mockups/main-calm.html</code></td><td><code>walkthrough/S8.png</code></td><td><sup class="regid" title="登记单元 U-NG-3 · 指纹 1726">U-NG-3</sup></td></tr><tr><td>第 9 步（S9）</td><td><code>mockups/detail.html</code></td><td><code>walkthrough/S9.png</code></td><td><sup class="regid" title="登记单元 U-BEH-9 · 指纹 3050">U-BEH-9</sup></td></tr></tbody></table>
+</section>
+</main>
+</div>
+
+</body>
+</html>

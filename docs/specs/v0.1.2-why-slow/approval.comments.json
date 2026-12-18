@@ -1,0 +1,45 @@
+{
+  "schema_version": 2,
+  "spec_file": "approval.md",
+  "review_version": 1,
+  "anchors": {
+    "U-DEC-4": {
+      "kind": "unit",
+      "heading": "2. 要你拍的 2 件事",
+      "comments": [
+        {
+          "id": "c-2026-11-03T15-09-07-250Z-U-DEC-4-0",
+          "role": "user",
+          "kind": "decision",
+          "status": "resolved",
+          "classification": "decision",
+          "text": "页面写占用标上限，确认框写两个数。",
+          "response": "已写回 U-DEC-4，投影已刷新",
+          "fingerprint_at_comment": "620c",
+          "created_in_version": 1,
+          "resolved_in_version": 1
+        }
+      ],
+      "unit_id": "U-DEC-4"
+    },
+    "U-DEC-5": {
+      "kind": "unit",
+      "heading": "2. 要你拍的 2 件事",
+      "comments": [
+        {
+          "id": "c-2026-11-03T15-09-07-250Z-U-DEC-5-1",
+          "role": "user",
+          "kind": "decision",
+          "status": "resolved",
+          "classification": "decision",
+          "text": "0.1.1 不单独发，和本期一起验收，一起发成 0.1.2。",
+          "response": "已写回 U-DEC-5，投影已刷新",
+          "fingerprint_at_comment": "c97d",
+          "created_in_version": 1,
+          "resolved_in_version": 1
+        }
+      ],
+      "unit_id": "U-DEC-5"
+    }
+  }
+}
